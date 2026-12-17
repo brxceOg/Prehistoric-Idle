@@ -54,7 +54,7 @@ export async function loadGameAssets() {
   // IMG_1659 is the actual floor sheet: four material rows, four variations each.
   const ground = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) =>
-      keyedCrop(floors, col * 256 + 50, row * 256 + 50, 202, 202)
+      keyedCrop(floors, col * 256 + 50, [50, 291, 532, 772][row], 202, 202)
     )
   );
 
