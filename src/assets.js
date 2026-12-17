@@ -14,9 +14,10 @@ function loadImage(url) {
   });
 }
 
-// IMG_1659 has clean, square 202px artwork cells. Crop the artwork itself,
-// not an overscanned rectangle: overscan pulls the surrounding magenta atlas
-// gutter into the runtime tile and creates a colored hairline at its edges.
+// All sixteen IMG_1659 floor cells use the same edge-connected magenta
+// cleanup. JPEG compression softens the key color, so identify the magenta
+// gutter by chroma, flood it from the crop perimeter, then extend the mask
+// one pixel to remove its colored fringe without keying isolated artwork.
 function cropGroundTile(image, sx, sy, size = 202) {
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -25,35 +26,61 @@ function cropGroundTile(image, sx, sy, size = 202) {
   context.drawImage(image, sx, sy, size, size, 0, 0, size, size);
   const frame = context.getImageData(0, 0, size, size);
   const data = frame.data;
-
-  // Remove any residual magenta JPEG fringe at the perimeter. Replace keyed
-  // pixels from the nearest non-magenta pixel in the same tile so terrain
-  // remains fully opaque and never exposes the canvas underneath.
-  const isMagenta = (i) => {
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    return r > 150 && b > 135 && g < 135 && r - g > 65 && b - g > 55;
+  const count = size * size;
+  const mask = new Uint8Array(count);
+  const queue = new Int32Array(count);
+  let head = 0, tail = 0;
+  const isMagenta = (p) => {
+    const i = p * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+    return r > 115 && b > 95 && g < 165 && r - g > 38 && b - g > 32;
   };
-  const keyed = [];
-  for (let i = 0; i < data.length; i += 4) {
-    if (isMagenta(i)) keyed.push(i);
-  }
-  for (const i of keyed) {
-    const pixel = i / 4, x = pixel % size, y = Math.floor(pixel / size);
-    let best = -1;
-    for (let radius = 1; radius <= 6 && best < 0; radius++) {
-      for (let oy = -radius; oy <= radius && best < 0; oy++) {
-        for (let ox = -radius; ox <= radius; ox++) {
-          if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
-          const nx = x + ox, ny = y + oy;
-          if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
-          const candidate = (ny * size + nx) * 4;
-          if (!isMagenta(candidate)) { best = candidate; break; }
-        }
-      }
+  const seed = (x, y) => {
+    const p = y * size + x;
+    if (!mask[p] && isMagenta(p)) { mask[p] = 1; queue[tail++] = p; }
+  };
+  for (let x = 0; x < size; x++) { seed(x, 0); seed(x, size - 1); }
+  for (let y = 1; y < size - 1; y++) { seed(0, y); seed(size - 1, y); }
+  while (head < tail) {
+    const p = queue[head++], x = p % size, y = (p / size) | 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nx = x + ox, ny = y + oy;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+      const n = ny * size + nx;
+      if (!mask[n] && isMagenta(n)) { mask[n] = 1; queue[tail++] = n; }
     }
-    if (best >= 0) {
-      data[i] = data[best]; data[i + 1] = data[best + 1];
-      data[i + 2] = data[best + 2]; data[i + 3] = 255;
+  }
+  // Catch the one-pixel JPEG color bleed just inside the keyed gutter.
+  const fringe = mask.slice();
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const p = y * size + x;
+    if (fringe[p]) continue;
+    let near = false;
+    for (let oy = -1; oy <= 1 && !near; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const nx = x + ox, ny = y + oy;
+      if (nx >= 0 && ny >= 0 && nx < size && ny < size && fringe[ny * size + nx]) { near = true; break; }
+    }
+    if (near && isMagenta(p)) mask[p] = 1;
+  }
+  // Multi-source breadth-first fill copies the nearest genuine tile pixel
+  // into every keyed gutter/fringe pixel, keeping floors fully opaque.
+  head = 0; tail = 0;
+  for (let p = 0; p < count; p++) if (!mask[p]) queue[tail++] = p;
+  const owner = new Int32Array(count);
+  for (let p = 0; p < count; p++) owner[p] = mask[p] ? -1 : p;
+  while (head < tail) {
+    const p = queue[head++], x = p % size, y = (p / size) | 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nx = x + ox, ny = y + oy;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+      const n = ny * size + nx;
+      if (owner[n] !== -1) continue;
+      owner[n] = owner[p];
+      const from = owner[p] * 4, to = n * 4;
+      data[to] = data[from]; data[to + 1] = data[from + 1];
+      data[to + 2] = data[from + 2]; data[to + 3] = 255;
+      queue[tail++] = n;
     }
   }
   context.putImageData(frame, 0, 0);
