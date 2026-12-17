@@ -114,7 +114,7 @@ export function placeBuilding(world, definition, x, y, rotation = 0) {
   if (!check.valid) return check;
   const building = {
     id: world.nextBuildingId++, type: definition.id, x, y,
-    width: check.width, height: check.height, rotation, state: "planned"
+    width: check.width, height: check.height, rotation, state: "planned", requiredMaterials: { ...definition.cost }, deliveredMaterials: {}, constructionProgress: 0
   };
   world.buildings.push(building);
   for (let cy = y; cy < y + check.height; cy++) {

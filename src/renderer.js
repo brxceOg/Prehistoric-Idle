@@ -33,7 +33,17 @@ function drawGround(ctx,cell,world,sx,sy,size,assets){
 }
 function drawNode(ctx,node,sx,sy,size){const cx=sx+size/2,cy=sy+size/2;if(node.type==="tree"){ctx.fillStyle="#443b2a";ctx.fillRect(cx-size*.09,cy,size*.18,size*.34);ctx.fillStyle="#354d30";ctx.fillRect(cx-size*.34,cy-size*.28,size*.68,size*.43);ctx.fillStyle="#49633a";ctx.fillRect(cx-size*.27,cy-size*.42,size*.54,size*.36);ctx.fillStyle="#718052";ctx.fillRect(cx-size*.13,cy-size*.36,size*.18,size*.12);}else if(node.type==="rock"){ctx.fillStyle="#5d6259";ctx.fillRect(cx-size*.28,cy-size*.2,size*.56,size*.4);ctx.fillStyle="#8c9180";ctx.fillRect(cx-size*.17,cy-size*.2,size*.25,size*.13);}else{ctx.fillStyle="#52683a";ctx.fillRect(cx-size*.23,cy-size*.12,size*.46,size*.27);ctx.fillStyle="#bd6548";ctx.fillRect(cx-size*.1,cy-size*.16,size*.09,size*.09);ctx.fillRect(cx+size*.06,cy-size*.04,size*.08,size*.08);}}
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){if(!sprite)return;ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);ctx.drawImage(sprite,-size/2,-size/2,size,size);ctx.restore();}
+function drawBlueprint(ctx,b,camera,size){
+ const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
+ ctx.save();ctx.fillStyle="#5fc6d455";ctx.fillRect(sx,sy,w,h);
+ ctx.strokeStyle="#9ce8df";ctx.lineWidth=Math.max(1.25,camera.zoom*1.5);ctx.setLineDash([Math.max(3,size*.16),Math.max(2,size*.09)]);ctx.strokeRect(sx+1,sy+1,w-2,h-2);ctx.setLineDash([]);
+ ctx.strokeStyle="#b9f0e6a8";ctx.lineWidth=Math.max(1,camera.zoom);for(let x=1;x<b.width;x++){ctx.beginPath();ctx.moveTo(sx+x*size,sy+2);ctx.lineTo(sx+x*size,sy+h-2);ctx.stroke();}for(let y=1;y<b.height;y++){ctx.beginPath();ctx.moveTo(sx+2,sy+y*size);ctx.lineTo(sx+w-2,sy+y*size);ctx.stroke();}
+ const stake=Math.max(3,size*.11);ctx.fillStyle="#d4f5e9";for(const [x,y]of [[sx,sy],[sx+w,sy],[sx,sy+h],[sx+w,sy+h]])ctx.fillRect(Math.round(x-stake/2),Math.round(y-stake/2),stake,stake);
+ const needed=Object.entries(b.requiredMaterials||{}).map(([kind,count])=>{const delivered=b.deliveredMaterials?.[kind]||0;return delivered+"/"+count+" "+kind;}).join(" · ");ctx.font="bold "+Math.max(8,Math.min(11,size*.32))+"px ui-monospace,monospace";ctx.textAlign="center";ctx.textBaseline="middle";const label=needed||"BLUEPRINT";const labelY=sy+h/2;const labelW=Math.min(w-4,ctx.measureText(label).width+8);if(labelW>10&&h>size*.55){ctx.fillStyle="#172b2ad9";ctx.fillRect(sx+(w-labelW)/2,labelY-size*.19,labelW,size*.38);ctx.fillStyle="#d5f6ed";ctx.fillText(label,sx+w/2,labelY,Math.max(10,w-8));}
+ ctx.restore();
+}
 function drawBuilding(ctx,b,d,camera,size,assets){
+ if(b.state!=="completed"){drawBlueprint(ctx,b,camera,size);return;}
  const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
  if(b.type==="campfire"){const cx=sx+w/2,cy=sy+h/2,r=size*.34;ctx.fillStyle="#686957";for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(cx+Math.cos(a)*r-size*.07,cy+Math.sin(a)*r-size*.07,size*.14,size*.14);}ctx.fillStyle="#493528";ctx.fillRect(cx-size*.22,cy-size*.045,size*.44,size*.09);ctx.fillRect(cx-size*.045,cy-size*.22,size*.09,size*.44);ctx.fillStyle="#d58a42";ctx.fillRect(cx-size*.10,cy-size*.15,size*.20,size*.28);ctx.fillStyle="#f0c56c";ctx.fillRect(cx-size*.045,cy-size*.11,size*.09,size*.17);return;}
  const floor=b.type==="lean-to"?assets?.ground?.[1]?.[variation(b.x,b.y,0)%4]:assets?.ground?.[2]?.[variation(b.x,b.y,1)%4];
