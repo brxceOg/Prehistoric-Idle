@@ -22,7 +22,7 @@ Dinosystem is an atmosphere and texture reference only. Do not copy its artwork,
 
 ## 3. World and terrain
 
-Terrain should read as natural ground, not a flat board. Use controlled variation in dirt, compacted earth, stone, grass, mud, and vegetation. Avoid noisy random texture that makes grid placement or paths difficult to read.
+Terrain should read as natural ground, not a flat board. Use controlled variation in dirt, compacted earth, stone, grass, mud, and vegetation. Terrain must form coherent regions: broad low-frequency noise establishes patches, finer noise breaks up their boundaries, and tile selection responds to neighboring terrain. Avoid noisy random texture that makes grid placement or paths difficult to read. The IMG_1662 transition atlas must be selected by local edge configuration, never as an unrelated per-cell random choice.
 
 The first map should contain a relatively open starting clearing surrounded by denser forest, rocks, resource nodes, and small environmental details. Keep walkable and buildable areas visually distinguishable without relying on color alone.
 
@@ -44,7 +44,7 @@ Characters should remain visually distinct and readable against the terrain. Do 
 
 The supplied **IMG_1659.jpeg** sheet provides dirt, woven, plank, and stone surfaces. The supplied **IMG_1662.jpeg** sheet provides sixteen grass/earth transition and ground-detail tiles in a 4 × 4 layout. The supplied **IMG_1658.jpeg** sheet provides modular timber segments, posts, corners, and intersections. (The filenames are easy to confuse; the visual contents are authoritative.)
 
-Use the originals as source sheets. For IMG_1662, the runtime crop regions are 206 × 206 pixels at x/y offsets 40, 286, 532, and 778. Do not assume every tile is a seamless repeat; inspect the in-game joins and adjust tile selection if visible seams distract.
+Use the originals as source sheets. For IMG_1662, the runtime crop regions are 206 × 206 pixels at x/y offsets 40, 286, 532, and 778. Do not assume every tile is a seamless repeat. The renderer currently selects transition pieces from a four-neighbor grass mask; validate the atlas-to-mask mapping in-game and adjust it if any edge, corner, or repeated pattern fails to connect naturally.
 
 Walls must visually connect cleanly at straight runs, corners, T-junctions, and crossings. Door openings must be intentional and align to the grid. Floor patterns should tile without visible seams or accidental edge halos.
 
