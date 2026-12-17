@@ -24,17 +24,19 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  const cornerBL=assets?.wallCells?.[3]?.[0],cornerBR=assets?.wallCells?.[3]?.[3];
  // Draw modular perimeter pieces; the entrance is intentionally left open.
  for(let x=0;x<b.width;x++){
-  if(!(b.rotation%2===0&&x===Math.floor(b.width/2)))drawWallCell(ctx,x===0?cornerTL:x===b.width-1?cornerTR:wallH,sx+x*size,sy,size);
-  if(!(b.rotation%2===1&&x===Math.floor(b.width/2)))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size,2);
+  drawWallCell(ctx,x===0?cornerTL:x===b.width-1?cornerTR:wallH,sx+x*size,sy,size);
+  if(!(b.rotation%2===0&&x===Math.floor(b.width/2)))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size,2);
  }
- for(let y=1;y<b.height-1;y++){drawWallCell(ctx,wallV,sx,sy+y*size,size,1);drawWallCell(ctx,wallV,sx+(b.width-1)*size,sy+y*size,size,1);}
- if(b.height>1&&b.width>1){drawWallCell(ctx,wallV,sx,sy+(b.height-1)*size,size,1);drawWallCell(ctx,wallV,sx+(b.width-1)*size,sy+(b.height-1)*size,size,1);}
+ for(let y=1;y<b.height-1;y++){
+  drawWallCell(ctx,wallV,sx,sy+y*size,size,1);
+  if(!(b.rotation%2===1&&y===Math.floor(b.height/2)))drawWallCell(ctx,wallV,sx+(b.width-1)*size,sy+y*size,size,1);
+ }
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
 function drawSettlers(ctx,camera,world,assets,time){
  if(!assets?.people)return;
  const people=[{frames:assets.people.maleIdle,x:31.15,y:31.1,phase:0},{frames:assets.people.femaleIdle,x:32.45,y:31.5,phase:2}];
- for(const person of people){const frame=person.frames[Math.floor(time/460+person.phase)%person.frames.length];if(!frame)continue;const size=30*camera.zoom,drawW=size,drawH=size*frame.height/frame.width;const sx=(person.x*TILE_SIZE-camera.x)*camera.zoom,sy=(person.y*TILE_SIZE-camera.y)*camera.zoom;ctx.drawImage(frame,sx-drawW/2,sy-drawH+size*.25,drawW,drawH);}
+ for(const person of people){const frame=person.frames[Math.floor(time/460+person.phase)%person.frames.length];if(!frame)continue;const size=40*camera.zoom,drawW=size,drawH=size*frame.height/frame.width;const sx=(person.x*TILE_SIZE-camera.x)*camera.zoom,sy=(person.y*TILE_SIZE-camera.y)*camera.zoom;ctx.drawImage(frame,sx-drawW/2,sy-drawH+size*.25,drawW,drawH);}
 }
 export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0){
  const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
