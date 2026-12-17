@@ -23,7 +23,7 @@ function drawGround(ctx,cell,world,sx,sy,size,assets){
   const mask=grassNeighborMask(cell,world);
   const index=GRASS_TILE_BY_MASK[mask];
   const tile=assets?.grassTiles?.[index];
-  if(tile){ctx.drawImage(tile,sx,sy,size+.5,size+.5);return;}
+  if(tile){ctx.drawImage(tile,sx,sy,size,size);return;}
  }
  const row=cell.terrain==="stone"?3:0;
  const col=variation(cell.x,cell.y,world.seed)%4;
