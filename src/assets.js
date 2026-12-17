@@ -14,13 +14,46 @@ function loadImage(url) {
   });
 }
 
-// Floor-sheet cells are already isolated by their crop bounds. Keep every
-// source pixel opaque instead of applying the magenta sprite-background key.
-function cropImage(image, sx, sy, sw, sh) {
+// Floor tiles have a narrow magenta atlas gutter. Include a small overscan
+// around each tile, then replace only gutter-colored pixels with the nearest
+// real ground pixel so JPEG fringe cannot create magenta seams or expose gaps.
+function cropGroundTile(image, sx, sy, size = 206) {
   const canvas = document.createElement("canvas");
-  canvas.width = sw;
-  canvas.height = sh;
-  canvas.getContext("2d").drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(image, sx, sy, size, size, 0, 0, size, size);
+  const frame = context.getImageData(0, 0, size, size);
+  const data = frame.data;
+  const isGutter = (x, y) => {
+    const i = (y * size + x) * 4;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    return r > 175 && b > 145 && g < 112 && Math.abs(r - b) < 115;
+  };
+  const replacements = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (!isGutter(x, y)) continue;
+      let found = false;
+      for (let radius = 1; radius <= 4 && !found; radius++) {
+        for (let oy = -radius; oy <= radius && !found; oy++) {
+          for (let ox = -radius; ox <= radius; ox++) {
+            if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
+            const nx = x + ox, ny = y + oy;
+            if (nx < 0 || ny < 0 || nx >= size || ny >= size || isGutter(nx, ny)) continue;
+            const from = (ny * size + nx) * 4;
+            replacements.push([(y * size + x) * 4, data[from], data[from + 1], data[from + 2]]);
+            found = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  for (const [i, r, g, b] of replacements) {
+    data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255;
+  }
+  context.putImageData(frame, 0, 0);
   return canvas;
 }
 
@@ -64,12 +97,12 @@ export async function loadGameAssets() {
   ]);
 
   // IMG_1659: four material rows, four variations each (dirt, woven, plank, stone).
-  // IMG_1659 uses 241px-spaced tile origins on BOTH axes. The old
-  // 256px horizontal step drifted each later column into its magenta gutter.
-  const floorStarts = [50, 291, 532, 772];
+  // IMG_1659 tiles are spaced 241px apart. A 206px overscan captures the
+  // full tile edges; cropGroundTile repairs only magenta gutter/fringe pixels.
+  const floorStarts = [48, 289, 530, 770];
   const ground = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) =>
-      cropImage(floors, floorStarts[col], floorStarts[row], 202, 202)
+      cropGroundTile(floors, floorStarts[col], floorStarts[row], 206)
     )
   );
 
