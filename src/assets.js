@@ -50,7 +50,16 @@ function cropGroundTile(image, sx, sy, size = 202) {
       if (!mask[n] && isMagenta(n)) { mask[n] = 1; queue[tail++] = n; }
     }
   }
-  // Catch the one-pixel JPEG color bleed just inside the keyed gutter.
+  // Remove the outer two source pixels from every edge as well. The
+  // atlas JPEG has a thin magenta/purple compression seam that can fall
+  // below any reliable color threshold; a 2px bleed from real interior
+  // pixels is sub-screen-pixel at the game's normal tile size.
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) {
+      mask[y * size + x] = 1;
+    }
+  }
+  // Also catch the one-pixel JPEG color bleed just inside the keyed gutter.
   const fringe = mask.slice();
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const p = y * size + x;
