@@ -14,10 +14,10 @@ function loadImage(url) {
   });
 }
 
-// Floor tiles have a narrow magenta atlas gutter. Include a small overscan
-// around each tile, then replace only gutter-colored pixels with the nearest
-// real ground pixel so JPEG fringe cannot create magenta seams or expose gaps.
-function cropGroundTile(image, sx, sy, size = 206) {
+// IMG_1659 has clean, square 202px artwork cells. Crop the artwork itself,
+// not an overscanned rectangle: overscan pulls the surrounding magenta atlas
+// gutter into the runtime tile and creates a colored hairline at its edges.
+function cropGroundTile(image, sx, sy, size = 202) {
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -25,38 +25,40 @@ function cropGroundTile(image, sx, sy, size = 206) {
   context.drawImage(image, sx, sy, size, size, 0, 0, size, size);
   const frame = context.getImageData(0, 0, size, size);
   const data = frame.data;
-  const isGutter = (x, y) => {
-    const i = (y * size + x) * 4;
+
+  // Remove any residual magenta JPEG fringe at the perimeter. Replace keyed
+  // pixels from the nearest non-magenta pixel in the same tile so terrain
+  // remains fully opaque and never exposes the canvas underneath.
+  const isMagenta = (i) => {
     const r = data[i], g = data[i + 1], b = data[i + 2];
-    return r > 175 && b > 145 && g < 112 && Math.abs(r - b) < 115;
+    return r > 150 && b > 135 && g < 135 && r - g > 65 && b - g > 55;
   };
-  const replacements = [];
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (!isGutter(x, y)) continue;
-      let found = false;
-      for (let radius = 1; radius <= 4 && !found; radius++) {
-        for (let oy = -radius; oy <= radius && !found; oy++) {
-          for (let ox = -radius; ox <= radius; ox++) {
-            if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
-            const nx = x + ox, ny = y + oy;
-            if (nx < 0 || ny < 0 || nx >= size || ny >= size || isGutter(nx, ny)) continue;
-            const from = (ny * size + nx) * 4;
-            replacements.push([(y * size + x) * 4, data[from], data[from + 1], data[from + 2]]);
-            found = true;
-            break;
-          }
+  const keyed = [];
+  for (let i = 0; i < data.length; i += 4) {
+    if (isMagenta(i)) keyed.push(i);
+  }
+  for (const i of keyed) {
+    const pixel = i / 4, x = pixel % size, y = Math.floor(pixel / size);
+    let best = -1;
+    for (let radius = 1; radius <= 6 && best < 0; radius++) {
+      for (let oy = -radius; oy <= radius && best < 0; oy++) {
+        for (let ox = -radius; ox <= radius; ox++) {
+          if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
+          const nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+          const candidate = (ny * size + nx) * 4;
+          if (!isMagenta(candidate)) { best = candidate; break; }
         }
       }
     }
-  }
-  for (const [i, r, g, b] of replacements) {
-    data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255;
+    if (best >= 0) {
+      data[i] = data[best]; data[i + 1] = data[best + 1];
+      data[i + 2] = data[best + 2]; data[i + 3] = 255;
+    }
   }
   context.putImageData(frame, 0, 0);
   return canvas;
 }
-
 function keyedCrop(image, sx, sy, sw, sh, trim = false) {
   const canvas = document.createElement("canvas");
   canvas.width = sw;
@@ -97,12 +99,11 @@ export async function loadGameAssets() {
   ]);
 
   // IMG_1659: four material rows, four variations each (dirt, woven, plank, stone).
-  // IMG_1659 tiles are spaced 241px apart. A 206px overscan captures the
-  // full tile edges; cropGroundTile repairs only magenta gutter/fringe pixels.
-  const floorStarts = [48, 289, 530, 770];
+  // Exact top-left bounds of the 202px artwork cells in IMG_1659.
+  const floorStarts = [50, 291, 532, 772];
   const ground = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) =>
-      cropGroundTile(floors, floorStarts[col], floorStarts[row], 206)
+      cropGroundTile(floors, floorStarts[col], floorStarts[row], 202)
     )
   );
 
