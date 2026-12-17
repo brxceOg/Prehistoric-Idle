@@ -14,6 +14,16 @@ function loadImage(url) {
   });
 }
 
+// Floor-sheet cells are already isolated by their crop bounds. Keep every
+// source pixel opaque instead of applying the magenta sprite-background key.
+function cropImage(image, sx, sy, sw, sh) {
+  const canvas = document.createElement("canvas");
+  canvas.width = sw;
+  canvas.height = sh;
+  canvas.getContext("2d").drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+  return canvas;
+}
+
 function keyedCrop(image, sx, sy, sw, sh, trim = false) {
   const canvas = document.createElement("canvas");
   canvas.width = sw;
@@ -56,7 +66,7 @@ export async function loadGameAssets() {
   // IMG_1659: four material rows, four variations each (dirt, woven, plank, stone).
   const ground = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) =>
-      keyedCrop(floors, col * 256 + 50, [50, 291, 532, 772][row], 202, 202)
+      cropImage(floors, col * 256 + 50, [50, 291, 532, 772][row], 202, 202)
     )
   );
 
