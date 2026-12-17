@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#20291f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Build a settlement and survive the prehistoric wilderness in Prehistoric Idle.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css"><title>Prehistoric Idle</title></head>
+<body><main id="game" aria-label="Prehistoric Idle game">
+<header class="topbar"><div class="brand"><span class="brand-mark">P</span><div><strong>PREHISTORIC IDLE</strong><small>THE FIRST SETTLEMENT</small></div></div>
+<div class="resources" aria-label="Settlement resources"><span><i class="resource-dot food"></i><b id="food-count">12</b></span><span><i class="resource-dot wood"></i><b id="wood-count">24</b></span><span><i class="resource-dot stone"></i><b id="stone-count">8</b></span></div></header>
+<section class="world-shell" aria-label="Settlement world"><canvas id="world" aria-label="Top-down settlement map. Drag to move, pinch to zoom, tap to place."></canvas>
+<div class="world-hud"><div class="seed-chip"><span class="live-dot"></span><span id="seed-label">WORLD 000000</span></div><button id="recenter" class="icon-button" type="button" aria-label="Recenter camera" title="Recenter">⌖</button></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div><div id="placement-hint" class="placement-hint" hidden>MOVE TO POSITION · TAP TO PLACE</div></section>
+<nav class="bottom-bar" aria-label="Game actions"><button class="nav-action active" id="build-toggle" type="button"><span class="nav-icon">⌂</span><span>BUILD</span></button>
+<button class="nav-action" id="cancel-build" type="button" disabled><span class="nav-icon">×</span><span>CANCEL</span></button><div class="nav-spacer"></div><span class="day-label">DAY <b>01</b></span><button class="nav-action menu-action" id="save-status" type="button"><span class="nav-icon">◈</span><span>SAVED</span></button></nav>
+<section id="build-panel" class="build-panel" aria-label="Construction catalog" hidden><div class="panel-heading"><div><span class="eyebrow">SETTLEMENT</span><h1>Build</h1></div><button id="close-build" class="close-button" type="button" aria-label="Close build menu">×</button></div>
+<div class="build-list" id="build-list"></div><p class="panel-footnote">Choose a structure, then tap an open area of the clearing to place it.</p></section>
+</main><script type="module" src="./src/main.js"></script></body></html>
