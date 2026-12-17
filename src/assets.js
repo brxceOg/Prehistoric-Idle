@@ -64,9 +64,12 @@ export async function loadGameAssets() {
   ]);
 
   // IMG_1659: four material rows, four variations each (dirt, woven, plank, stone).
+  // IMG_1659 uses 241px-spaced tile origins on BOTH axes. The old
+  // 256px horizontal step drifted each later column into its magenta gutter.
+  const floorStarts = [50, 291, 532, 772];
   const ground = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) =>
-      cropImage(floors, col * 256 + 50, [50, 291, 532, 772][row], 202, 202)
+      cropImage(floors, floorStarts[col], floorStarts[row], 202, 202)
     )
   );
 
