@@ -4,14 +4,29 @@ export const BUILDINGS=[
 {id:"storehouse",name:"Small Storehouse",detail:"Keep gathered supplies dry · 2 × 2",icon:"▤",width:2,height:2,cost:{wood:10},color:"#8b6945"},
 {id:"campfire",name:"Campfire",detail:"A warm gathering point · 1 × 1",icon:"♨",width:1,height:1,cost:{wood:4},color:"#b85f35"}];
 function variation(x,y,seed){let n=Math.imul(x+seed,374761393)^Math.imul(y-seed,668265263);n=Math.imul(n^n>>>13,1274126177);return(n^n>>>16)>>>0;}
-function drawGround(ctx,cell,seed,sx,sy,size,assets){
+function grassNeighborMask(cell, world) {
+ const north=cellAt(world,cell.x,cell.y-1)?.terrain==="grass";
+ const east=cellAt(world,cell.x+1,cell.y)?.terrain==="grass";
+ const south=cellAt(world,cell.x,cell.y+1)?.terrain==="grass";
+ const west=cellAt(world,cell.x-1,cell.y)?.terrain==="grass";
+ return (north?1:0)|(east?2:0)|(south?4:0)|(west?8:0);
+}
+
+// IMG_1662 is a transition atlas, so choose a tile from the local edge
+// configuration instead of assigning an unrelated random tile per cell.
+const GRASS_TILE_BY_MASK = [
+  10, 2, 3, 6, 11, 8, 9, 4,
+  1, 5, 7, 12, 13, 14, 15, 0
+];
+function drawGround(ctx,cell,world,sx,sy,size,assets){
  if(cell.terrain==="grass"){
-  const grassIndex=variation(cell.x,cell.y,seed)%16;
-  const grassTile=assets?.grassTiles?.[grassIndex];
-  if(grassTile){ctx.drawImage(grassTile,sx,sy,size+.5,size+.5);return;}
+  const mask=grassNeighborMask(cell,world);
+  const index=GRASS_TILE_BY_MASK[mask];
+  const tile=assets?.grassTiles?.[index];
+  if(tile){ctx.drawImage(tile,sx,sy,size+.5,size+.5);return;}
  }
  const row=cell.terrain==="stone"?3:0;
- const col=variation(cell.x,cell.y,seed)%4;
+ const col=variation(cell.x,cell.y,world.seed)%4;
  const tile=assets?.ground?.[row]?.[col];
  if(tile)ctx.drawImage(tile,sx,sy,size+.5,size+.5);
  else{ctx.fillStyle=cell.terrain==="stone"?"#77796a":cell.terrain==="mud"?"#655b43":"#897650";ctx.fillRect(sx,sy,size+.5,size+.5);}
@@ -45,7 +60,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0){
  const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle="#3d4d32";ctx.fillRect(0,0,width,height);
  const tileScreen=TILE_SIZE*camera.zoom,minX=Math.max(0,Math.floor(camera.x/TILE_SIZE)),minY=Math.max(0,Math.floor(camera.y/TILE_SIZE)),maxX=Math.min(WORLD_SIZE-1,Math.ceil((camera.x+width/camera.zoom)/TILE_SIZE)),maxY=Math.min(WORLD_SIZE-1,Math.ceil((camera.y+height/camera.zoom)/TILE_SIZE));
- for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const cell=cellAt(world,x,y),sx=(x*TILE_SIZE-camera.x)*camera.zoom,sy=(y*TILE_SIZE-camera.y)*camera.zoom;drawGround(ctx,cell,world.seed,sx,sy,tileScreen,assets);}
+ for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const cell=cellAt(world,x,y),sx=(x*TILE_SIZE-camera.x)*camera.zoom,sy=(y*TILE_SIZE-camera.y)*camera.zoom;drawGround(ctx,cell,world,sx,sy,tileScreen,assets);}
  for(const node of world.nodes)if(node.x>=minX-1&&node.x<=maxX+1&&node.y>=minY-1&&node.y<=maxY+1)drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen);
  for(const b of world.buildings)drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
  drawSettlers(ctx,camera,world,assets,time);
