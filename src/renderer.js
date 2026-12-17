@@ -56,13 +56,68 @@ function drawSettlers(ctx,camera,world,assets,time){
  const people=[{frames:assets.people.maleIdle,x:31.15,y:31.1,phase:0},{frames:assets.people.femaleIdle,x:32.45,y:31.5,phase:2}];
  for(const person of people){const frame=person.frames[Math.floor(time/460+person.phase)%person.frames.length];if(!frame)continue;const size=40*camera.zoom,drawW=size,drawH=size*frame.height/frame.width;const sx=(person.x*TILE_SIZE-camera.x)*camera.zoom,sy=(person.y*TILE_SIZE-camera.y)*camera.zoom;ctx.drawImage(frame,sx-drawW/2,sy-drawH+size*.25,drawW,drawH);}
 }
+const terrainCache = new WeakMap();
+
+function getTerrainCache(world, assets) {
+ let cached=terrainCache.get(world);
+ if(cached?.assets===assets)return cached;
+ const canvas=document.createElement("canvas");
+ canvas.width=world.width*TILE_SIZE;
+ canvas.height=world.height*TILE_SIZE;
+ const context=canvas.getContext("2d",{alpha:false});
+ context.imageSmoothingEnabled=false;
+ context.fillStyle="#3d4d32";
+ context.fillRect(0,0,canvas.width,canvas.height);
+ for(let y=0;y<world.height;y++)for(let x=0;x<world.width;x++){
+  const cell=cellAt(world,x,y);
+  drawGround(context,cell,world,x*TILE_SIZE,y*TILE_SIZE,TILE_SIZE,assets);
+ }
+ cached={assets,canvas};
+ terrainCache.set(world,cached);
+ return cached;
+}
+
 export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0){
- const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle="#3d4d32";ctx.fillRect(0,0,width,height);
- const tileScreen=TILE_SIZE*camera.zoom,minX=Math.max(0,Math.floor(camera.x/TILE_SIZE)),minY=Math.max(0,Math.floor(camera.y/TILE_SIZE)),maxX=Math.min(WORLD_SIZE-1,Math.ceil((camera.x+width/camera.zoom)/TILE_SIZE)),maxY=Math.min(WORLD_SIZE-1,Math.ceil((camera.y+height/camera.zoom)/TILE_SIZE));
- for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const cell=cellAt(world,x,y),sx=(x*TILE_SIZE-camera.x)*camera.zoom,sy=(y*TILE_SIZE-camera.y)*camera.zoom;drawGround(ctx,cell,world,sx,sy,tileScreen,assets);}
- for(const node of world.nodes)if(node.x>=minX-1&&node.x<=maxX+1&&node.y>=minY-1&&node.y<=maxY+1)drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen);
- for(const b of world.buildings)drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
+ const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;
+ if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.imageSmoothingEnabled=false;
+ ctx.fillStyle="#3d4d32";
+ ctx.fillRect(0,0,width,height);
+
+ // Terrain is static after generation. Rasterize it once at native world
+ // resolution, then let the camera sample only the visible portion.
+ const terrain=getTerrainCache(world,assets).canvas;
+ const worldW=world.width*TILE_SIZE,worldH=world.height*TILE_SIZE;
+ const sx=Math.max(0,camera.x),sy=Math.max(0,camera.y);
+ const ex=Math.min(worldW,camera.x+width/camera.zoom),ey=Math.min(worldH,camera.y+height/camera.zoom);
+ if(ex>sx&&ey>sy){
+  const dx=(sx-camera.x)*camera.zoom,dy=(sy-camera.y)*camera.zoom;
+  ctx.drawImage(terrain,sx,sy,ex-sx,ey-sy,dx,dy,(ex-sx)*camera.zoom,(ey-sy)*camera.zoom);
+ }
+
+ const minX=Math.max(0,Math.floor(camera.x/TILE_SIZE)-1),minY=Math.max(0,Math.floor(camera.y/TILE_SIZE)-1);
+ const maxX=Math.min(WORLD_SIZE-1,Math.ceil((camera.x+width/camera.zoom)/TILE_SIZE)+1);
+ const maxY=Math.min(WORLD_SIZE-1,Math.ceil((camera.y+height/camera.zoom)/TILE_SIZE)+1);
+ const tileScreen=TILE_SIZE*camera.zoom;
+ // Dynamic objects are culled against the camera bounds.
+ for(const node of world.nodes){
+  if(node.x<minX||node.x>maxX||node.y<minY||node.y>maxY)continue;
+  drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen);
+ }
+ for(const b of world.buildings){
+  if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
+  drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
+ }
  drawSettlers(ctx,camera,world,assets,time);
- if(preview){const d=BUILDINGS.find(item=>item.id===preview.type);if(d){const check=validateFootprint(world,d,preview.x,preview.y,preview.rotation),w=(preview.rotation%2?d.height:d.width)*tileScreen,h=(preview.rotation%2?d.width:d.height)*tileScreen,sx=(preview.x*TILE_SIZE-camera.x)*camera.zoom,sy=(preview.y*TILE_SIZE-camera.y)*camera.zoom;ctx.fillStyle=check.valid?"#d9e6a044":"#d85c4b55";ctx.fillRect(sx,sy,w,h);ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(sx+1,sy+1,w-2,h-2);ctx.setLineDash([]);}}
+ if(preview){
+  const d=BUILDINGS.find(item=>item.id===preview.type);
+  if(d){
+   const check=validateFootprint(world,d,preview.x,preview.y,preview.rotation);
+   const w=(preview.rotation%2?d.height:d.width)*tileScreen,h=(preview.rotation%2?d.width:d.height)*tileScreen;
+   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
+   ctx.fillStyle=check.valid?"#d9e6a044":"#d85c4b55";ctx.fillRect(px,py,w,h);
+   ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,w-2,h-2);ctx.setLineDash([]);
+  }
+ }
 }
