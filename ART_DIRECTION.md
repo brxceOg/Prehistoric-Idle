@@ -1,0 +1,91 @@
+# Prehistoric Idle — Art Direction
+
+**Status:** Foundational visual baseline  
+**Style:** Detailed, crisp, hand-painted pixel-art aesthetic  
+**Palette:** Natural earth tones, muted greens, stone greys, warm wood, restrained highlights  
+**Camera:** Top-down orthographic square-grid world; never isometric.
+
+## 1. Visual identity
+
+The game should feel like a dense, atmospheric prehistoric wilderness inhabited by a small, vulnerable human settlement. Use the supplied cave-person, flooring, and timber-wall sheets as source material to be selectively cut down and adapted. They are starting references, not a requirement to use every frame or tile.
+
+Dinosystem is an atmosphere and texture reference only. Do not copy its artwork, layouts, or proprietary assets.
+
+## 2. Pixel-art rules
+
+- Preserve crisp edges and intentional pixel clusters.
+- Avoid blurry scaling, fractional sprite sizes, and arbitrary stretching.
+- Prefer integer-scale rendering where practical; if fractional scaling is unavoidable, validate that the result remains clean on target devices.
+- Maintain consistent outline weight, lighting direction, texture density, and scale between assets.
+- Keep silhouettes readable at normal mobile gameplay zoom.
+- Use transparency for sprite assets; do not ship magenta key backgrounds in final runtime assets.
+
+## 3. World and terrain
+
+Terrain should read as natural ground, not a flat board. Use controlled variation in dirt, compacted earth, stone, grass, mud, and vegetation. Avoid noisy random texture that makes grid placement or paths difficult to read.
+
+The first map should contain a relatively open starting clearing surrounded by denser forest, rocks, resource nodes, and small environmental details. Keep walkable and buildable areas visually distinguishable without relying on color alone.
+
+World generation must be independent of individual art files. Tile IDs and terrain metadata define gameplay; sprites are presentation.
+
+## 4. Characters
+
+The supplied sheet contains two cave-person variants and multiple poses/actions. Preserve each original sheet unchanged in the repository. Later processing should:
+- isolate each frame with consistent padding and pivots;
+- remove the magenta background cleanly;
+- preserve outlines, hair, limbs, tools, and held resources;
+- separate animation/action states into named assets or atlas regions;
+- avoid cropping feet, tools, or carried materials;
+- document frame dimensions, origin, and animation timing.
+
+Characters should remain visually distinct and readable against the terrain. Do not enlarge small source artwork by crude stretching.
+
+## 5. Floors, walls, and structures
+
+The supplied floor sheet provides dirt, woven, plank, and stone surfaces. The wall sheet provides modular timber segments, posts, corners, and intersections.
+
+Use the originals as source sheets. Do not assume each visible square maps directly to one gameplay tile until frame boundaries and intended scale are inspected. Cut assets into a documented atlas with explicit names and dimensions.
+
+Walls must visually connect cleanly at straight runs, corners, T-junctions, and crossings. Door openings must be intentional and align to the grid. Floor patterns should tile without visible seams or accidental edge halos.
+
+Buildings must communicate construction state: planned, under construction, completed, damaged, and selected. Interior visibility should expose actual floor, walls, doors, furniture, and occupants when roofs are hidden.
+
+## 6. UI
+
+The UI should feel like part of a polished mobile game, not a desktop management interface compressed onto a phone.
+- Compact status and resource information.
+- Large, comfortable touch targets.
+- Contextual inspectors and bottom sheets on narrow screens.
+- Clear build categories, costs, footprints, and placement feedback.
+- Strong hierarchy and restrained iconography.
+- Readable labels; do not rely on tiny text or color alone.
+- Avoid persistent panels that obscure the active world area.
+
+Prototype portrait and landscape before committing to one primary orientation.
+
+## 7. Lighting, effects, and animation
+
+Use consistent light direction and restrained atmospheric shading. Effects should communicate events without hiding gameplay. Character actions should be recognizable at small scale: idle, walk, gather, carry, build, flee, and later fight or handle animals.
+
+Keep animation loops economical for mobile. Do not animate every decorative element continuously if it harms performance or visual clarity.
+
+## 8. Asset pipeline and file hygiene
+
+- Preserve original uploaded sheets unchanged.
+- Store source sheets separately from processed runtime assets.
+- Use descriptive, stable filenames rather than camera-roll names for new processed files.
+- Record source, frame bounds, pivot/origin, scale, animation frames, and transparency treatment.
+- Prefer separate assets or focused atlases over one oversized sheet when it improves iteration.
+- Never replace approved source art with placeholders without explicit approval.
+- Inspect transparency edges against multiple backgrounds before accepting a cutout.
+
+## 9. Visual acceptance checklist
+
+- Crisp at iPhone gameplay scale.
+- No magenta/white fringe around cutouts.
+- No cropped limbs, tools, or shadows.
+- Consistent scale, outline, and lighting across assets.
+- Floor tiles join seamlessly.
+- Wall connections and door openings align.
+- Selected/invalid/valid placement states are unmistakable.
+- Art supports gameplay readability rather than obscuring it.
