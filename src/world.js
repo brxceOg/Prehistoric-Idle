@@ -19,7 +19,7 @@ export function cellAt(world,x,y){if(x<0||y<0||x>=world.width||y>=world.height)r
 export function validateFootprint(world,definition,originX,originY,rotation=0){
  const rotated=rotation%2===1,width=rotated?definition.height:definition.width,height=rotated?definition.width:definition.height;
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const cell=cellAt(world,originX+x,originY+y);if(!cell)return{valid:false,reason:"Outside the explored map"};if(!cell.buildable||cell.nodeId)return{valid:false,reason:"Unsuitable ground"};if(cell.buildingId)return{valid:false,reason:"Already occupied"};}
- const entrance={x:originX+Math.floor(width/2),y:originY+height},access=cellAt(world,entrance.x,entrance.y);
+ const entrance=rotated?{x:originX+width,y:originY+Math.floor(height/2)}:{x:originX+Math.floor(width/2),y:originY+height},access=cellAt(world,entrance.x,entrance.y);
  if(!access||access.nodeId||access.buildingId||access.movementCost===Infinity)return{valid:false,reason:"Entrance needs open ground"};
  return{valid:true,width,height,entrance};
 }
