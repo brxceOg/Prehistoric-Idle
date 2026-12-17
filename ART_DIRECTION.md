@@ -42,7 +42,7 @@ Characters should remain visually distinct and readable against the terrain. Do 
 
 ## 5. Floors, walls, and structures
 
-The supplied floor sheet provides dirt, woven, plank, and stone surfaces. The wall sheet provides modular timber segments, posts, corners, and intersections.
+The supplied **IMG_1659.jpeg** sheet provides dirt, woven, plank, and stone surfaces. The supplied **IMG_1658.jpeg** sheet provides modular timber segments, posts, corners, and intersections. (The filenames are easy to confuse; the visual contents are authoritative.)
 
 Use the originals as source sheets. Do not assume each visible square maps directly to one gameplay tile until frame boundaries and intended scale are inspected. Cut assets into a documented atlas with explicit names and dimensions.
 
