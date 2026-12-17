@@ -1,0 +1,115 @@
+# Prehistoric Idle — Source of Truth
+
+**Status:** Foundational design baseline  
+**Genre:** Prehistoric colony, settlement construction, and survival management  
+**Platform priority:** iPhone Safari first; native iOS packaging may follow  
+**View:** Top-down orthographic, square grid; never isometric  
+**References:** Prison Architect for construction/management structure; Dinosystem for pixel-art atmosphere (not for copying assets).
+
+This document governs the game's premise, systems, scope, and non-negotiable principles. Update it deliberately when a design decision changes.
+
+## 1. High concept
+
+Lead a small tribe of early humans in a dangerous dinosaur-filled wilderness. Establish a camp, gather resources, build shelter, assign work, develop tools and knowledge, and grow toward a sprawling prehistoric civilization.
+
+The wilderness is an active system. Dinosaurs roam, forage, defend territory, threaten exposed villagers and supplies, and can devastate an unprepared camp. The tribe can eventually organize defenses, train warriors, hunt suitable species, and domesticate selected dinosaurs.
+
+**Core fantasy:** Begin as a fragile group trying to survive; eventually build a civilization capable of shaping its relationship with the prehistoric world.
+
+**Tone:** Serious survival, strange discoveries, moments of wonder, and occasional emergent humor.
+
+## 2. Design pillars
+
+1. **Living people:** Villagers are individual agents with needs, skills, jobs, routines, and visible behavior.
+2. **Physical construction:** Structures occupy real grid footprints and follow designate → deliver → build → use.
+3. **Dangerous wilderness:** Terrain, resources, wildlife, weather, and dinosaurs matter strategically.
+4. **Recoverable adversity:** Losses matter, but setbacks should create decisions and stories rather than arbitrary dead ends.
+5. **Long-term growth:** New buildings, roles, technologies, defense, taming, territories, and biomes provide meaningful progression.
+6. **Mobile-first quality:** Touch, readability, performance, safe areas, and responsive UI are foundational.
+
+## 3. Scope and expansion
+
+The first playable foundation is deliberately small: one starting biome, one camp region, a limited terrain/resource set, and a construction engine. Do not build the entire civilization simulation before proving the world and construction foundations.
+
+The architecture must not assume the starting camp is the whole game. Future expansion may include new biomes, distant territories, outposts, new species, and encounters with other tribes. Biomes should be data/configuration-driven where practical so adding one does not require rewriting the grid or placement engine.
+
+## 4. World presentation and controls
+
+- Top-down orthographic view on a square grid.
+- World is the focus; UI is compact and context-sensitive.
+- One-finger drag pans; two-finger pinch zooms.
+- Tap selects villagers, buildings, resources, wildlife, and plans.
+- Selection and placement must remain accurate at every zoom level.
+- Prevent browser page scrolling, text selection, and native scrollbars from interfering with play.
+- Respect iPhone safe areas and viewport changes.
+- Prototype portrait and landscape before locking the primary orientation.
+- Interior floors, walls, doors, furniture, and occupants must be legible when roofs are hidden; do not use an opaque interior overlay or separate interior scene as a substitute for the actual map.
+
+## 5. Core loop
+
+Observe the camp and wilderness → set priorities and construction plans → villagers perform work → resources are gathered, stored, consumed, and transformed → environmental events create opportunities and threats → player adapts and invests → tribe grows and unlocks new capabilities.
+
+The simulation should create understandable stories through interacting systems, not rely entirely on scripted quests or static upgrade screens.
+
+## 6. Villagers and control model
+
+Use a **hybrid control model**:
+- Villagers autonomously handle routine needs and assigned work.
+- The player can select individuals or groups and issue direct commands.
+- Direct commands temporarily take precedence over ordinary work.
+- Critical survival and safety behavior may interrupt an order.
+- Every blocked, rejected, interrupted, or completed order should have an understandable status/reason.
+- When a direct order ends, the villager returns to normal priorities.
+
+Villagers have identity, health/condition, hunger, rest, skills, role/job, current task, destination, and later traits/relationships. Avoid opaque behavior: explain why someone is idle, delayed, unsafe, or unable to work.
+
+## 7. Construction
+
+Construction follows **designate → deliver materials → build → use**.
+- Buildings and plans have explicit grid footprints, rotation, access/entrance rules, costs, and requirements.
+- Placement previews show valid and invalid cells and explain rejection reasons.
+- Prevent overlap and invalid terrain placement.
+- Workers deliver materials and build over time; incomplete states remain visible.
+- Plans can be inspected, prioritized, paused, cancelled, repaired, or dismantled with clear consequences.
+- Grid/collision/occupancy dimensions are independent of sprite dimensions.
+- Touch placement must be deliberate; camera gestures must not accidentally place objects.
+
+Initial building families may include shelter, storage, food preparation, gathering/production, community, defense, military, and later animal-handling facilities.
+
+## 8. Resources
+
+Start with a small, legible economy: food, wood, stone, fibers/hides/bone, and knowledge/discoveries. Each resource must have a clear source, use, storage rule, and scarcity signal. Avoid adding currencies without distinct gameplay purpose.
+
+## 9. Dinosaurs and wilderness
+
+Dinosaurs are core gameplay, not background decoration or generic reskinned enemies. Species need distinct ecology and behavior: scavengers, territorial predators, herd animals, large threats, and rare species. They may forage, rest, roam, defend territory, investigate noise, or pursue prey.
+
+Attacks can be unpredictable but must be fair and contextual. Severity can depend on habitat, exposure, food/noise, settlement growth, and difficulty. Provide warning when plausible. Damage and casualties should be meaningful but recoverable.
+
+Later progression:
+- Warriors defend the camp and join hunting expeditions against appropriate species.
+- Expeditions require people, equipment, supplies, time, and risk assessment.
+- Taming is selective and species-specific. Not every species is tameable or suitable for every role.
+- Domesticated animals may eventually serve as mounts, defenders, scouts, haulers, or hunting companions when appropriate.
+
+## 10. Technical and quality principles
+
+Keep simulation rules separate from rendering, input, and UI. Keep grid coordinates, world coordinates, and screen coordinates explicit and independently testable. Use deterministic seeded generation so bugs and maps can be reproduced. Use versioned saves and migration paths before persistent gameplay becomes substantial.
+
+Render at device-appropriate resolution without blurry sprite stretching. Profile on real iPhones early. Avoid expensive per-frame simulation; simulation time must be controlled independently from render frames.
+
+## 11. First milestone — construction foundation
+
+Build only:
+1. World/grid coordinate model and renderer.
+2. Camera pan, pinch zoom, and accurate touch-to-world mapping.
+3. Seeded starting-area generation with a clearing, surrounding vegetation, terrain variation, and static resource nodes.
+4. Grid occupancy, terrain/buildability/movement metadata.
+5. Building footprints, rotation, placement validation, preview, confirm, and cancel.
+6. Basic structure representation and persistence.
+
+Do not add full villager AI, dinosaur combat, technology progression, multiple biomes, or complex economy until this foundation is stable.
+
+## 12. Definition of done
+
+A feature is not done merely because it works with a mouse on desktop. It must be understandable, touch-friendly, visually coherent, performant on iPhone Safari, and must not corrupt existing saves or unrelated systems. Never claim testing that was not actually performed.
