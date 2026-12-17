@@ -28,8 +28,8 @@ function drawGround(ctx,cell,world,sx,sy,size,assets){
  const row=cell.terrain==="stone"?3:0;
  const col=variation(cell.x,cell.y,world.seed)%4;
  const tile=assets?.ground?.[row]?.[col];
- if(tile)ctx.drawImage(tile,sx,sy,size+.5,size+.5);
- else{ctx.fillStyle=cell.terrain==="stone"?"#77796a":cell.terrain==="mud"?"#655b43":"#897650";ctx.fillRect(sx,sy,size+.5,size+.5);}
+ if(tile)ctx.drawImage(tile,sx,sy,size,size);
+ else{ctx.fillStyle=cell.terrain==="stone"?"#77796a":cell.terrain==="mud"?"#655b43":"#897650";ctx.fillRect(sx,sy,size,size);}
 }
 function drawNode(ctx,node,sx,sy,size){const cx=sx+size/2,cy=sy+size/2;if(node.type==="tree"){ctx.fillStyle="#443b2a";ctx.fillRect(cx-size*.09,cy,size*.18,size*.34);ctx.fillStyle="#354d30";ctx.fillRect(cx-size*.34,cy-size*.28,size*.68,size*.43);ctx.fillStyle="#49633a";ctx.fillRect(cx-size*.27,cy-size*.42,size*.54,size*.36);ctx.fillStyle="#718052";ctx.fillRect(cx-size*.13,cy-size*.36,size*.18,size*.12);}else if(node.type==="rock"){ctx.fillStyle="#5d6259";ctx.fillRect(cx-size*.28,cy-size*.2,size*.56,size*.4);ctx.fillStyle="#8c9180";ctx.fillRect(cx-size*.17,cy-size*.2,size*.25,size*.13);}else{ctx.fillStyle="#52683a";ctx.fillRect(cx-size*.23,cy-size*.12,size*.46,size*.27);ctx.fillStyle="#bd6548";ctx.fillRect(cx-size*.1,cy-size*.16,size*.09,size*.09);ctx.fillRect(cx+size*.06,cy-size*.04,size*.08,size*.08);}}
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){if(!sprite)return;ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);ctx.drawImage(sprite,-size/2,-size/2,size,size);ctx.restore();}
