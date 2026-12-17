@@ -37,7 +37,7 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
  if(b.type==="campfire"){const cx=sx+w/2,cy=sy+h/2,r=size*.34;ctx.fillStyle="#686957";for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(cx+Math.cos(a)*r-size*.07,cy+Math.sin(a)*r-size*.07,size*.14,size*.14);}ctx.fillStyle="#493528";ctx.fillRect(cx-size*.22,cy-size*.045,size*.44,size*.09);ctx.fillRect(cx-size*.045,cy-size*.22,size*.09,size*.44);ctx.fillStyle="#d58a42";ctx.fillRect(cx-size*.10,cy-size*.15,size*.20,size*.28);ctx.fillStyle="#f0c56c";ctx.fillRect(cx-size*.045,cy-size*.11,size*.09,size*.17);return;}
  const floor=b.type==="lean-to"?assets?.ground?.[1]?.[variation(b.x,b.y,0)%4]:assets?.ground?.[2]?.[variation(b.x,b.y,1)%4];
- if(floor)for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++)ctx.drawImage(floor,sx+x*size,sy+y*size,size+.5,size+.5);
+ if(floor)for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++)ctx.drawImage(floor,sx+x*size,sy+y*size,size,size);
  const wallH=assets?.wallCells?.[0]?.[2],wallV=assets?.wallCells?.[2]?.[0];
  const cornerTL=assets?.wallCells?.[1]?.[0],cornerTR=assets?.wallCells?.[1]?.[3];
  const cornerBL=assets?.wallCells?.[3]?.[1],cornerBR=assets?.wallCells?.[3]?.[3];
