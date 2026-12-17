@@ -21,11 +21,11 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  if(floor)for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++)ctx.drawImage(floor,sx+x*size,sy+y*size,size+.5,size+.5);
  const wallH=assets?.wallCells?.[0]?.[2],wallV=assets?.wallCells?.[2]?.[0];
  const cornerTL=assets?.wallCells?.[1]?.[0],cornerTR=assets?.wallCells?.[1]?.[3];
- const cornerBL=assets?.wallCells?.[3]?.[0],cornerBR=assets?.wallCells?.[3]?.[3];
+ const cornerBL=assets?.wallCells?.[3]?.[1],cornerBR=assets?.wallCells?.[3]?.[3];
  // Draw modular perimeter pieces; the entrance is intentionally left open.
  for(let x=0;x<b.width;x++){
   drawWallCell(ctx,x===0?cornerTL:x===b.width-1?cornerTR:wallH,sx+x*size,sy,size);
-  if(!(b.rotation%2===0&&x===Math.floor(b.width/2)))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size,2);
+  if(!(b.rotation%2===0&&x===Math.floor(b.width/2))&&!(b.rotation%2===1&&x===b.width-1))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size,2);
  }
  for(let y=1;y<b.height-1;y++){
   drawWallCell(ctx,wallV,sx,sy+y*size,size);
