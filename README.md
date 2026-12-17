@@ -26,7 +26,7 @@ Visit \`http://localhost:8000\`.
 - [Art Direction](./ART_DIRECTION.md)
 - [Simulation and Interface Design](./SIMULATION_AND_INTERFACE_DESIGN.md)
 
-The original JPEG sprite sheets are preserved as source artwork. Runtime asset slicing is deferred until their frame boundaries and transparency treatment have been inspected.
+The original JPEG sprite sheets remain untouched in the repository. `src/assets.js` loads and slices the supplied character, modular timber-wall, and floor sheets at runtime, removes the magenta key, and provides crisp transparent frames to the renderer. The current scene uses the two idle character variants, material floor tiles, and modular wall pieces; working/gathering frames are prepared for later job animation.
 
 ## Platform direction
 
