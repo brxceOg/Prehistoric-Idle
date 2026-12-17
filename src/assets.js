@@ -1,7 +1,8 @@
 const SHEET_URLS = {
   people: new URL("../IMG_1654.jpeg", import.meta.url),
   walls: new URL("../IMG_1658.jpeg", import.meta.url),
-  floors: new URL("../IMG_1659.jpeg", import.meta.url)
+  floors: new URL("../IMG_1659.jpeg", import.meta.url),
+  grass: new URL("../IMG_1662.jpeg", import.meta.url)
 };
 
 function loadImage(url) {
@@ -47,26 +48,33 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false) {
 }
 
 export async function loadGameAssets() {
-  const [people, walls, floors] = await Promise.all([
-    loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors)
+  const [people, walls, floors, grass] = await Promise.all([
+    loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.walls),
+    loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass)
   ]);
 
-  // IMG_1659 is the actual floor sheet: four material rows, four variations each.
+  // IMG_1659: four material rows, four variations each (dirt, woven, plank, stone).
   const ground = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) =>
       keyedCrop(floors, col * 256 + 50, [50, 291, 532, 772][row], 202, 202)
     )
   );
 
-  // IMG_1658 is the actual modular timber-wall kit, arranged as a 4 x 4 atlas.
+  // IMG_1662: sixteen separate grass/earth transition tiles in a 4 x 4 atlas.
+  // Each tile has a 206px art region with a magenta gutter around it.
+  const grassStarts = [40, 286, 532, 778];
+  const grassTiles = grassStarts.flatMap(y =>
+    grassStarts.map(x => keyedCrop(grass, x, y, 206, 206))
+  );
+
+  // IMG_1658: modular timber-wall kit, arranged as a 4 x 4 atlas.
   const wallCells = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) =>
       keyedCrop(walls, col * 256, row * 256, 256, 256)
     )
   );
 
-  // IMG_1654 has four columns and four action rows: male idle, female idle,
-  // male stone-working, and female gathering/carrying.
+  // IMG_1654: male idle, female idle, male stone-working, female gathering/carrying.
   const peopleFrames = {
     maleIdle: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 0, 288, 216, true)),
     femaleIdle: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 216, 288, 216, true)),
@@ -74,5 +82,5 @@ export async function loadGameAssets() {
     femaleWork: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 648, 288, 216, true))
   };
 
-  return { ground, wallCells, people: peopleFrames };
+  return { ground, grassTiles, wallCells, people: peopleFrames };
 }

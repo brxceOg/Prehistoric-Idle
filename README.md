@@ -8,16 +8,16 @@ A mobile-first prehistoric settlement construction and survival-management game.
 
 Serve this directory over HTTP (ES modules and the service worker require a local server), then open it in a modern browser.
 
-Command: \`python3 -m http.server 8000\`
+Command: `python3 -m http.server 8000`
 
-Visit \`http://localhost:8000\`.
+Visit `http://localhost:8000`.
 
 ## Controls
 
 - One finger / mouse drag: pan the world.
 - Two-finger pinch: zoom.
 - Build: choose a structure, then tap an open grid location.
-- Press \`R\` on a keyboard to rotate a selected footprint.
+- Press `R` on a keyboard to rotate a selected footprint.
 - Escape cancels placement.
 
 ## Project documents
@@ -26,7 +26,7 @@ Visit \`http://localhost:8000\`.
 - [Art Direction](./ART_DIRECTION.md)
 - [Simulation and Interface Design](./SIMULATION_AND_INTERFACE_DESIGN.md)
 
-The original JPEG sprite sheets remain untouched in the repository. `src/assets.js` loads and slices the supplied character, modular timber-wall, and floor sheets at runtime, removes the magenta key, and provides crisp transparent frames to the renderer. The current scene uses the two idle character variants, material floor tiles, and modular wall pieces; working/gathering frames are prepared for later job animation.
+The original JPEG sprite sheets remain untouched in the repository. `src/assets.js` loads and slices the supplied character, modular timber-wall, material-floor, and grass/earth terrain sheets at runtime, removes the magenta key, and provides crisp frames to the renderer. The 16 tiles from IMG_1662 are used as deterministic variations across world-generated grass cells; IMG_1659 continues to provide dirt, woven, plank, and stone surfaces. The current scene also draws the two idle character variants and modular wall pieces; working/gathering frames are prepared for later job animation.
 
 ## Platform direction
 

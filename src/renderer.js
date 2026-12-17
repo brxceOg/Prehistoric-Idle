@@ -5,12 +5,16 @@ export const BUILDINGS=[
 {id:"campfire",name:"Campfire",detail:"A warm gathering point · 1 × 1",icon:"♨",width:1,height:1,cost:{wood:4},color:"#b85f35"}];
 function variation(x,y,seed){let n=Math.imul(x+seed,374761393)^Math.imul(y-seed,668265263);n=Math.imul(n^n>>>13,1274126177);return(n^n>>>16)>>>0;}
 function drawGround(ctx,cell,seed,sx,sy,size,assets){
- const row=cell.terrain==="stone"?3:cell.terrain==="mud"?0:0;
+ if(cell.terrain==="grass"){
+  const grassIndex=variation(cell.x,cell.y,seed)%16;
+  const grassTile=assets?.grassTiles?.[grassIndex];
+  if(grassTile){ctx.drawImage(grassTile,sx,sy,size+.5,size+.5);return;}
+ }
+ const row=cell.terrain==="stone"?3:0;
  const col=variation(cell.x,cell.y,seed)%4;
  const tile=assets?.ground?.[row]?.[col];
  if(tile)ctx.drawImage(tile,sx,sy,size+.5,size+.5);
  else{ctx.fillStyle=cell.terrain==="stone"?"#77796a":cell.terrain==="mud"?"#655b43":"#897650";ctx.fillRect(sx,sy,size+.5,size+.5);}
- if(cell.terrain==="grass"){ctx.fillStyle="#536d3c44";ctx.fillRect(sx,sy,size+.5,size+.5);if(variation(cell.x*3,cell.y*7,seed)%5===0){ctx.fillStyle="#3e5734aa";ctx.fillRect(sx+size*.2,sy+size*.2,Math.max(1,size*.12),Math.max(1,size*.12));}}
 }
 function drawNode(ctx,node,sx,sy,size){const cx=sx+size/2,cy=sy+size/2;if(node.type==="tree"){ctx.fillStyle="#443b2a";ctx.fillRect(cx-size*.09,cy,size*.18,size*.34);ctx.fillStyle="#354d30";ctx.fillRect(cx-size*.34,cy-size*.28,size*.68,size*.43);ctx.fillStyle="#49633a";ctx.fillRect(cx-size*.27,cy-size*.42,size*.54,size*.36);ctx.fillStyle="#718052";ctx.fillRect(cx-size*.13,cy-size*.36,size*.18,size*.12);}else if(node.type==="rock"){ctx.fillStyle="#5d6259";ctx.fillRect(cx-size*.28,cy-size*.2,size*.56,size*.4);ctx.fillStyle="#8c9180";ctx.fillRect(cx-size*.17,cy-size*.2,size*.25,size*.13);}else{ctx.fillStyle="#52683a";ctx.fillRect(cx-size*.23,cy-size*.12,size*.46,size*.27);ctx.fillStyle="#bd6548";ctx.fillRect(cx-size*.1,cy-size*.16,size*.09,size*.09);ctx.fillRect(cx+size*.06,cy-size*.04,size*.08,size*.08);}}
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){if(!sprite)return;ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);ctx.drawImage(sprite,-size/2,-size/2,size,size);ctx.restore();}
@@ -22,7 +26,6 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  const wallH=assets?.wallCells?.[0]?.[2],wallV=assets?.wallCells?.[2]?.[0];
  const cornerTL=assets?.wallCells?.[1]?.[0],cornerTR=assets?.wallCells?.[1]?.[3];
  const cornerBL=assets?.wallCells?.[3]?.[1],cornerBR=assets?.wallCells?.[3]?.[3];
- // Draw modular perimeter pieces; the entrance is intentionally left open.
  for(let x=0;x<b.width;x++){
   drawWallCell(ctx,x===0?cornerTL:x===b.width-1?cornerTR:wallH,sx+x*size,sy,size);
   if(!(b.rotation%2===0&&x===Math.floor(b.width/2))&&!(b.rotation%2===1&&x===b.width-1))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size,2);

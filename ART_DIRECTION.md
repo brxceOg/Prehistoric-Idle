@@ -7,7 +7,7 @@
 
 ## 1. Visual identity
 
-The game should feel like a dense, atmospheric prehistoric wilderness inhabited by a small, vulnerable human settlement. Use the supplied cave-person, flooring, and timber-wall sheets as source material to be selectively cut down and adapted. They are starting references, not a requirement to use every frame or tile.
+The game should feel like a dense, atmospheric prehistoric wilderness inhabited by a small, vulnerable human settlement. Use the supplied cave-person, flooring, grass/earth terrain, and timber-wall sheets as source material to be selectively cut down and adapted. They are starting references, not a requirement to use every frame or tile.
 
 Dinosystem is an atmosphere and texture reference only. Do not copy its artwork, layouts, or proprietary assets.
 
@@ -35,16 +35,16 @@ The supplied sheet contains two cave-person variants and multiple poses/actions.
 - remove the magenta background cleanly;
 - preserve outlines, hair, limbs, tools, and held resources;
 - separate animation/action states into named assets or atlas regions;
-- avoid cropping feet, tools, or carried materials;
+- avoid cropping feet, tools, or shadows;
 - document frame dimensions, origin, and animation timing.
 
 Characters should remain visually distinct and readable against the terrain. Do not enlarge small source artwork by crude stretching.
 
 ## 5. Floors, walls, and structures
 
-The supplied **IMG_1659.jpeg** sheet provides dirt, woven, plank, and stone surfaces. The supplied **IMG_1658.jpeg** sheet provides modular timber segments, posts, corners, and intersections. (The filenames are easy to confuse; the visual contents are authoritative.)
+The supplied **IMG_1659.jpeg** sheet provides dirt, woven, plank, and stone surfaces. The supplied **IMG_1662.jpeg** sheet provides sixteen grass/earth transition and ground-detail tiles in a 4 × 4 layout. The supplied **IMG_1658.jpeg** sheet provides modular timber segments, posts, corners, and intersections. (The filenames are easy to confuse; the visual contents are authoritative.)
 
-Use the originals as source sheets. Do not assume each visible square maps directly to one gameplay tile until frame boundaries and intended scale are inspected. Cut assets into a documented atlas with explicit names and dimensions.
+Use the originals as source sheets. For IMG_1662, the runtime crop regions are 206 × 206 pixels at x/y offsets 40, 286, 532, and 778. Do not assume every tile is a seamless repeat; inspect the in-game joins and adjust tile selection if visible seams distract.
 
 Walls must visually connect cleanly at straight runs, corners, T-junctions, and crossings. Door openings must be intentional and align to the grid. Floor patterns should tile without visible seams or accidental edge halos.
 
@@ -67,13 +67,11 @@ Prototype portrait and landscape before committing to one primary orientation.
 
 Use consistent light direction and restrained atmospheric shading. Effects should communicate events without hiding gameplay. Character actions should be recognizable at small scale: idle, walk, gather, carry, build, flee, and later fight or handle animals.
 
-Keep animation loops economical for mobile. Do not animate every decorative element continuously if it harms performance or visual clarity.
-
+Keep animation loops economical for mobile. Do not animate every decorative element continuously if it harms performance. 
 ## 8. Asset pipeline and file hygiene
 
 - Preserve original uploaded sheets unchanged.
 - Store source sheets separately from processed runtime assets.
-- Use descriptive, stable filenames rather than camera-roll names for new processed files.
 - Record source, frame bounds, pivot/origin, scale, animation frames, and transparency treatment.
 - Prefer separate assets or focused atlases over one oversized sheet when it improves iteration.
 - Never replace approved source art with placeholders without explicit approval.
