@@ -254,6 +254,14 @@ export function confirmDoorDrafts(world){
  const layer=ensureConstructionLayer(world),confirmed=[],drafts=[...layer.doorDrafts];
  layer.doorDrafts=[];
  for(const draft of drafts){
+  // Preserve pending door blueprints from older saves that used wall replacement.
+  if(draft.replacesWallId!==undefined){
+   const legacyWall=layer.walls.find(item=>item.id===draft.replacesWallId&&item.x===draft.x&&item.y===draft.y);
+   if(!legacyWall||legacyWall.state==="demolition-planned")continue;
+   Object.assign(legacyWall,{type:"door",state:"planned",requiredMaterials:{wood:4},deliveredMaterials:{wood:0},constructionProgress:0,
+    doorId:draft.id,doorType:draft.doorType==="woven-gate"?"woven-gate":"hide-curtain"});
+   delete legacyWall.workerId;confirmed.push(legacyWall);continue;
+  }
   const check=validateDoorPlacement(world,draft.x,draft.y,[]);
   if(!check.valid)continue;
   const door={id:draft.id,x:draft.x,y:draft.y,type:"door",state:"planned",orientation:check.orientation,
