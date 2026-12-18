@@ -106,8 +106,23 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false) {
 }
 
 function directionalFrames(image) {
-  return Array.from({ length: 4 }, (_, row) =>
-    Array.from({ length: 4 }, (_, col) => keyedCrop(image, col * 256, row * 256, 256, 256))
+  // The supplied character atlases are 4 × 4, but their cells are not
+  // square: the source sheets are 1152 × 1024 (288 × 256 per frame).
+  // Derive the cell bounds from the decoded image so every column starts
+  // at its real boundary and future sheet-size changes cannot drift.
+  const columns = 4;
+  const rows = 4;
+  const cellWidth = image.naturalWidth / columns;
+  const cellHeight = image.naturalHeight / rows;
+
+  return Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: columns }, (_, col) => {
+      const left = Math.round(col * cellWidth);
+      const top = Math.round(row * cellHeight);
+      const right = Math.round((col + 1) * cellWidth);
+      const bottom = Math.round((row + 1) * cellHeight);
+      return keyedCrop(image, left, top, right - left, bottom - top);
+    })
   );
 }
 
