@@ -88,7 +88,16 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  }
  const choices=assets?.ground?.[2];
  const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
- if(surface)ctx.drawImage(surface,sx,sy,size,size);
+ if(tile.state==="building"){
+  if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  const progress=Math.max(0,Math.min(1,tile.constructionProgress||0));
+  ctx.save();ctx.fillStyle="#20291f99";ctx.fillRect(sx,sy,size,size*(1-progress));
+  ctx.strokeStyle="#e6c58a";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);
+  ctx.fillStyle="#f0d49a";ctx.fillRect(sx+size*.12,sy+size*(1-progress),size*.76,Math.max(1,size*.06));
+  ctx.restore();return;
+ }
+ const finishedSurface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
+ if(finishedSurface)ctx.drawImage(finishedSurface,sx,sy,size,size);
  else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#67482f";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);}
 }
 function drawSettlers(ctx,camera,villagers,assets,time){
