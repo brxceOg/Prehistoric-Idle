@@ -145,6 +145,7 @@ export function placeFoundationDraft(world, x, y, agents = []) {
   if (!cell) return { valid: false, reason: "Outside the explored map" };
   if (!cell.buildable || cell.nodeId) return { valid: false, reason: "Unsuitable ground" };
   if (cell.buildingId) return { valid: false, reason: "Occupied by an existing structure" };
+  if ([...(world.construction?.wallDrafts||[]),...(world.construction?.walls||[])].some(wall=>wall.x===x&&wall.y===y)) return { valid: false, reason: "A wall occupies this tile" };
   const layer = ensureConstructionLayer(world);
   if (layer.foundations.some(tile => tile.x === x && tile.y === y) ||
       layer.foundationDrafts.some(tile => tile.x === x && tile.y === y)) return { valid: false, reason: "Blueprint already exists" };
@@ -273,6 +274,7 @@ export function validateFootprint(world, definition, originX, originY, rotation 
     if (!cell) return { valid: false, reason: "Outside the explored map" };
     if (!cell.buildable || cell.nodeId) return { valid: false, reason: "Unsuitable ground" };
     if (cell.buildingId) return { valid: false, reason: "Already occupied" };
+    if ([...(world.construction?.wallDrafts||[]),...(world.construction?.walls||[])].some(wall=>wall.x===originX+x&&wall.y===originY+y)) return { valid: false, reason: "Overlaps a wall tile" };
     if (foundationAt(world, originX + x, originY + y)) return { valid: false, reason: "Overlaps a foundation plan" };
     if (agents.some(agent => Math.floor(agent.x) === originX + x && Math.floor(agent.y) === originY + y)) return { valid: false, reason: "Villagers need to move clear of the site" };
   }
