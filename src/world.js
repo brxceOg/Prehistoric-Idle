@@ -104,7 +104,7 @@ export function ensureConstructionLayer(world) {
 }
 
 export function foundationAt(world, x, y) {
-  return world.construction?.foundations?.find(tile => tile.x === x && tile.y === y) || null;
+  return world.construction?.foundations?.find(tile => tile.x === x && tile.y === y) || world.construction?.foundationDrafts?.find(tile => tile.x === x && tile.y === y) || null;
 }
 
 export function placeFoundationDraft(world, x, y, agents = []) {
@@ -157,6 +157,7 @@ export function validateFootprint(world, definition, originX, originY, rotation 
     if (!cell) return { valid: false, reason: "Outside the explored map" };
     if (!cell.buildable || cell.nodeId) return { valid: false, reason: "Unsuitable ground" };
     if (cell.buildingId) return { valid: false, reason: "Already occupied" };
+    if (foundationAt(world, originX + x, originY + y)) return { valid: false, reason: "Overlaps a foundation plan" };
     if (agents.some(agent => Math.floor(agent.x) === originX + x && Math.floor(agent.y) === originY + y)) return { valid: false, reason: "Villagers need to move clear of the site" };
   }
   const entrance = rotated
