@@ -73,7 +73,8 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   if(!frames?.length)continue;
   const moving=villager.state==="move";
   const actionFrames=action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
-  const frame=moving?actionFrames[Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length]:actionFrames[0];
+  const animating=moving||action==="work";
+  const frame=animating?actionFrames[Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length]:actionFrames[0];
   const size=64*camera.zoom;
   const bob=Math.sin(time/430+villager.phase)*1.15*camera.zoom;
   const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
