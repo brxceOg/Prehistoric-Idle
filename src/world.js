@@ -82,7 +82,43 @@ export function generateWorld(seed) {
     }
   }
 
-  return { seed: seed >>> 0, width: WORLD_SIZE, height: WORLD_SIZE, cells, nodes, buildings: [], nextBuildingId: 1 };
+  return { seed: seed >>> 0, width: WORLD_SIZE, height: WORLD_SIZE, cells, nodes, buildings: [], nextBuildingId: 1, construction: createConstructionLayer() };
+}
+
+export function createConstructionLayer() {
+  return { foundations: [], floors: [], wallEdges: [], doors: [], rooms: [], nextId: 1 };
+}
+
+export function ensureConstructionLayer(world) {
+  const current = world.construction && typeof world.construction === "object" ? world.construction : {};
+  world.construction = {
+    foundations: Array.isArray(current.foundations) ? current.foundations : [],
+    floors: Array.isArray(current.floors) ? current.floors : [],
+    wallEdges: Array.isArray(current.wallEdges) ? current.wallEdges : [],
+    doors: Array.isArray(current.doors) ? current.doors : [],
+    rooms: Array.isArray(current.rooms) ? current.rooms : [],
+    nextId: Number.isInteger(current.nextId) && current.nextId > 0 ? current.nextId : 1
+  };
+  return world.construction;
+}
+
+export function foundationAt(world, x, y) {
+  return world.construction?.foundations?.find(tile => tile.x === x && tile.y === y) || null;
+}
+
+export function placeFoundation(world, x, y, agents = []) {
+  const cell = cellAt(world, x, y);
+  if (!cell) return { valid: false, reason: "Outside the explored map" };
+  if (!cell.buildable || cell.nodeId) return { valid: false, reason: "Unsuitable ground" };
+  if (cell.buildingId) return { valid: false, reason: "Occupied by an existing structure" };
+  if (foundationAt(world, x, y)) return { valid: false, reason: "Foundation already exists" };
+  if (agents.some(agent => Math.floor(agent.x) === x && Math.floor(agent.y) === y)) return { valid: false, reason: "Villagers need to move clear of the site" };
+  const layer = ensureConstructionLayer(world);
+  const id = layer.nextId++;
+  const foundation = { id, x, y, type: "rough-wood", state: "planned" };
+  layer.foundations.push(foundation);
+  layer.floors.push({ id, x, y, surface: "rough-planks" });
+  return { valid: true, foundation };
 }
 
 export function cellAt(world, x, y) {
