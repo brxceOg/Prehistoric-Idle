@@ -88,6 +88,17 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  }
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
+function drawFoundationSurface(ctx,surface,x,y,size){
+ if(!surface)return;
+ // Woven thatch is a fine photographic texture, not pixel art. Smooth only
+ // this material while the camera scales it, avoiding harsh shimmer/aliasing
+ // at fractional pinch-zoom levels without softening the rest of the game.
+ ctx.save();
+ ctx.imageSmoothingEnabled=true;
+ ctx.imageSmoothingQuality="high";
+ ctx.drawImage(surface,x,y,size,size);
+ ctx.restore();
+}
 function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
  const walls=world.construction?.walls||[];
  const neighbors=[
@@ -108,7 +119,7 @@ function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
   else if(neighbor.side==="west")clip=[wx,wy,size/2,size];
   else clip=[wx+size/2,wy,size/2,size];
   ctx.save();ctx.beginPath();ctx.rect(...clip);ctx.clip();
-  if(surface)ctx.drawImage(surface,wx,wy,size,size);
+  if(surface)drawFoundationSurface(ctx,surface,wx,wy,size);
   else{ctx.fillStyle="#9b7047";ctx.fillRect(wx,wy,size,size);}
   ctx.restore();
  }
@@ -117,7 +128,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
  if(tile.state==="demolition-planned"){
   const choices=assets?.ground?.[1],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
-  if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world);
   ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
  }
@@ -130,7 +141,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  const choices=assets?.ground?.[1];
  const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(tile.state==="building"){
-  if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world);
   const progress=Math.max(0,Math.min(1,tile.constructionProgress||0));
   ctx.save();ctx.fillStyle="#20291f99";ctx.fillRect(sx,sy,size,size*(1-progress));
@@ -139,7 +150,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
   ctx.restore();return;
  }
  const finishedSurface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
- if(finishedSurface)ctx.drawImage(finishedSurface,sx,sy,size,size);
+ if(finishedSurface)drawFoundationSurface(ctx,finishedSurface,sx,sy,size);
  else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#67482f";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);}
  drawFoundationWallAprons(ctx,tile,sx,sy,size,finishedSurface,camera,world);
 }
