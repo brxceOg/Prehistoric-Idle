@@ -223,22 +223,42 @@ export function confirmWallDrafts(world) {
   return confirmed;
 }
 
-export function placeDoorDraft(world,x,y,agents=[],doorType="hide-curtain"){
+export function validateDoorPlacement(world,x,y,agents=[]){
+ const cell=cellAt(world,x,y);
+ if(!cell)return {valid:false,reason:"Outside the explored map"};
+ if(!cell.buildable||cell.nodeId)return {valid:false,reason:"Unsuitable ground"};
+ if(cell.buildingId||foundationAt(world,x,y))return {valid:false,reason:"Door needs a clear opening in the wall line"};
  const layer=ensureConstructionLayer(world);
- const wall=layer.walls.find(item=>item.x===x&&item.y===y&&item.type!=="door"&&item.state!=="demolition-planned");
- if(!wall)return {valid:false,reason:"A door must replace a planned or built wall tile"};
+ const occupied=[...layer.walls,...layer.wallDrafts].some(item=>item.x===x&&item.y===y);
+ if(occupied)return {valid:false,reason:"This tile is already occupied"};
  if(layer.doorDrafts.some(item=>item.x===x&&item.y===y))return {valid:false,reason:"A door is already planned here"};
- if(agents.some(agent=>Math.floor(agent.x)===x&&Math.floor(agent.y)===y))return {valid:false,reason:"Villagers need to move clear of the doorway"};
- const draft={id:layer.nextId++,x,y,state:"draft",replacesWallId:wall.id,doorType:doorType==="woven-gate"?"woven-gate":"hide-curtain"};
+ const isWall=(wx,wy)=>[...layer.walls,...layer.wallDrafts].some(item=>
+  item.x===wx&&item.y===wy&&item.type!=="door"&&item.state!=="demolition-planned"
+ );
+ const horizontal=isWall(x-1,y)&&isWall(x+1,y);
+ const vertical=isWall(x,y-1)&&isWall(x,y+1);
+ if(!horizontal&&!vertical)return {valid:false,reason:"A door must fit between two opposing wall tiles"};
+ if(agents.some(agent=>Math.floor(agent.x)===x&&Math.floor(agent.y)===y))
+  return {valid:false,reason:"Villagers need to move clear of the doorway"};
+ return {valid:true,orientation:horizontal?"horizontal":"vertical"};
+}
+
+export function placeDoorDraft(world,x,y,agents=[],doorType="hide-curtain"){
+ const check=validateDoorPlacement(world,x,y,agents);
+ if(!check.valid)return check;
+ const layer=ensureConstructionLayer(world);
+ const draft={id:layer.nextId++,x,y,state:"draft",orientation:check.orientation,doorType:doorType==="woven-gate"?"woven-gate":"hide-curtain"};
  layer.doorDrafts.push(draft);return {valid:true,door:draft};
 }
 export function confirmDoorDrafts(world){
  const layer=ensureConstructionLayer(world),confirmed=[];
  for(const draft of layer.doorDrafts){
-  const wall=layer.walls.find(item=>item.id===draft.replacesWallId&&item.x===draft.x&&item.y===draft.y);
-  if(!wall||wall.state==="demolition-planned")continue;
-  wall.type="door";wall.state="planned";wall.requiredMaterials={wood:4};wall.deliveredMaterials={wood:0};wall.constructionProgress=0;delete wall.workerId;
-  wall.doorId=draft.id;wall.doorType=draft.doorType==="woven-gate"?"woven-gate":"hide-curtain";confirmed.push(wall);
+  const check=validateDoorPlacement(world,draft.x,draft.y,[]);
+  if(!check.valid)continue;
+  const door={id:draft.id,x:draft.x,y:draft.y,type:"door",state:"planned",orientation:check.orientation,
+   requiredMaterials:{wood:4},deliveredMaterials:{wood:0},constructionProgress:0,
+   doorType:draft.doorType==="woven-gate"?"woven-gate":"hide-curtain"};
+  layer.walls.push(door);confirmed.push(door);
  }
  layer.doorDrafts=[];return confirmed;
 }
