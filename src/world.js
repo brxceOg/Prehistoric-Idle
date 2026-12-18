@@ -159,7 +159,7 @@ export function confirmFoundationDrafts(world) {
   const layer = ensureConstructionLayer(world), confirmed = [];
   for (const draft of layer.foundationDrafts) {
     const cell = cellAt(world, draft.x, draft.y);
-    if (!cell || !cell.buildable || cell.nodeId || cell.buildingId) continue;
+    if (!cell || !cell.buildable || cell.nodeId || cell.buildingId || [...layer.wallDrafts,...layer.walls].some(wall=>wall.x===draft.x&&wall.y===draft.y)) continue;
     const plan = { ...draft, state: "planned", requiredMaterials: { wood: 2 }, deliveredMaterials: { wood: 0 }, constructionProgress: 0 };
     layer.foundations.push(plan);
     confirmed.push(plan);
