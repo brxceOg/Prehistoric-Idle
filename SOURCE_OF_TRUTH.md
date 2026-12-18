@@ -80,6 +80,8 @@ Initial building families may include shelter, storage, food preparation, gather
 
 Start with a small, legible economy: food, wood, stone, fibers/hides/bone, and knowledge/discoveries. Each resource must have a clear source, use, storage rule, and scarcity signal. Avoid adding currencies without distinct gameplay purpose.
 
+Resource nodes are seeded world objects, not terrain decoration. The first resource pool includes trees (wood), rock formations (stone), and berry bushes (food). Their grid occupancy and movement/buildability metadata are independent of their larger visual sprite bounds. Resource varieties and initial visual stages are deterministic from the world seed. Natural-resource art may show intact, worked, depleted, fallen, stump, or cleared states; harvesting behavior and persistence will be added as the gathering simulation is implemented.
+
 ## 9. Dinosaurs and wilderness
 
 Dinosaurs are core gameplay, not background decoration or generic reskinned enemies. Species need distinct ecology and behavior: scavengers, territorial predators, herd animals, large threats, and rare species. They may forage, rest, roam, defend territory, investigate noise, or pursue prey.
