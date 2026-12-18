@@ -141,27 +141,26 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  drawFoundationWallAprons(ctx,tile,sx,sy,size,finishedSurface,camera,world);
 }
 function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1){
- const has=(dx,dy)=>[...(construction.walls||[]),...(construction.wallDrafts||[])].some(other=>
-  other.id!==door.id&&other.x===door.x+dx&&other.y===door.y+dy&&other.type!=="door"&&other.state!=="demolition-planned"
- );
- const north=has(0,-1),east=has(1,0),south=has(0,1),west=has(-1,0);
- // Source rows provide the two horizontal and two vertical wall-facing views.
- const row=(east||west)?(north?1:0):(west?3:2);
+ const horizontal=door.orientation==="horizontal";
+ const spanW=(door.width||1)*(horizontal?size:size),spanH=(door.height||1)*(horizontal?size:size);
+ const north=[...(construction.walls||[]),...(construction.wallDrafts||[])].some(other=>other.x===door.x&&other.y===door.y-1&&other.type!=="door"&&other.state!=="demolition-planned");
+ const west=[...(construction.walls||[]),...(construction.wallDrafts||[])].some(other=>other.x===door.x-1&&other.y===door.y&&other.type!=="door"&&other.state!=="demolition-planned");
+ const row=horizontal?(north?1:0):(west?3:2);
  const atlasKey=door.doorType==="woven-gate"?"wovenGate":"hideCurtain";
  const sprite=assets?.doors?.[atlasKey]?.[row]?.[0];
  if(!sprite)return;
- const fit=size/Math.max(sprite.width,sprite.height);
+ const fit=Math.min(spanW/sprite.width,spanH/sprite.height);
  const width=Math.max(1,Math.round(sprite.width*fit)),height=Math.max(1,Math.round(sprite.height*fit));
  ctx.save();ctx.globalAlpha=alpha;
- ctx.drawImage(sprite,Math.round(sx+(size-width)/2),Math.round(sy+(size-height)/2),width,height);
+ ctx.drawImage(sprite,Math.round(sx+(spanW-width)/2),Math.round(sy+(spanH-height)/2),width,height);
  ctx.restore();
 }
 function drawWallTile(ctx,wall,camera,size,assets,construction){
  const sx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
  if(wall.type==="door"&&(wall.state==="completed"||wall.state==="building"||wall.state==="demolition-planned")){
   drawDoorSprite(ctx,wall,sx,sy,size,assets,construction,1);
-  if(wall.state==="building"){ctx.save();ctx.fillStyle="#20291f99";ctx.fillRect(sx,sy,size,size*(1-Math.max(0,Math.min(1,wall.constructionProgress||0))));ctx.restore();}
-  if(wall.state==="demolition-planned"){ctx.save();ctx.fillStyle="#e8755b44";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,size*.1);ctx.strokeRect(sx+2,sy+2,size-4,size-4);ctx.restore();}
+  if(wall.state==="building"){ctx.save();ctx.fillStyle="#20291f99";ctx.fillRect(sx,sy,(wall.width||1)*size,(wall.height||1)*size*(1-Math.max(0,Math.min(1,wall.constructionProgress||0))));ctx.restore();}
+  if(wall.state==="demolition-planned"){ctx.save();ctx.fillStyle="#e8755b44";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,size*.1);ctx.strokeRect(sx+2,sy+2,(wall.width||1)*size-4,(wall.height||1)*size-4);ctx.restore();}
   return;
  }
  if(wall.type==="door")drawDoorSprite(ctx,wall,sx,sy,size,assets,construction,.42);
@@ -282,14 +281,15 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   drawFoundation(ctx,tile,camera,tileScreen,assets,world);
  }
  for(const door of construction.doorDrafts||[]){
-  if(door.x<minX||door.x>maxX||door.y<minY||door.y>maxY)continue;
-  const dx=(door.x*TILE_SIZE-camera.x)*camera.zoom,dy=(door.y*TILE_SIZE-camera.y)*camera.zoom;
+  const width=door.width||1,height=door.height||1;
+  if(door.x+width<minX||door.x>maxX||door.y+height<minY||door.y>maxY)continue;
+  const dx=(door.x*TILE_SIZE-camera.x)*camera.zoom,dy=(door.y*TILE_SIZE-camera.y)*camera.zoom,spanW=width*tileScreen,spanH=height*tileScreen;
   drawDoorSprite(ctx,door,dx,dy,tileScreen,assets,construction,.58);
-  ctx.save();ctx.fillStyle="#6fc7c033";ctx.fillRect(dx,dy,tileScreen,tileScreen);
-  ctx.strokeStyle="#9ce8df";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.strokeRect(dx+tileScreen*.08,dy+tileScreen*.08,tileScreen*.84,tileScreen*.84);ctx.restore();
+  ctx.save();ctx.fillStyle="#6fc7c033";ctx.fillRect(dx,dy,spanW,spanH);
+  ctx.strokeStyle="#9ce8df";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.strokeRect(dx+tileScreen*.08,dy+tileScreen*.08,spanW-tileScreen*.16,spanH-tileScreen*.16);ctx.restore();
  }
  for(const wall of construction.wallDrafts){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,{...wall,state:"draft"},camera,tileScreen,assets,construction);}
- for(const wall of construction.walls){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction);}
+ for(const wall of construction.walls){const width=wall.type==="door"?(wall.width||1):1,height=wall.type==="door"?(wall.height||1):1;if(wall.x+width<minX||wall.x>maxX||wall.y+height<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction);}
  for(const b of world.buildings){
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
@@ -302,10 +302,13 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="door"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
-  const check=validateDoorPlacement(world,preview.x,preview.y,villagers),valid=check.valid;
-  drawDoorSprite(ctx,{x:preview.x,y:preview.y,doorType:preview.doorType},px,py,tileScreen,assets,world.construction||{walls:[]},.58);
-  ctx.save();ctx.fillStyle=valid?"#d9e6a044":"#d85c4b66";ctx.fillRect(px,py,tileScreen,tileScreen);
-  ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
+  const check=validateDoorPlacement(world,preview.x,preview.y,villagers,preview.doorType),valid=check.valid;
+  const curtain=preview.doorType!=="woven-gate",horizontal=check.orientation==="horizontal";
+  const spanW=(curtain&&horizontal?2:1)*tileScreen,spanH=(curtain&&!horizontal?2:1)*tileScreen;
+  const doorPreview={x:preview.x,y:preview.y,doorType:preview.doorType,orientation:check.orientation,width:curtain?(horizontal?2:1):1,height:curtain?(!horizontal?2:1):1};
+  drawDoorSprite(ctx,doorPreview,px,py,tileScreen,assets,world.construction||{walls:[]},.58);
+  ctx.save();ctx.fillStyle=valid?"#d9e6a044":"#d85c4b66";ctx.fillRect(px,py,spanW,spanH);
+  ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,spanW-2,spanH-2);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="foundation"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const cell=cellAt(world,preview.x,preview.y),valid=!!cell&&cell.buildable&&!cell.nodeId&&!cell.buildingId&&!foundationAt(world,preview.x,preview.y)&&!villagers.some(agent=>Math.floor(agent.x)===preview.x&&Math.floor(agent.y)===preview.y);
