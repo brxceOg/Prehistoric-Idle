@@ -1,4 +1,4 @@
-import { cellAt, TILE_SIZE } from "./world.js";
+import { cellAt } from "./world.js";
 
 const DIRECTIONS = ["south", "north", "west", "east"];
 
@@ -92,4 +92,3 @@ export function directionRow(direction) {
   return Math.max(0, DIRECTIONS.indexOf(direction));
 }
 
-export { TILE_SIZE };
