@@ -78,6 +78,11 @@ function drawBuilding(ctx,b,d,camera,size,assets){
 }
 function drawFoundation(ctx,tile,camera,size,assets,world){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
+ if(tile.state==="demolition-planned"){
+  const choices=assets?.ground?.[2],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
+  if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
+ }
  if(tile.state==="planned"){
   ctx.save();ctx.fillStyle="#c9a45b33";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#e8c77f";ctx.lineWidth=Math.max(1.2,camera.zoom*1.4);ctx.setLineDash([Math.max(3,size*.18),Math.max(2,size*.1)]);ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.setLineDash([]);ctx.fillStyle="#f0d49a";ctx.fillRect(sx+size*.42,sy+size*.42,size*.16,size*.16);ctx.restore();return;
  }
