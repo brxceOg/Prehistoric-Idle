@@ -332,7 +332,7 @@ function chooseDestination(villager, world, now) {
 }
 
 export function updateVillagers(villagers, world, deltaSeconds, now) {
-  const dt=Math.min(0.05,Math.max(0,deltaSeconds));let changed=false;
+  const dt=Math.min(0.15,Math.max(0,deltaSeconds));let changed=false;
   for(const villager of villagers){
     if(!villager.job)assignJob(villager,world);
     if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
