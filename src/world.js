@@ -224,9 +224,15 @@ export function confirmWallDrafts(world) {
 }
 
 export function validateDoorPlacement(world,x,y,agents=[],doorType="hide-curtain"){
- const curtain=doorType!=="woven-gate",width=curtain?2:1,height=1;
+ const curtain=doorType!=="woven-gate",openingLength=curtain?2:1;
  const layer=ensureConstructionLayer(world);
- const cells=[];
+ const isWall=(wx,wy)=>[...layer.walls,...layer.wallDrafts].some(item=>
+  item.x===wx&&item.y===wy&&item.type!=="door"&&item.state!=="demolition-planned"
+ );
+ const horizontal=isWall(x-1,y)&&isWall(x+openingLength,y);
+ const vertical=isWall(x,y-1)&&isWall(x,y+openingLength);
+ if(!horizontal&&!vertical)return {valid:false,reason:curtain?"A curtain door needs a two-tile opening between opposing walls":"A woven gate needs a one-tile opening between opposing walls"};
+ const width=horizontal?openingLength:1,height=horizontal?1:openingLength;
  for(let oy=0;oy<height;oy++)for(let ox=0;ox<width;ox++){
   const cell=cellAt(world,x+ox,y+oy);
   if(!cell)return {valid:false,reason:"Door opening extends outside the explored map"};
@@ -235,17 +241,9 @@ export function validateDoorPlacement(world,x,y,agents=[],doorType="hide-curtain
   if([...layer.walls,...layer.wallDrafts].some(item=>item.x===x+ox&&item.y===y+oy))return {valid:false,reason:"Door opening overlaps a wall tile"};
   if(layer.doorDrafts.some(item=>item.x===x+ox&&item.y===y+oy))return {valid:false,reason:"A door is already planned here"};
   if(agents.some(agent=>Math.floor(agent.x)===x+ox&&Math.floor(agent.y)===y+oy))return {valid:false,reason:"Villagers need to move clear of the doorway"};
-  cells.push(cell);
  }
- const isWall=(wx,wy)=>[...layer.walls,...layer.wallDrafts].some(item=>
-  item.x===wx&&item.y===wy&&item.type!=="door"&&item.state!=="demolition-planned"
- );
- const horizontal=isWall(x-1,y)&&isWall(x+width,y);
- const vertical=isWall(x,y-1)&&isWall(x,y+height);
- if(!horizontal&&!vertical)return {valid:false,reason:curtain?"A curtain door needs a two-tile opening between opposing walls":"A woven gate needs a one-tile opening between opposing walls"};
- return {valid:true,orientation:horizontal?"horizontal":"vertical",width:horizontal?width:height,height:horizontal?height:width};
+ return {valid:true,orientation:horizontal?"horizontal":"vertical",width,height};
 }
-
 export function placeDoorDraft(world,x,y,agents=[],doorType="hide-curtain"){
  const check=validateDoorPlacement(world,x,y,agents,doorType);
  if(!check.valid)return check;
