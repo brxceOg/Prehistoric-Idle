@@ -45,9 +45,18 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
   for (const villager of villagers) {
     if (!villager.target && now >= villager.nextDecision) chooseDestination(villager, world, now);
     if (!villager.target) {
-      villager.state = "idle";
-      villager.vx *= Math.exp(-8 * dt);
-      villager.vy *= Math.exp(-8 * dt);
+      const driftX = villager.x + villager.vx * dt;
+      const driftY = villager.y + villager.vy * dt;
+      if (canOccupy(world, driftX, driftY)) { villager.x = driftX; villager.y = driftY; }
+      else { villager.vx = 0; villager.vy = 0; }
+      const drag = Math.exp(-8 * dt);
+      villager.vx *= drag; villager.vy *= drag;
+      villager.state = Math.hypot(villager.vx, villager.vy) > 0.02 ? "move" : "idle";
+      if (villager.state === "move") {
+        villager.facing = Math.abs(villager.vx) > Math.abs(villager.vy)
+          ? (villager.vx < 0 ? "west" : "east")
+          : (villager.vy > 0 ? "south" : "north");
+      }
       villager.animationTime += dt;
       continue;
     }
@@ -56,8 +65,6 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     const distance = Math.hypot(dx, dy);
     if (distance < 0.11) {
       villager.target = null;
-      villager.state = "idle";
-      villager.vx = 0; villager.vy = 0;
       villager.nextDecision = now + 700 + Math.random() * 1500;
       continue;
     }
