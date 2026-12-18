@@ -47,20 +47,18 @@ function drawNode(ctx,node,sx,sy,size,assets){
  const y=sy+size-height*.88;
  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
 }
-function drawWallCell(ctx,sprite,x,y,size,rotation=0,corner=false){
+function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  if(!sprite)return;
- // Straight beams are scaled along their run. Corner atlas cells are complete
- // two-axis joints, so fit them to the full tile instead of treating them like
- // a horizontal/vertical beam (which leaves one arm short of its neighbor).
- if(corner){
-  ctx.drawImage(sprite,x,y,size,size);
-  return;
- }
- const horizontal=sprite.width>=sprite.height;
- const width=horizontal?size:Math.max(size*.68,sprite.width*size/sprite.height);
- const height=horizontal?Math.max(size*.68,sprite.height*size/sprite.width):size;
- ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);
- ctx.drawImage(sprite,-width/2,-height/2,width,height);ctx.restore();
+ // Wall atlas cells retain their original 256 × 256 coordinate frame. Their
+ // transparent margins position beams/posts within the tile, so never trim,
+ // recenter, or independently scale the visible pixels.
+ ctx.save();
+ if(rotation){
+  ctx.translate(x+size/2,y+size/2);
+  ctx.rotate(rotation*Math.PI/2);
+  ctx.drawImage(sprite,-size/2,-size/2,size,size);
+ }else ctx.drawImage(sprite,x,y,size,size);
+ ctx.restore();
 }
 function drawBlueprint(ctx,b,camera,size){
  const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
@@ -82,7 +80,7 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  const cornerBL=assets?.wallCells?.[3]?.[1],cornerBR=assets?.wallCells?.[3]?.[3];
  for(let x=0;x<b.width;x++){
   drawWallCell(ctx,x===0?cornerTL:x===b.width-1?cornerTR:wallH,sx+x*size,sy,size);
-  if(!(b.rotation%2===0&&x===Math.floor(b.width/2))&&!(b.rotation%2===1&&x===b.width-1))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size,2);
+  if(!(b.rotation%2===0&&x===Math.floor(b.width/2))&&!(b.rotation%2===1&&x===b.width-1))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size);
  }
  for(let y=1;y<b.height-1;y++){
   drawWallCell(ctx,wallV,sx,sy+y*size,size);
@@ -193,8 +191,7 @@ function drawWallTile(ctx,wall,camera,size,assets,construction){
  const row=n?(south?2:3):(south?1:0);
  const col=e?(w?2:1):(w?3:0);
  const sprite=assets?.wallCells?.[row]?.[col];
- const isCorner=(n||south)&&(e||w)&&!(n&&south)&&!(e&&w);
- if(sprite)drawWallCell(ctx,sprite,sx,sy,size,0,isCorner);
+ if(sprite)drawWallCell(ctx,sprite,sx,sy,size);
  else{ctx.fillStyle="#8a5c37";ctx.fillRect(sx,sy,size,size);}
  if(wall.state==="building"){
   const progress=Math.max(0,Math.min(1,wall.constructionProgress||0));
