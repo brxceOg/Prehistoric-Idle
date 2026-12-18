@@ -1,5 +1,48 @@
 import{generateWorld,rebuildOccupancy}from"./world.js";
-const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=2;
-function normalizeBuilding(building,legacy=false){if(!building||!Number.isInteger(building.x)||!Number.isInteger(building.y)||typeof building.type!=="string")return null;const copy={...building};if(legacy){copy.state="completed";copy.requiredMaterials=copy.requiredMaterials||{};copy.deliveredMaterials=copy.deliveredMaterials||{...copy.requiredMaterials};copy.constructionProgress=1;}else{copy.requiredMaterials=copy.requiredMaterials&&typeof copy.requiredMaterials==="object"?copy.requiredMaterials:{};copy.deliveredMaterials=copy.deliveredMaterials&&typeof copy.deliveredMaterials==="object"?copy.deliveredMaterials:{};copy.constructionProgress=Number.isFinite(copy.constructionProgress)?Math.max(0,Math.min(1,copy.constructionProgress)):0;copy.state=copy.state==="completed"?"completed":"planned";}return copy;}
-export function saveWorld(world){const payload={version:SAVE_VERSION,seed:world.seed,buildings:world.buildings,nextBuildingId:world.nextBuildingId};try{localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}catch(error){console.warn("Could not save settlement",error);return false;}}
-export function loadWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;const data=JSON.parse(raw);if(!data||![1,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;const legacy=data.version===1;const world=generateWorld(data.seed);world.buildings=data.buildings.map(b=>normalizeBuilding(b,legacy)).filter(Boolean);world.nextBuildingId=Number.isInteger(data.nextBuildingId)?data.nextBuildingId:world.buildings.length+1;rebuildOccupancy(world);if(legacy)saveWorld(world);return world;}catch(error){console.warn("Could not load settlement save",error);return null;}}
+const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=3;
+const BUILDING_COSTS={
+ "lean-to":{wood:8},
+ storehouse:{wood:10},
+ campfire:{wood:4}
+};
+function normalizeBuilding(building,legacy=false){
+ if(!building||!Number.isInteger(building.x)||!Number.isInteger(building.y)||typeof building.type!=="string")return null;
+ const copy={...building};
+ if(legacy){
+  // Pre-blueprint saves represented every placed structure as finished.
+  // Keep its footprint and identity, but migrate it into the new visible plan
+  // state so existing settlements use the same construction indicator.
+  copy.state="planned";
+  copy.requiredMaterials={...(BUILDING_COSTS[copy.type]||{})};
+  copy.deliveredMaterials={};
+  copy.constructionProgress=0;
+ }else{
+  copy.requiredMaterials=copy.requiredMaterials&&typeof copy.requiredMaterials==="object"?copy.requiredMaterials:{...(BUILDING_COSTS[copy.type]||{})};
+  copy.deliveredMaterials=copy.deliveredMaterials&&typeof copy.deliveredMaterials==="object"?copy.deliveredMaterials:{};
+  copy.constructionProgress=Number.isFinite(copy.constructionProgress)?Math.max(0,Math.min(1,copy.constructionProgress)):0;
+  copy.state=copy.state==="completed"?"completed":"planned";
+ }
+ return copy;
+}
+export function saveWorld(world){
+ const payload={version:SAVE_VERSION,seed:world.seed,buildings:world.buildings,nextBuildingId:world.nextBuildingId};
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}
+ catch(error){console.warn("Could not save settlement",error);return false;}
+}
+export function loadWorld(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);
+  if(!raw)return null;
+  const data=JSON.parse(raw);
+  if(!data||![1,2,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
+  const legacy=data.version<3;
+  const world=generateWorld(data.seed);
+  world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy&&data.version===1)).filter(Boolean);
+  // Version 2 already introduced blueprint state. Only v1 saves need the
+  // forced legacy conversion; preserve genuine completed v2 structures.
+  world.nextBuildingId=Number.isInteger(data.nextBuildingId)?data.nextBuildingId:world.buildings.length+1;
+  rebuildOccupancy(world);
+  if(legacy)saveWorld(world);
+  return world;
+ }catch(error){console.warn("Could not load settlement save",error);return null;}
+}
