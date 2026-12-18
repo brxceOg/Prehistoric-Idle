@@ -78,8 +78,10 @@ function drawBuilding(ctx,b,d,camera,size,assets){
 }
 function drawFoundation(ctx,tile,camera,size,assets,world){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
- const floor=world.construction?.floors?.find(item=>item.x===tile.x&&item.y===tile.y);
- const choices=assets?.ground?.[floor?.surface==="rough-planks"?2:1];
+ if(tile.state==="planned"){
+  ctx.save();ctx.fillStyle="#c9a45b33";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#e8c77f";ctx.lineWidth=Math.max(1.2,camera.zoom*1.4);ctx.setLineDash([Math.max(3,size*.18),Math.max(2,size*.1)]);ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.setLineDash([]);ctx.fillStyle="#f0d49a";ctx.fillRect(sx+size*.42,sy+size*.42,size*.16,size*.16);ctx.restore();return;
+ }
+ const choices=assets?.ground?.[2];
  const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(surface)ctx.drawImage(surface,sx,sy,size,size);
  else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#67482f";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);}
@@ -155,6 +157,11 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen,assets);
  }
  const construction=ensureConstructionLayer(world);
+ for(const tile of construction.foundationDrafts){
+  if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
+  const px=(tile.x*TILE_SIZE-camera.x)*camera.zoom,py=(tile.y*TILE_SIZE-camera.y)*camera.zoom;
+  ctx.save();ctx.fillStyle="#6fc7c044";ctx.fillRect(px,py,tileScreen,tileScreen);ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1.2,camera.zoom*1.4);ctx.setLineDash([Math.max(3,tileScreen*.18),Math.max(2,tileScreen*.1)]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
+ }
  for(const tile of construction.foundations){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
   drawFoundation(ctx,tile,camera,tileScreen,assets,world);
