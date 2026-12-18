@@ -251,8 +251,9 @@ export function placeDoorDraft(world,x,y,agents=[],doorType="hide-curtain"){
  layer.doorDrafts.push(draft);return {valid:true,door:draft};
 }
 export function confirmDoorDrafts(world){
- const layer=ensureConstructionLayer(world),confirmed=[];
- for(const draft of layer.doorDrafts){
+ const layer=ensureConstructionLayer(world),confirmed=[],drafts=[...layer.doorDrafts];
+ layer.doorDrafts=[];
+ for(const draft of drafts){
   const check=validateDoorPlacement(world,draft.x,draft.y,[]);
   if(!check.valid)continue;
   const door={id:draft.id,x:draft.x,y:draft.y,type:"door",state:"planned",orientation:check.orientation,
@@ -260,7 +261,7 @@ export function confirmDoorDrafts(world){
    doorType:draft.doorType==="woven-gate"?"woven-gate":"hide-curtain"};
   layer.walls.push(door);confirmed.push(door);
  }
- layer.doorDrafts=[];return confirmed;
+ return confirmed;
 }
 export function removeDoorOrMarkDemolitionAt(world,x,y){
  const layer=ensureConstructionLayer(world);
