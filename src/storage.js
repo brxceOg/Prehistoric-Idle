@@ -1,7 +1,7 @@
 import { generateWorld, rebuildOccupancy, ensureConstructionLayer } from "./world.js";
 
 const SAVE_KEY = "prehistoric-idle-save";
-const SAVE_VERSION = 8;
+const SAVE_VERSION = 9;
 const BUILDING_COSTS = {
   "lean-to": { wood: 8 },
   storehouse: { wood: 10 },
@@ -49,7 +49,7 @@ export function loadWorld() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
-    if (!data || ![1, 2, 3, 4, 5, 6, 7, SAVE_VERSION].includes(data.version) || !Number.isInteger(data.seed) || !Array.isArray(data.buildings)) return null;
+    if (!data || ![1, 2, 3, 4, 5, 6, 7, 8, SAVE_VERSION].includes(data.version) || !Number.isInteger(data.seed) || !Array.isArray(data.buildings)) return null;
     const legacy = data.version < 3;
     const world = generateWorld(data.seed);
     world.buildings = data.buildings.map(building => normalizeBuilding(building, legacy)).filter(Boolean);
@@ -95,6 +95,7 @@ export function loadWorld() {
     for (const tile of world.construction.foundationDrafts) delete tile.workerId;
     for (const wall of world.construction.walls) delete wall.workerId;
     for (const wall of world.construction.wallDrafts) delete wall.workerId;
+    for (const door of world.construction.doorDrafts) delete door.workerId;
     rebuildOccupancy(world);
     if (data.version < SAVE_VERSION) saveWorld(world);
     return world;
