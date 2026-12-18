@@ -67,6 +67,7 @@ Villagers have identity, health/condition, hunger, rest, skills, role/job, curre
 
 Construction follows **designate → deliver materials → build → use**.
 - Buildings and plans have explicit grid footprints, rotation, access/entrance rules, costs, and requirements.
+- Wall blueprints occupy individual full grid tiles and may be placed on any suitable, unoccupied buildable tile; they do not require an adjacent or completed foundation. This allows complete wall outlines, corners, and rooms to be planned before floors are constructed.
 - Placement previews show valid and invalid cells and explain rejection reasons.
 - Prevent overlap and invalid terrain placement.
 - Workers deliver materials and build over time; incomplete states remain visible.
