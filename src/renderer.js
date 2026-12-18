@@ -31,7 +31,19 @@ function drawGround(ctx,cell,world,sx,sy,size,assets){
  if(tile)ctx.drawImage(tile,sx,sy,size,size);
  else{ctx.fillStyle=cell.terrain==="stone"?"#77796a":cell.terrain==="mud"?"#655b43":"#897650";ctx.fillRect(sx,sy,size,size);}
 }
-function drawNode(ctx,node,sx,sy,size){const cx=sx+size/2,cy=sy+size/2;if(node.type==="tree"){ctx.fillStyle="#443b2a";ctx.fillRect(cx-size*.09,cy,size*.18,size*.34);ctx.fillStyle="#354d30";ctx.fillRect(cx-size*.34,cy-size*.28,size*.68,size*.43);ctx.fillStyle="#49633a";ctx.fillRect(cx-size*.27,cy-size*.42,size*.54,size*.36);ctx.fillStyle="#718052";ctx.fillRect(cx-size*.13,cy-size*.36,size*.18,size*.12);}else if(node.type==="rock"){ctx.fillStyle="#5d6259";ctx.fillRect(cx-size*.28,cy-size*.2,size*.56,size*.4);ctx.fillStyle="#8c9180";ctx.fillRect(cx-size*.17,cy-size*.2,size*.25,size*.13);}else{ctx.fillStyle="#52683a";ctx.fillRect(cx-size*.23,cy-size*.12,size*.46,size*.27);ctx.fillStyle="#bd6548";ctx.fillRect(cx-size*.1,cy-size*.16,size*.09,size*.09);ctx.fillRect(cx+size*.06,cy-size*.04,size*.08,size*.08);}}
+function drawNode(ctx,node,sx,sy,size,assets){
+ const atlas=assets?.resourceAtlases?.[node.type];
+ const row=atlas?.[node.variant??0];
+ const sprite=row?.[Math.max(0,Math.min(3,node.stage??0))]||row?.[0];
+ if(!sprite)return;
+ // Resource art is larger than one grid cell. Anchor the visual at the
+ // resource cell's ground point so trunks, stones, and bush roots sit on it.
+ const scale=node.type==="tree"?2.9:node.type==="rock"?2.35:2.15;
+ const width=size*scale,height=size*scale;
+ const x=sx+size/2-width/2;
+ const y=sy+size-height*.88;
+ ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
+}
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){if(!sprite)return;ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);ctx.drawImage(sprite,-size/2,-size/2,size,size);ctx.restore();}
 function drawBlueprint(ctx,b,camera,size){
  const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
@@ -129,7 +141,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  // Dynamic objects are culled against the camera bounds.
  for(const node of world.nodes){
   if(node.x<minX||node.x>maxX||node.y<minY||node.y>maxY)continue;
-  drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen);
+  drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen,assets);
  }
  for(const b of world.buildings){
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
