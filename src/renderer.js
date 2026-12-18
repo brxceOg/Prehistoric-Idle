@@ -47,7 +47,16 @@ function drawNode(ctx,node,sx,sy,size,assets){
  const y=sy+size-height*.88;
  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
 }
-function drawWallCell(ctx,sprite,x,y,size,rotation=0){if(!sprite)return;const scale=size/Math.max(sprite.width,sprite.height),width=sprite.width*scale,height=sprite.height*scale;ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);ctx.drawImage(sprite,-width/2,-height/2,width,height);ctx.restore();}
+function drawWallCell(ctx,sprite,x,y,size,rotation=0){
+ if(!sprite)return;
+ // Keep the beam's run exactly one tile long, but enlarge its cross-section:
+ // walls are structural boundaries, not thin decorative lines in the grass.
+ const horizontal=sprite.width>=sprite.height;
+ const width=horizontal?size:Math.max(size*.68,sprite.width*size/sprite.height);
+ const height=horizontal?Math.max(size*.68,sprite.height*size/sprite.width):size;
+ ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);
+ ctx.drawImage(sprite,-width/2,-height/2,width,height);ctx.restore();
+}
 function drawBlueprint(ctx,b,camera,size){
  const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
  ctx.save();ctx.fillStyle="#5fc6d455";ctx.fillRect(sx,sy,w,h);
@@ -76,11 +85,37 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  }
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
+function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
+ const walls=world.construction?.walls||[];
+ const neighbors=[
+  {x:tile.x,y:tile.y-1,side:"south"},
+  {x:tile.x+1,y:tile.y,side:"west"},
+  {x:tile.x,y:tile.y+1,side:"north"},
+  {x:tile.x-1,y:tile.y,side:"east"}
+ ];
+ for(const neighbor of neighbors){
+  const wall=walls.find(item=>item.x===neighbor.x&&item.y===neighbor.y&&
+   ["building","completed","demolition-planned"].includes(item.state));
+  if(!wall)continue;
+  const wx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom);
+  const wy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
+  let clip;
+  if(neighbor.side==="south")clip=[wx,wy+size/2,size,size/2];
+  else if(neighbor.side==="north")clip=[wx,wy,size,size/2];
+  else if(neighbor.side==="west")clip=[wx,wy,size/2,size];
+  else clip=[wx+size/2,wy,size/2,size];
+  ctx.save();ctx.beginPath();ctx.rect(...clip);ctx.clip();
+  if(surface)ctx.drawImage(surface,wx,wy,size,size);
+  else{ctx.fillStyle="#9b7047";ctx.fillRect(wx,wy,size,size);}
+  ctx.restore();
+ }
+}
 function drawFoundation(ctx,tile,camera,size,assets,world){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
  if(tile.state==="demolition-planned"){
   const choices=assets?.ground?.[2],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
   if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world);
   ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
  }
  if(tile.state==="planned"){
@@ -93,6 +128,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(tile.state==="building"){
   if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world);
   const progress=Math.max(0,Math.min(1,tile.constructionProgress||0));
   ctx.save();ctx.fillStyle="#20291f99";ctx.fillRect(sx,sy,size,size*(1-progress));
   ctx.strokeStyle="#e6c58a";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);
@@ -102,6 +138,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  const finishedSurface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(finishedSurface)ctx.drawImage(finishedSurface,sx,sy,size,size);
  else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#67482f";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);}
+ drawFoundationWallAprons(ctx,tile,sx,sy,size,finishedSurface,camera,world);
 }
 function drawWallTile(ctx,wall,camera,size,assets,construction){
  const sx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
