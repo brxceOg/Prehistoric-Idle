@@ -86,7 +86,7 @@ export function generateWorld(seed) {
 }
 
 export function createConstructionLayer() {
-  return { foundationDrafts: [], foundations: [], floors: [], wallDrafts: [], wallEdges: [], doors: [], rooms: [], nextId: 1 };
+  return { foundationDrafts: [], foundations: [], floors: [], wallDrafts: [], walls: [], wallEdges: [], doors: [], rooms: [], nextId: 1 };
 }
 
 export function ensureConstructionLayer(world) {
