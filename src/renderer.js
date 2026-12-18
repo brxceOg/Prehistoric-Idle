@@ -163,16 +163,17 @@ function drawWallTile(ctx,wall,camera,size,assets,construction){
   if(wall.state==="demolition-planned"){ctx.save();ctx.fillStyle="#e8755b44";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,size*.1);ctx.strokeRect(sx+2,sy+2,(wall.width||1)*size-4,(wall.height||1)*size-4);ctx.restore();}
   return;
  }
+ const footprintW=(wall.type==="door"?(wall.width||1):1)*size,footprintH=(wall.type==="door"?(wall.height||1):1)*size;
  if(wall.type==="door")drawDoorSprite(ctx,wall,sx,sy,size,assets,construction,.42);
  if(wall.state==="draft"||wall.state==="planned"){
   ctx.save();
-  ctx.fillStyle=wall.state==="draft"?"#6fc7c044":"#e8c77f33";ctx.fillRect(sx,sy,size,size);
+  ctx.fillStyle=wall.state==="draft"?"#6fc7c044":"#e8c77f33";ctx.fillRect(sx,sy,footprintW,footprintH);
   ctx.strokeStyle=wall.state==="draft"?"#9ce8df":"#e8c77f";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);
-  ctx.setLineDash([Math.max(3,size*.16),Math.max(2,size*.09)]);ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.setLineDash([]);
+  ctx.setLineDash([Math.max(3,size*.16),Math.max(2,size*.09)]);ctx.strokeRect(sx+1,sy+1,footprintW-2,footprintH-2);ctx.setLineDash([]);
   if(wall.state==="planned"){
-   const delivered=wall.deliveredMaterials?.wood||0,required=wall.requiredMaterials?.wood||3;
-   ctx.fillStyle="#302a20dd";ctx.fillRect(sx+size*.12,sy+size*.84,size*.76,Math.max(2,size*.07));
-   ctx.fillStyle="#d7aa63";ctx.fillRect(sx+size*.12,sy+size*.84,size*.76*Math.min(1,delivered/required),Math.max(2,size*.07));
+   const delivered=wall.deliveredMaterials?.wood||0,required=wall.requiredMaterials?.wood||4;
+   ctx.fillStyle="#302a20dd";ctx.fillRect(sx+size*.12,sy+footprintH-size*.16,footprintW-size*.24,Math.max(2,size*.07));
+   ctx.fillStyle="#d7aa63";ctx.fillRect(sx+size*.12,sy+footprintH-size*.16,(footprintW-size*.24)*Math.min(1,delivered/required),Math.max(2,size*.07));
   }
   ctx.restore();return;
  }
