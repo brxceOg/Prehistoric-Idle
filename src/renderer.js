@@ -47,10 +47,15 @@ function drawNode(ctx,node,sx,sy,size,assets){
  const y=sy+size-height*.88;
  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
 }
-function drawWallCell(ctx,sprite,x,y,size,rotation=0){
+function drawWallCell(ctx,sprite,x,y,size,rotation=0,corner=false){
  if(!sprite)return;
- // Keep the beam's run exactly one tile long, but enlarge its cross-section:
- // walls are structural boundaries, not thin decorative lines in the grass.
+ // Straight beams are scaled along their run. Corner atlas cells are complete
+ // two-axis joints, so fit them to the full tile instead of treating them like
+ // a horizontal/vertical beam (which leaves one arm short of its neighbor).
+ if(corner){
+  ctx.drawImage(sprite,x,y,size,size);
+  return;
+ }
  const horizontal=sprite.width>=sprite.height;
  const width=horizontal?size:Math.max(size*.68,sprite.width*size/sprite.height);
  const height=horizontal?Math.max(size*.68,sprite.height*size/sprite.width):size;
@@ -188,7 +193,8 @@ function drawWallTile(ctx,wall,camera,size,assets,construction){
  const row=n?(south?2:3):(south?1:0);
  const col=e?(w?2:1):(w?3:0);
  const sprite=assets?.wallCells?.[row]?.[col];
- if(sprite)drawWallCell(ctx,sprite,sx,sy,size);
+ const isCorner=(n||south)&&(e||w)&&!(n&&south)&&!(e&&w);
+ if(sprite)drawWallCell(ctx,sprite,sx,sy,size,0,isCorner);
  else{ctx.fillStyle="#8a5c37";ctx.fillRect(sx,sy,size,size);}
  if(wall.state==="building"){
   const progress=Math.max(0,Math.min(1,wall.constructionProgress||0));
