@@ -3,11 +3,32 @@ import { cellAt, ensureConstructionLayer } from "./world.js";
 const DIRECTIONS = ["south", "north", "west", "east"];
 const STEP_DIRS = [[0,1],[0,-1],[-1,0],[1,0]];
 
+function wallBetween(world, x, y, nx, ny) {
+  const walls=world.construction?.wallEdges||[];
+  let orientation,wx,wy;
+  if(nx>x){orientation="v";wx=Math.floor(x)+1;wy=Math.floor(y);}
+  else if(nx<x){orientation="v";wx=Math.floor(x);wy=Math.floor(y);}
+  else if(ny>y){orientation="h";wx=Math.floor(x);wy=Math.floor(y)+1;}
+  else if(ny<y){orientation="h";wx=Math.floor(x);wy=Math.floor(y);}
+  else return false;
+  return walls.some(wall=>wall.orientation===orientation&&wall.x===wx&&wall.y===wy&&
+    (wall.state==="completed"||wall.state==="demolition-planned"));
+}
+
+function wallBlocksPoint(world,x,y){
+  const walls=world.construction?.wallEdges||[];
+  return walls.some(wall=>{
+    if(wall.state!=="completed"&&wall.state!=="demolition-planned")return false;
+    if(wall.orientation==="h")return Math.abs(y-wall.y)<0.105&&x>=wall.x-0.04&&x<=wall.x+1.04;
+    return Math.abs(x-wall.x)<0.105&&y>=wall.y-0.04&&y<=wall.y+1.04;
+  });
+}
+
 function canOccupy(world, x, y) {
   const radius = 0.18;
   for (const [ox, oy] of [[0, 0], [-radius, 0], [radius, 0], [0, -radius], [0, radius]]) {
-    const cell = cellAt(world, Math.floor(x + ox), Math.floor(y + oy));
-    if (!cell || cell.movementCost === Infinity || cell.buildingId) return false;
+    const px=x+ox,py=y+oy,cell = cellAt(world, Math.floor(px), Math.floor(py));
+    if (!cell || cell.movementCost === Infinity || cell.buildingId || wallBlocksPoint(world,px,py)) return false;
   }
   return true;
 }
@@ -46,7 +67,7 @@ function findPathToAdjacent(world, startX, startY, targetX, targetY) {
     const x=index%width,y=(index/width)|0;
     for(const [dx,dy] of STEP_DIRS){
       const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);
-      if(!cell||cell.movementCost===Infinity||cell.buildingId)continue;
+      if(!cell||cell.movementCost===Infinity||cell.buildingId||wallBetween(world,x,y,nx,ny))continue;
       const next=ny*width+nx;
       if(parent[next]!==-2)continue;
       parent[next]=index;queue[tail++]=next;
@@ -101,7 +122,7 @@ function findPathToWall(world, startX, startY, wall) {
   while(head<tail){
     const index=queue[head++];if(goals.has(index)){found=index;break;}
     const x=index%width,y=(index/width)|0;
-    for(const [dx,dy] of STEP_DIRS){const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);if(!cell||cell.movementCost===Infinity||cell.buildingId)continue;const next=ny*width+nx;if(parent[next]!==-2)continue;parent[next]=index;queue[tail++]=next;}
+    for(const [dx,dy] of STEP_DIRS){const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);if(!cell||cell.movementCost===Infinity||cell.buildingId||wallBetween(world,x,y,nx,ny))continue;const next=ny*width+nx;if(parent[next]!==-2)continue;parent[next]=index;queue[tail++]=next;}
   }
   if(found<0)return null;
   const path=[];for(let at=found;at!==start&&at>=0;at=parent[at])path.push({x:at%width,y:(at/width)|0});path.reverse();return path;
