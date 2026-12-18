@@ -68,6 +68,7 @@ Villagers have identity, health/condition, hunger, rest, skills, role/job, curre
 Construction follows **designate → deliver materials → build → use**.
 - Buildings and plans have explicit grid footprints, rotation, access/entrance rules, costs, and requirements.
 - Wall blueprints occupy individual full grid tiles and may be placed on any suitable, unoccupied buildable tile; they do not require an adjacent or completed foundation. This allows complete wall outlines, corners, and rooms to be planned before floors are constructed. Built walls use the complete 4 × 4 connection atlas, selecting artwork from all four cardinal neighbors so straight runs, corners, T-junctions, and crossings connect without gaps. Wall sprites are trimmed to opaque bounds, retain a one-tile run length, and use a substantial cross-section of roughly 68% of a tile. Completed foundation/floor surfaces extend beneath the inner half of adjacent wall tiles, eliminating exposed grass between room flooring and the wall.
+- Doors replace an existing wall tile through a separate confirmed blueprint. A completed doorway remains part of the wall line but provides a walkable opening; villagers gather/deliver timber and physically construct it. Doors have their own Build category and demolition tool.
 - Placement previews show valid and invalid cells and explain rejection reasons.
 - Prevent overlap and invalid terrain placement.
 - Workers deliver materials and build over time; incomplete states remain visible.
