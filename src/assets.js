@@ -131,6 +131,19 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
     }
   }
 
+  // Resource atlases also contain enclosed magenta pockets (for example,
+  // between tree branches). Those pixels cannot reach the crop boundary, so
+  // remove only the unmistakable magenta matte throughout these resource
+  // frames. Keep the character pipeline boundary-connected to protect artwork.
+  if (clearEnclosedMatte) {
+    for (let p = 0; p < count; p++) {
+      const i = p * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+      const isEnclosedMatte = r > 155 && b > 145 && g < 130 &&
+        r - g > 60 && b - g > 60 && Math.abs(r - b) < 90;
+      if (isEnclosedMatte) background[p] = 1;
+    }
+  }
+
   // Clear the keyed matte and remove the pink color spill from the first
   // surviving edge pixels. Dark outline pixels remain untouched.
   const edge = background.slice();
