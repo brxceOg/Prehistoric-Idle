@@ -86,12 +86,13 @@ export function generateWorld(seed) {
 }
 
 export function createConstructionLayer() {
-  return { foundations: [], floors: [], wallEdges: [], doors: [], rooms: [], nextId: 1 };
+  return { foundationDrafts: [], foundations: [], floors: [], wallEdges: [], doors: [], rooms: [], nextId: 1 };
 }
 
 export function ensureConstructionLayer(world) {
   const current = world.construction && typeof world.construction === "object" ? world.construction : {};
   world.construction = {
+    foundationDrafts: Array.isArray(current.foundationDrafts) ? current.foundationDrafts : [],
     foundations: Array.isArray(current.foundations) ? current.foundations : [],
     floors: Array.isArray(current.floors) ? current.floors : [],
     wallEdges: Array.isArray(current.wallEdges) ? current.wallEdges : [],
@@ -106,19 +107,40 @@ export function foundationAt(world, x, y) {
   return world.construction?.foundations?.find(tile => tile.x === x && tile.y === y) || null;
 }
 
-export function placeFoundation(world, x, y, agents = []) {
+export function placeFoundationDraft(world, x, y, agents = []) {
   const cell = cellAt(world, x, y);
   if (!cell) return { valid: false, reason: "Outside the explored map" };
   if (!cell.buildable || cell.nodeId) return { valid: false, reason: "Unsuitable ground" };
   if (cell.buildingId) return { valid: false, reason: "Occupied by an existing structure" };
-  if (foundationAt(world, x, y)) return { valid: false, reason: "Foundation already exists" };
-  if (agents.some(agent => Math.floor(agent.x) === x && Math.floor(agent.y) === y)) return { valid: false, reason: "Villagers need to move clear of the site" };
   const layer = ensureConstructionLayer(world);
-  const id = layer.nextId++;
-  const foundation = { id, x, y, type: "rough-wood", state: "placed" };
-  layer.foundations.push(foundation);
-  layer.floors.push({ id, x, y, surface: "rough-planks" });
-  return { valid: true, foundation };
+  if (layer.foundations.some(tile => tile.x === x && tile.y === y) ||
+      layer.foundationDrafts.some(tile => tile.x === x && tile.y === y)) return { valid: false, reason: "Blueprint already exists" };
+  if (agents.some(agent => Math.floor(agent.x) === x && Math.floor(agent.y) === y)) return { valid: false, reason: "Villagers need to move clear of the site" };
+  const draft = { id: layer.nextId++, x, y, type: "rough-wood", state: "draft" };
+  layer.foundationDrafts.push(draft);
+  return { valid: true, foundation: draft };
+}
+
+export function confirmFoundationDrafts(world) {
+  const layer = ensureConstructionLayer(world), confirmed = [];
+  for (const draft of layer.foundationDrafts) {
+    const cell = cellAt(world, draft.x, draft.y);
+    if (!cell || !cell.buildable || cell.nodeId || cell.buildingId) continue;
+    const plan = { ...draft, state: "planned" };
+    layer.foundations.push(plan);
+    confirmed.push(plan);
+  }
+  layer.foundationDrafts = [];
+  return confirmed;
+}
+
+export function removeFoundationBlueprintAt(world, x, y) {
+  const layer = ensureConstructionLayer(world);
+  let index = layer.foundationDrafts.findIndex(tile => tile.x === x && tile.y === y);
+  if (index >= 0) return layer.foundationDrafts.splice(index, 1)[0];
+  index = layer.foundations.findIndex(tile => tile.x === x && tile.y === y && tile.state === "planned");
+  if (index >= 0) return layer.foundations.splice(index, 1)[0];
+  return null;
 }
 
 export function cellAt(world, x, y) {
