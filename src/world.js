@@ -134,13 +134,17 @@ export function confirmFoundationDrafts(world) {
   return confirmed;
 }
 
-export function removeFoundationBlueprintAt(world, x, y) {
+export function removeFoundationOrMarkDemolitionAt(world, x, y) {
   const layer = ensureConstructionLayer(world);
   let index = layer.foundationDrafts.findIndex(tile => tile.x === x && tile.y === y);
-  if (index >= 0) return layer.foundationDrafts.splice(index, 1)[0];
-  index = layer.foundations.findIndex(tile => tile.x === x && tile.y === y && tile.state === "planned");
-  if (index >= 0) return layer.foundations.splice(index, 1)[0];
-  return null;
+  if (index >= 0) { layer.foundationDrafts.splice(index, 1); return { action: "removed-blueprint" }; }
+  index = layer.foundations.findIndex(tile => tile.x === x && tile.y === y);
+  if (index < 0) return null;
+  const tile = layer.foundations[index];
+  if (tile.state === "planned") { layer.foundations.splice(index, 1); return { action: "removed-blueprint" }; }
+  if (tile.state === "demolition-planned") { tile.state = tile.demolitionPreviousState || "completed"; delete tile.demolitionPreviousState; return { action: "cancelled-demolition" }; }
+  tile.demolitionPreviousState = tile.state || "completed"; tile.state = "demolition-planned";
+  return { action: "marked-demolition" };
 }
 
 export function cellAt(world, x, y) {
