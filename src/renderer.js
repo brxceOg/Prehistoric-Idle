@@ -61,10 +61,24 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  }
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
-function drawSettlers(ctx,camera,world,assets,time){
- if(!assets?.people)return;
- const people=[{frames:assets.people.maleIdle,x:31.15,y:31.1,phase:0},{frames:assets.people.femaleIdle,x:32.45,y:31.5,phase:2}];
- for(const person of people){const frame=person.frames[Math.floor(time/460+person.phase)%person.frames.length];if(!frame)continue;const size=40*camera.zoom,drawW=size,drawH=size*frame.height/frame.width;const sx=(person.x*TILE_SIZE-camera.x)*camera.zoom,sy=(person.y*TILE_SIZE-camera.y)*camera.zoom;ctx.drawImage(frame,sx-drawW/2,sy-drawH+size*.25,drawW,drawH);}
+function drawSettlers(ctx,camera,villagers,assets,time){
+ if(!assets?.characters||!villagers)return;
+ for(const villager of villagers){
+  const character=assets.characters[villager.species];
+  if(!character)continue;
+  const action=villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
+  const rows=character[action]||character.move;
+  const row=Math.max(0,["south","north","west","east"].indexOf(villager.facing));
+  const frames=rows?.[row];
+  if(!frames?.length)continue;
+  const moving=villager.state==="move";
+  const frame=moving?frames[Math.floor(villager.animationTime/0.15)%frames.length]:frames[0];
+  const size=64*camera.zoom;
+  const bob=Math.sin(time/430+villager.phase)*1.15*camera.zoom;
+  const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
+  const sy=(villager.y*TILE_SIZE-camera.y)*camera.zoom;
+  ctx.drawImage(frame,sx-size/2,sy-size/2+bob,size,size);
+ }
 }
 const terrainCache = new WeakMap();
 
@@ -87,7 +101,7 @@ function getTerrainCache(world, assets) {
  return cached;
 }
 
-export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0){
+export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villagers=[]){
  const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;
  if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -119,7 +133,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0){
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
  }
- drawSettlers(ctx,camera,world,assets,time);
+ drawSettlers(ctx,camera,villagers,assets,time);
  if(preview){
   const d=BUILDINGS.find(item=>item.id===preview.type);
   if(d){
