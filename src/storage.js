@@ -1,5 +1,5 @@
-import{generateWorld,rebuildOccupancy}from"./world.js";
-const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=3;
+import{generateWorld,rebuildOccupancy,ensureConstructionLayer}from"./world.js";
+const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=4;
 const BUILDING_COSTS={
  "lean-to":{wood:8},
  storehouse:{wood:10},
@@ -25,7 +25,7 @@ function normalizeBuilding(building,legacy=false){
  return copy;
 }
 export function saveWorld(world){
- const payload={version:SAVE_VERSION,seed:world.seed,buildings:world.buildings,nextBuildingId:world.nextBuildingId};
+ const payload={version:SAVE_VERSION,seed:world.seed,buildings:world.buildings,nextBuildingId:world.nextBuildingId,construction:ensureConstructionLayer(world)};
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}
  catch(error){console.warn("Could not save settlement",error);return false;}
 }
@@ -34,7 +34,7 @@ export function loadWorld(){
   const raw=localStorage.getItem(SAVE_KEY);
   if(!raw)return null;
   const data=JSON.parse(raw);
-  if(!data||![1,2,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
+  if(!data||![1,2,3,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
   const legacy=data.version<3;
   const world=generateWorld(data.seed);
   world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy)).filter(Boolean);
@@ -42,8 +42,10 @@ export function loadWorld(){
   // every pre-blueprint structure completed. No genuine completed structures
   // could yet exist, so both v1 and v2 migrate to visible plans.
   world.nextBuildingId=Number.isInteger(data.nextBuildingId)?data.nextBuildingId:world.buildings.length+1;
+  world.construction=data.version>=4&&data.construction&&typeof data.construction==="object"?data.construction:null;
+  ensureConstructionLayer(world);
   rebuildOccupancy(world);
-  if(legacy)saveWorld(world);
+  if(data.version<SAVE_VERSION)saveWorld(world);
   return world;
  }catch(error){console.warn("Could not load settlement save",error);return null;}
 }
