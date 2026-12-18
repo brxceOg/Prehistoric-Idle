@@ -96,17 +96,38 @@ export function ensureConstructionLayer(world) {
     foundations: Array.isArray(current.foundations) ? current.foundations : [],
     floors: Array.isArray(current.floors) ? current.floors : [],
     wallDrafts: Array.isArray(current.wallDrafts) ? current.wallDrafts : [],
+    walls: Array.isArray(current.walls) ? current.walls : [],
     wallEdges: Array.isArray(current.wallEdges) ? current.wallEdges : [],
     doors: Array.isArray(current.doors) ? current.doors : [],
     rooms: Array.isArray(current.rooms) ? current.rooms : [],
     nextId: Number.isInteger(current.nextId) && current.nextId > 0 ? current.nextId : 1
   };
+  const legacyToTile = wall => {
+    if (!wall || !wall.orientation) return wall;
+    let x=wall.x,y=wall.y;
+    if (wall.orientation === "h") {
+      if (foundationAt(world,x,y-1)?.state === "completed") y=y;
+      else if (foundationAt(world,x,y)?.state === "completed") y=y-1;
+    } else {
+      if (foundationAt(world,x-1,y)?.state === "completed") x=x;
+      else if (foundationAt(world,x,y)?.state === "completed") x=x-1;
+    }
+    const {orientation,...tile}=wall;
+    return {...tile,x,y};
+  };
+  if (world.construction.wallEdges.length) {
+    world.construction.walls.push(...world.construction.wallEdges.map(legacyToTile));
+    world.construction.wallEdges=[];
+  }
+  if (world.construction.wallDrafts.some(wall=>wall.orientation)) {
+    world.construction.wallDrafts=world.construction.wallDrafts.map(legacyToTile);
+  }
   for (const tile of [...world.construction.foundationDrafts, ...world.construction.foundations]) {
     if (!tile.requiredMaterials || typeof tile.requiredMaterials !== "object") tile.requiredMaterials = { wood: 2 };
     if (!tile.deliveredMaterials || typeof tile.deliveredMaterials !== "object") tile.deliveredMaterials = { wood: 0 };
     if (!Number.isFinite(tile.constructionProgress)) tile.constructionProgress = tile.state === "completed" ? 1 : 0;
   }
-  for (const wall of [...world.construction.wallDrafts, ...world.construction.wallEdges]) {
+  for (const wall of [...world.construction.wallDrafts, ...world.construction.walls]) {
     if (!wall.requiredMaterials || typeof wall.requiredMaterials !== "object") wall.requiredMaterials = { wood: 3 };
     if (!wall.deliveredMaterials || typeof wall.deliveredMaterials !== "object") wall.deliveredMaterials = { wood: 0 };
     if (!Number.isFinite(wall.constructionProgress)) wall.constructionProgress = wall.state === "completed" ? 1 : 0;
@@ -177,76 +198,61 @@ export function removeFoundationOrMarkDemolitionAt(world, x, y) {
   return { action: "marked-demolition" };
 }
 
-export function wallKey(wall) {
-  return (wall.orientation === "h" ? "h" : "v") + ":" + wall.x + ":" + wall.y;
+export function validateWallPlacement(world, x, y, agents = []) {
+  const cell=cellAt(world,x,y);
+  if(!cell)return {valid:false,reason:"Outside the explored map"};
+  if(!cell.buildable||cell.nodeId)return {valid:false,reason:"Unsuitable ground"};
+  if(cell.buildingId||foundationAt(world,x,y))return {valid:false,reason:"Wall needs its own clear tile"};
+  const layer=ensureConstructionLayer(world);
+  if([...layer.wallDrafts,...layer.walls].some(wall=>wall.x===x&&wall.y===y))
+    return {valid:false,reason:"A wall already occupies this tile"};
+  const adjacent=[[x,y-1],[x+1,y],[x,y+1],[x-1,y]]
+    .map(([cx,cy])=>foundationAt(world,cx,cy))
+    .some(tile=>tile&&tile.state==="completed");
+  if(!adjacent)return {valid:false,reason:"Place walls on clear tiles beside a completed foundation"};
+  if(agents.some(agent=>Math.floor(agent.x)===x&&Math.floor(agent.y)===y))
+    return {valid:false,reason:"Villagers need to move clear of the wall site"};
+  return {valid:true};
 }
 
-export function validateWallPlacement(world, x, y, orientation, agents = []) {
-  const horizontal = orientation === "h";
-  if (orientation !== "h" && orientation !== "v") return { valid: false, reason: "Invalid wall direction" };
-  if (horizontal ? (x < 0 || x >= world.width || y <= 0 || y >= world.height)
-    : (x <= 0 || x >= world.width || y < 0 || y >= world.height)) {
-    return { valid: false, reason: "Wall must sit inside the map" };
-  }
-  const layer = ensureConstructionLayer(world);
-  const adjacent = horizontal
-    ? [foundationAt(world, x, y - 1), foundationAt(world, x, y)]
-    : [foundationAt(world, x - 1, y), foundationAt(world, x, y)];
-  if (!adjacent.some(tile => tile && tile.state === "completed")) {
-    return { valid: false, reason: "Build walls along a completed foundation" };
-  }
-  const candidate = { x, y, orientation };
-  if ([...layer.wallDrafts, ...layer.wallEdges].some(wall => wallKey(wall) === wallKey(candidate))) {
-    return { valid: false, reason: "A wall already occupies this edge" };
-  }
-  const centerX = horizontal ? x + 0.5 : x;
-  const centerY = horizontal ? y : y + 0.5;
-  if (agents.some(agent => Math.hypot(agent.x - centerX, agent.y - centerY) < 0.42)) {
-    return { valid: false, reason: "Villagers need to move clear of the wall site" };
-  }
-  return { valid: true };
-}
-
-export function placeWallDraft(world, x, y, orientation, agents = []) {
-  const check = validateWallPlacement(world, x, y, orientation, agents);
-  if (!check.valid) return check;
-  const layer = ensureConstructionLayer(world);
-  const draft = { id: layer.nextId++, x, y, orientation, state: "draft" };
+export function placeWallDraft(world, x, y, agents = []) {
+  const check=validateWallPlacement(world,x,y,agents);
+  if(!check.valid)return check;
+  const layer=ensureConstructionLayer(world);
+  const draft={id:layer.nextId++,x,y,state:"draft"};
   layer.wallDrafts.push(draft);
-  return { valid: true, wall: draft };
+  return {valid:true,wall:draft};
 }
 
 export function confirmWallDrafts(world) {
-  const layer = ensureConstructionLayer(world), confirmed = [];
-  for (const draft of layer.wallDrafts) {
-    const adjacent = draft.orientation === "h"
-      ? [foundationAt(world, draft.x, draft.y - 1), foundationAt(world, draft.x, draft.y)]
-      : [foundationAt(world, draft.x - 1, draft.y), foundationAt(world, draft.x, draft.y)];
-    if (!adjacent.some(tile => tile && tile.state === "completed")) continue;
-    layer.wallEdges.push({ ...draft, state: "planned", requiredMaterials: { wood: 3 }, deliveredMaterials: { wood: 0 }, constructionProgress: 0 });
+  const layer=ensureConstructionLayer(world),confirmed=[];
+  for(const draft of layer.wallDrafts){
+    const check=validateWallPlacement(world,draft.x,draft.y,[]);
+    if(!check.valid)continue;
+    layer.walls.push({...draft,state:"planned",requiredMaterials:{wood:3},deliveredMaterials:{wood:0},constructionProgress:0});
     confirmed.push(draft);
   }
-  layer.wallDrafts = [];
+  layer.wallDrafts=[];
   return confirmed;
 }
 
-export function removeWallOrMarkDemolitionAt(world, x, y, orientation) {
-  const layer = ensureConstructionLayer(world), key = wallKey({ x, y, orientation });
-  let index = layer.wallDrafts.findIndex(wall => wallKey(wall) === key);
-  if (index >= 0) { layer.wallDrafts.splice(index, 1); return { action: "removed-blueprint" }; }
-  index = layer.wallEdges.findIndex(wall => wallKey(wall) === key);
-  if (index < 0) return null;
-  const wall = layer.wallEdges[index];
-  if (wall.state === "planned") { layer.wallEdges.splice(index, 1); return { action: "removed-blueprint" }; }
-  if (wall.state === "demolition-planned") {
-    wall.state = wall.demolitionPreviousState || "completed";
-    delete wall.demolitionPreviousState; delete wall.workerId;
-    return { action: "cancelled-demolition" };
+export function removeWallOrMarkDemolitionAt(world,x,y) {
+  const layer=ensureConstructionLayer(world);
+  let index=layer.wallDrafts.findIndex(wall=>wall.x===x&&wall.y===y);
+  if(index>=0){layer.wallDrafts.splice(index,1);return {action:"removed-blueprint"};}
+  index=layer.walls.findIndex(wall=>wall.x===x&&wall.y===y);
+  if(index<0)return null;
+  const wall=layer.walls[index];
+  if(wall.state==="planned"){layer.walls.splice(index,1);return {action:"removed-blueprint"};}
+  if(wall.state==="demolition-planned"){
+    wall.state=wall.demolitionPreviousState||"completed";
+    delete wall.demolitionPreviousState;delete wall.workerId;
+    return {action:"cancelled-demolition"};
   }
-  wall.demolitionPreviousState = wall.state || "completed";
-  wall.state = "demolition-planned";
+  wall.demolitionPreviousState=wall.state||"completed";
+  wall.state="demolition-planned";
   delete wall.workerId;
-  return { action: "marked-demolition" };
+  return {action:"marked-demolition"};
 }
 
 export function cellAt(world, x, y) {
