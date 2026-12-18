@@ -224,7 +224,7 @@ export function confirmWallDrafts(world) {
 }
 
 export function validateDoorPlacement(world,x,y,agents=[],doorType="hide-curtain"){
- const curtain=doorType!=="woven-gate",width=curtain?2:1,height=curtain?2:1;
+ const curtain=doorType!=="woven-gate",width=curtain?2:1,height=1;
  const layer=ensureConstructionLayer(world);
  const cells=[];
  for(let oy=0;oy<height;oy++)for(let ox=0;ox<width;ox++){
@@ -276,7 +276,7 @@ export function confirmDoorDrafts(world){
 }
 export function removeDoorOrMarkDemolitionAt(world,x,y){
  const layer=ensureConstructionLayer(world);
- let index=layer.doorDrafts.findIndex(item=>item.x===x&&item.y===y);
+ let index=layer.doorDrafts.findIndex(item=>x>=item.x&&x<item.x+(item.width||1)&&y>=item.y&&y<item.y+(item.height||1));
  if(index>=0){layer.doorDrafts.splice(index,1);return {action:"removed-blueprint"};}
  index=layer.walls.findIndex(item=>item.type==="door"&&x>=item.x&&x<item.x+(item.width||1)&&y>=item.y&&y<item.y+(item.height||1));
  if(index<0)return null;
