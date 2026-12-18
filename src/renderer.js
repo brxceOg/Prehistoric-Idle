@@ -1,4 +1,4 @@
-import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint}from"./world.js";
+import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
 {id:"storehouse",name:"Small Storehouse",detail:"Keep gathered supplies dry · 2 × 2",icon:"▤",width:2,height:2,cost:{wood:10},color:"#8b6945"},
@@ -76,6 +76,16 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  }
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
+function drawFoundation(ctx,tile,camera,size,assets){
+ const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
+ const choices=assets?.ground?.[2];
+ const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
+ if(surface)ctx.drawImage(surface,sx,sy,size,size);
+ else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#67482f";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);}
+ if(tile.state==="planned"){
+  ctx.strokeStyle="#e7c28b99";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);
+ }
+}
 function drawSettlers(ctx,camera,villagers,assets,time){
  if(!assets?.characters||!villagers)return;
  for(const villager of villagers){
@@ -146,12 +156,22 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   if(node.x<minX||node.x>maxX||node.y<minY||node.y>maxY)continue;
   drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen,assets);
  }
+ const construction=ensureConstructionLayer(world);
+ for(const tile of construction.foundations){
+  if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
+  drawFoundation(ctx,tile,camera,tileScreen,assets);
+ }
  for(const b of world.buildings){
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
  }
  drawSettlers(ctx,camera,villagers,assets,time);
- if(preview){
+ if(preview?.type==="foundation"){
+  const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
+  const cell=cellAt(world,preview.x,preview.y),valid=!!cell&&cell.buildable&&!cell.nodeId&&!cell.buildingId&&!foundationAt(world,preview.x,preview.y)&&!villagers.some(agent=>Math.floor(agent.x)===preview.x&&Math.floor(agent.y)===preview.y);
+  ctx.fillStyle=valid?"#d9e6a055":"#d85c4b55";ctx.fillRect(px,py,tileScreen,tileScreen);
+  ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);
+ }else if(preview){
   const d=BUILDINGS.find(item=>item.id===preview.type);
   if(d){
    const check=validateFootprint(world,d,preview.x,preview.y,preview.rotation,villagers);
