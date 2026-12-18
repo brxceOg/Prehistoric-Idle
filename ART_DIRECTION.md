@@ -32,13 +32,25 @@ World generation must be independent of individual art files. Tile IDs and terra
 
 The supplied sheet contains two cave-person variants and multiple poses/actions. Preserve each original sheet unchanged in the repository. Later processing should:
 - isolate each frame with consistent padding and pivots;
-- remove the magenta background cleanly;
+- remove the magenta background cleanly, including JPEG-compressed fringe and isolated matte pixels;
 - preserve outlines, hair, limbs, tools, and held resources;
 - separate animation/action states into named assets or atlas regions;
 - avoid cropping feet, tools, or shadows;
 - document frame dimensions, origin, and animation timing.
 
 Characters should remain visually distinct and readable against the terrain. Do not enlarge small source artwork by crude stretching.
+
+### Character-sheet transparency fix (JPEG magenta key)
+
+The supplied character atlases are JPEGs, so the magenta matte is not a single exact RGB value: compression creates softer pink pixels around silhouettes and occasional isolated magenta pixels inside a frame. The runtime `keyedCrop()` pipeline in `src/assets.js` must therefore:
+
+1. Flood-fill magenta-like pixels connected to the frame boundary using a tolerant chroma test (high red/blue relative to green).
+2. Clear those connected background pixels to alpha 0.
+3. Also clear remaining isolated pixels matching the magenta matte test, even when they are not boundary-connected.
+4. On pixels adjacent to the removed matte, suppress magenta spill while preserving dark outline pixels and the original silhouette.
+5. Only then trim transparent bounds with consistent padding; do not alter the original source sheets.
+
+Do not regress to exact-color-only removal: that leaves a thin pink/magenta halo after JPEG compression. Validate cutouts over both light and dark terrain and at actual gameplay scale. If the source artwork changes, re-check the thresholds rather than blindly increasing them, because aggressive chroma removal can damage skin, hair, or warm-colored details.
 
 ## 5. Floors, walls, and structures
 
