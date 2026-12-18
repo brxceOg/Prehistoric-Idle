@@ -40,7 +40,9 @@ function drawNode(ctx,node,sx,sy,size,assets){
  // Resource art is larger than one grid cell. Anchor the visual at the
  // resource cell's ground point so trunks, stones, and bush roots sit on it.
  const scale=node.type==="tree"?2.9:node.type==="rock"?2.35:2.15;
- const width=size*scale,height=size*scale;
+ const target=size*scale;
+ const fit=target/Math.max(sprite.width,sprite.height);
+ const width=sprite.width*fit,height=sprite.height*fit;
  const x=sx+size/2-width/2;
  const y=sy+size-height*.88;
  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
