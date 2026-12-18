@@ -72,7 +72,8 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const frames=rows?.[row];
   if(!frames?.length)continue;
   const moving=villager.state==="move";
-  const frame=moving?frames[Math.floor(villager.animationTime/0.15)%frames.length]:frames[0];
+  const actionFrames=action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
+  const frame=moving?actionFrames[Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length]:actionFrames[0];
   const size=64*camera.zoom;
   const bob=Math.sin(time/430+villager.phase)*1.15*camera.zoom;
   const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
@@ -137,7 +138,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  if(preview){
   const d=BUILDINGS.find(item=>item.id===preview.type);
   if(d){
-   const check=validateFootprint(world,d,preview.x,preview.y,preview.rotation);
+   const check=validateFootprint(world,d,preview.x,preview.y,preview.rotation,villagers);
    const w=(preview.rotation%2?d.height:d.width)*tileScreen,h=(preview.rotation%2?d.width:d.height)*tileScreen;
    const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
    ctx.fillStyle=check.valid?"#d9e6a044":"#d85c4b55";ctx.fillRect(px,py,w,h);
