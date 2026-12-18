@@ -89,7 +89,7 @@ export function cellAt(world, x, y) {
   return world.cells[y * world.width + x] || null;
 }
 
-export function validateFootprint(world, definition, originX, originY, rotation = 0) {
+export function validateFootprint(world, definition, originX, originY, rotation = 0, agents = []) {
   const rotated = rotation % 2 === 1;
   const width = rotated ? definition.height : definition.width;
   const height = rotated ? definition.width : definition.height;
@@ -98,6 +98,7 @@ export function validateFootprint(world, definition, originX, originY, rotation 
     if (!cell) return { valid: false, reason: "Outside the explored map" };
     if (!cell.buildable || cell.nodeId) return { valid: false, reason: "Unsuitable ground" };
     if (cell.buildingId) return { valid: false, reason: "Already occupied" };
+    if (agents.some(agent => Math.floor(agent.x) === originX + x && Math.floor(agent.y) === originY + y)) return { valid: false, reason: "Villagers need to move clear of the site" };
   }
   const entrance = rotated
     ? { x: originX + width, y: originY + Math.floor(height / 2) }
@@ -109,8 +110,8 @@ export function validateFootprint(world, definition, originX, originY, rotation 
   return { valid: true, width, height, entrance };
 }
 
-export function placeBuilding(world, definition, x, y, rotation = 0) {
-  const check = validateFootprint(world, definition, x, y, rotation);
+export function placeBuilding(world, definition, x, y, rotation = 0, agents = []) {
+  const check = validateFootprint(world, definition, x, y, rotation, agents);
   if (!check.valid) return check;
   const building = {
     id: world.nextBuildingId++, type: definition.id, x, y,
