@@ -116,7 +116,7 @@ function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
 function drawFoundation(ctx,tile,camera,size,assets,world){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
  if(tile.state==="demolition-planned"){
-  const choices=assets?.ground?.[2],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
+  const choices=assets?.ground?.[1],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
   if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world);
   ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
@@ -127,7 +127,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
   ctx.fillStyle="#302a20cc";ctx.fillRect(barX,barY,barW,barH);ctx.fillStyle="#d7aa63";ctx.fillRect(barX,barY,barW*Math.min(1,delivered/required),barH);
   ctx.fillStyle="#f0d49a";ctx.fillRect(sx+size*.42,sy+size*.35,size*.16,size*.16);ctx.restore();return;
  }
- const choices=assets?.ground?.[2];
+ const choices=assets?.ground?.[1];
  const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(tile.state==="building"){
   if(surface)ctx.drawImage(surface,sx,sy,size,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
