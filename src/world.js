@@ -115,7 +115,7 @@ export function placeFoundation(world, x, y, agents = []) {
   if (agents.some(agent => Math.floor(agent.x) === x && Math.floor(agent.y) === y)) return { valid: false, reason: "Villagers need to move clear of the site" };
   const layer = ensureConstructionLayer(world);
   const id = layer.nextId++;
-  const foundation = { id, x, y, type: "rough-wood", state: "planned" };
+  const foundation = { id, x, y, type: "rough-wood", state: "placed" };
   layer.foundations.push(foundation);
   layer.floors.push({ id, x, y, surface: "rough-planks" });
   return { valid: true, foundation };
