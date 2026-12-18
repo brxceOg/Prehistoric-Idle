@@ -115,7 +115,7 @@ function drawWallEdge(ctx,wall,camera,size,assets){
   if(wall.state==="planned"){const delivered=wall.deliveredMaterials?.wood||0,required=wall.requiredMaterials?.wood||3;ctx.fillStyle="#302a20dd";ctx.fillRect(sx+size*.2,sy+size*.42,size*.6,Math.max(2,size*.07));ctx.fillStyle="#d7aa63";ctx.fillRect(sx+size*.2,sy+size*.42,size*.6*Math.min(1,delivered/required),Math.max(2,size*.07));}
   ctx.restore();return;
  }
- if(sprite)drawWallCell(ctx,sprite,sx,sy,size,horizontal?0:1);
+ if(sprite)drawWallCell(ctx,sprite,sx,sy,size,0);
  else{ctx.fillStyle="#8a5c37";if(horizontal)ctx.fillRect(sx,sy+size*.38,size,size*.24);else ctx.fillRect(sx+size*.38,sy,size*.24,size);}
  if(wall.state==="building"){const progress=Math.max(0,Math.min(1,wall.constructionProgress||0));ctx.save();ctx.fillStyle="#20291f99";if(horizontal)ctx.fillRect(sx,sy+size*.34,size,size*.32*(1-progress));else ctx.fillRect(sx+size*.34,sy,size*.32*(1-progress),size);ctx.restore();}
  if(wall.state==="demolition-planned"){ctx.save();ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,size*.1);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.restore();}
