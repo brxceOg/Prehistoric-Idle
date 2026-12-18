@@ -3,25 +3,16 @@ import { cellAt, ensureConstructionLayer } from "./world.js";
 const DIRECTIONS = ["south", "north", "west", "east"];
 const STEP_DIRS = [[0,1],[0,-1],[-1,0],[1,0]];
 
-function wallBetween(world, x, y, nx, ny) {
-  const walls=world.construction?.wallEdges||[];
-  let orientation,wx,wy;
-  if(nx>x){orientation="v";wx=Math.floor(x)+1;wy=Math.floor(y);}
-  else if(nx<x){orientation="v";wx=Math.floor(x);wy=Math.floor(y);}
-  else if(ny>y){orientation="h";wx=Math.floor(x);wy=Math.floor(y)+1;}
-  else if(ny<y){orientation="h";wx=Math.floor(x);wy=Math.floor(y);}
-  else return false;
-  return walls.some(wall=>wall.orientation===orientation&&wall.x===wx&&wall.y===wy&&
+function wallTileAt(world,x,y){
+  return (world.construction?.walls||[]).some(wall=>wall.x===x&&wall.y===y&&
     (wall.state==="completed"||wall.state==="demolition-planned"));
 }
 
 function wallBlocksPoint(world,x,y){
-  const walls=world.construction?.wallEdges||[];
-  return walls.some(wall=>{
-    if(wall.state!=="completed"&&wall.state!=="demolition-planned")return false;
-    if(wall.orientation==="h")return Math.abs(y-wall.y)<0.105&&x>=wall.x-0.04&&x<=wall.x+1.04;
-    return Math.abs(x-wall.x)<0.105&&y>=wall.y-0.04&&y<=wall.y+1.04;
-  });
+  return (world.construction?.walls||[]).some(wall=>
+    (wall.state==="completed"||wall.state==="demolition-planned")&&
+    x>=wall.x-0.02&&x<=wall.x+1.02&&y>=wall.y-0.02&&y<=wall.y+1.02
+  );
 }
 
 function canOccupy(world, x, y) {
@@ -54,7 +45,7 @@ function findPathToAdjacent(world, startX, startY, targetX, targetY) {
   const goals = new Set();
   for (const [dx,dy] of STEP_DIRS) {
     const x=targetX+dx,y=targetY+dy,cell=cellAt(world,x,y);
-    if(cell&&cell.movementCost!==Infinity&&!cell.buildingId)goals.add(y*width+x);
+    if(cell&&cell.movementCost!==Infinity&&!cell.buildingId&&!wallTileAt(world,x,y))goals.add(y*width+x);
   }
   if(!goals.size)return null;
   const parent=new Int32Array(total);parent.fill(-2);
@@ -67,7 +58,7 @@ function findPathToAdjacent(world, startX, startY, targetX, targetY) {
     const x=index%width,y=(index/width)|0;
     for(const [dx,dy] of STEP_DIRS){
       const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);
-      if(!cell||cell.movementCost===Infinity||cell.buildingId||wallBetween(world,x,y,nx,ny))continue;
+      if(!cell||cell.movementCost===Infinity||cell.buildingId||wallTileAt(world,nx,ny))continue;
       const next=ny*width+nx;
       if(parent[next]!==-2)continue;
       parent[next]=index;queue[tail++]=next;
@@ -98,7 +89,7 @@ function moveAlongPath(villager, world, dt) {
 
 function releaseJob(villager, world) {
   if(villager.job?.wallId){
-    const wall=ensureConstructionLayer(world).wallEdges.find(item=>item.id===villager.job.wallId);
+    const wall=ensureConstructionLayer(world).walls.find(item=>item.id===villager.job.wallId);
     if(wall?.workerId===villager.id)delete wall.workerId;
   }
   if(villager.job?.foundationId){
@@ -109,12 +100,14 @@ function releaseJob(villager, world) {
   villager.state="idle";villager.vx=0;villager.vy=0;
 }
 
-function findPathToWall(world, startX, startY, wall) {
+function findPathToWall(world,startX,startY,wall){
   const width=world.width,height=world.height,total=width*height;
   const sx=Math.max(0,Math.min(width-1,Math.floor(startX))),sy=Math.max(0,Math.min(height-1,Math.floor(startY)));
   const start=sy*width+sx,goals=new Set();
-  const cells=wall.orientation==="h"?[[wall.x,wall.y-1],[wall.x,wall.y]]:[[wall.x-1,wall.y],[wall.x,wall.y]];
-  for(const [x,y] of cells){const cell=cellAt(world,x,y);if(cell&&cell.movementCost!==Infinity&&!cell.buildingId)goals.add(y*width+x);}
+  for(const [dx,dy] of STEP_DIRS){
+    const x=wall.x+dx,y=wall.y+dy,cell=cellAt(world,x,y);
+    if(cell&&cell.movementCost!==Infinity&&!cell.buildingId&&!wallTileAt(world,x,y))goals.add(y*width+x);
+  }
   if(!goals.size)return null;
   const parent=new Int32Array(total);parent.fill(-2);
   const queue=new Int32Array(total);let head=0,tail=0;queue[tail++]=start;parent[start]=-1;
@@ -122,16 +115,21 @@ function findPathToWall(world, startX, startY, wall) {
   while(head<tail){
     const index=queue[head++];if(goals.has(index)){found=index;break;}
     const x=index%width,y=(index/width)|0;
-    for(const [dx,dy] of STEP_DIRS){const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);if(!cell||cell.movementCost===Infinity||cell.buildingId||wallBetween(world,x,y,nx,ny))continue;const next=ny*width+nx;if(parent[next]!==-2)continue;parent[next]=index;queue[tail++]=next;}
+    for(const [dx,dy] of STEP_DIRS){
+      const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);
+      if(!cell||cell.movementCost===Infinity||cell.buildingId||wallTileAt(world,nx,ny))continue;
+      const next=ny*width+nx;if(parent[next]!==-2)continue;parent[next]=index;queue[tail++]=next;
+    }
   }
   if(found<0)return null;
-  const path=[];for(let at=found;at!==start&&at>=0;at=parent[at])path.push({x:at%width,y:(at/width)|0});path.reverse();return path;
+  const path=[];for(let at=found;at!==start&&at>=0;at=parent[at])path.push({x:at%width,y:(at/width)|0});
+  path.reverse();return path;
 }
 
 function assignWallJob(villager, world) {
   const layer=ensureConstructionLayer(world);
-  const demolition=layer.wallEdges.find(wall=>wall.state==="demolition-planned"&&!wall.workerId);
-  const candidates=demolition?[demolition]:layer.wallEdges.filter(wall=>(wall.state==="planned"||wall.state==="building")&&!wall.workerId);
+  const demolition=layer.walls.find(wall=>wall.state==="demolition-planned"&&!wall.workerId);
+  const candidates=demolition?[demolition]:layer.walls.filter(wall=>(wall.state==="planned"||wall.state==="building")&&!wall.workerId);
   for(const wall of candidates){
     const demolish=wall.state==="demolition-planned";
     if(demolish){
@@ -158,7 +156,7 @@ function assignWallJob(villager, world) {
 
 function updateWallJob(villager, world, dt, now) {
   const layer=ensureConstructionLayer(world),job=villager.job;
-  const wall=layer.wallEdges.find(item=>item.id===job.wallId);
+  const wall=layer.walls.find(item=>item.id===job.wallId);
   if(!wall||wall.workerId!==villager.id||
     (job.type==="wall-build"&&wall.state!=="planned"&&wall.state!=="building")||
     (job.type==="wall-demolish"&&wall.state!=="demolition-planned")){
@@ -207,7 +205,7 @@ function updateWallJob(villager, world, dt, now) {
   if(job.phase==="demolish"){
     villager.action="work";villager.state="idle";villager.animationTime+=dt;job.workTime+=dt;
     if(job.workTime<3)return false;
-    layer.wallEdges.splice(layer.wallEdges.indexOf(wall),1);
+    layer.walls.splice(layer.walls.indexOf(wall),1);
     world.resources=world.resources||{wood:0,food:12,stone:8};world.resources.wood=(world.resources.wood||0)+1;
     villager.job=null;villager.action=null;villager.state="idle";villager.nextDecision=now+900;return true;
   }
