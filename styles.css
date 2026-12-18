@@ -2,3 +2,5 @@
 .clear-blueprint{border-color:#765044;background:#392d28;margin-top:2px}.clear-blueprint .build-art{background:#56382f;color:#f0b39b}.clear-blueprint .build-copy strong{color:#efb69e}.clear-blueprint.active{border-color:#d78a68;background:#4b332c;box-shadow:inset 0 0 0 1px #d78a6844}
 
 .draw-mode-button{position:absolute;left:14px;bottom:14px;min-height:42px;padding:0 13px;border:1px solid #8e9b69;border-radius:5px;background:#20291fee;color:#e7dfc4;font-size:10px;letter-spacing:1px;box-shadow:0 2px 8px #1118;touch-action:manipulation}.draw-mode-button.active{background:#56613a;border-color:#d6c17a;color:#fff0c6}
+
+.confirm-blueprint-button{position:absolute;right:14px;bottom:14px;min-height:42px;padding:0 13px;border:1px solid #d0b477;border-radius:5px;background:#4b4329ee;color:#fff0c6;font-size:10px;letter-spacing:1px;box-shadow:0 2px 8px #1118;touch-action:manipulation}
