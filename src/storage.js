@@ -37,9 +37,10 @@ export function loadWorld(){
   if(!data||![1,2,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
   const legacy=data.version<3;
   const world=generateWorld(data.seed);
-  world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy&&data.version===1)).filter(Boolean);
-  // Version 2 already introduced blueprint state. Only v1 saves need the
-  // forced legacy conversion; preserve genuine completed v2 structures.
+  world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy)).filter(Boolean);
+  // Version 2 saves may already contain the earlier v1 migration, which marked
+  // every pre-blueprint structure completed. No genuine completed structures
+  // could yet exist, so both v1 and v2 migrate to visible plans.
   world.nextBuildingId=Number.isInteger(data.nextBuildingId)?data.nextBuildingId:world.buildings.length+1;
   rebuildOccupancy(world);
   if(legacy)saveWorld(world);
