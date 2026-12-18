@@ -76,15 +76,13 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  }
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
-function drawFoundation(ctx,tile,camera,size,assets){
+function drawFoundation(ctx,tile,camera,size,assets,world){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
- const choices=assets?.ground?.[2];
+ const floor=world.construction?.floors?.find(item=>item.x===tile.x&&item.y===tile.y);
+ const choices=assets?.ground?.[floor?.surface==="rough-planks"?2:1];
  const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(surface)ctx.drawImage(surface,sx,sy,size,size);
  else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#67482f";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);}
- if(tile.state==="planned"){
-  ctx.strokeStyle="#e7c28b99";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);
- }
 }
 function drawSettlers(ctx,camera,villagers,assets,time){
  if(!assets?.characters||!villagers)return;
@@ -159,7 +157,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  const construction=ensureConstructionLayer(world);
  for(const tile of construction.foundations){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
-  drawFoundation(ctx,tile,camera,tileScreen,assets);
+  drawFoundation(ctx,tile,camera,tileScreen,assets,world);
  }
  for(const b of world.buildings){
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
