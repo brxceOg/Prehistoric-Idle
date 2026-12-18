@@ -128,6 +128,21 @@ function drawWallEdge(ctx,wall,camera,size,assets,world){
  if(wall.state==="building"){const progress=Math.max(0,Math.min(1,wall.constructionProgress||0));ctx.save();ctx.fillStyle="#20291f99";if(horizontal)ctx.fillRect(sx,sy,size,size*(1-progress));else ctx.fillRect(sx,sy,size*(1-progress),size);ctx.restore();}
  if(wall.state==="demolition-planned"){ctx.save();ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,size*.1);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.restore();}
 }
+function drawWallJunctions(ctx,construction,camera,size,assets,minX,minY,maxX,maxY){
+ const completed=new Set(construction.wallEdges.filter(wall=>wall.state==="completed").map(wall=>wall.orientation+":"+wall.x+":"+wall.y));
+ const has=(orientation,x,y)=>completed.has(orientation+":"+x+":"+y);
+ const corners=assets?.wallCells;
+ for(let y=Math.max(0,minY);y<=Math.min(WORLD_SIZE-1,maxY);y++)for(let x=Math.max(0,minX);x<=Math.min(WORLD_SIZE-1,maxX);x++){
+  const matches=[];
+  if(has("h",x,y)&&has("v",x,y))matches.push(corners?.[1]?.[0]);
+  if(has("h",x,y)&&has("v",x+1,y))matches.push(corners?.[1]?.[3]);
+  if(has("h",x,y+1)&&has("v",x,y))matches.push(corners?.[3]?.[1]);
+  if(has("h",x,y+1)&&has("v",x+1,y))matches.push(corners?.[3]?.[3]);
+  if(matches.length!==1||!matches[0])continue;
+  const sx=Math.round((x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((y*TILE_SIZE-camera.y)*camera.zoom);
+  drawWallCell(ctx,matches[0],sx,sy,size);
+ }
+}
 function drawSettlers(ctx,camera,villagers,assets,time){
  if(!assets?.characters||!villagers)return;
  for(const villager of villagers){
@@ -210,6 +225,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  }
  for(const wall of construction.wallDrafts){if(wall.x<minX-1||wall.x>maxX+1||wall.y<minY-1||wall.y>maxY+1)continue;drawWallEdge(ctx,{...wall,state:"draft"},camera,tileScreen,assets,world);}
  for(const wall of construction.wallEdges){if(wall.x<minX-1||wall.x>maxX+1||wall.y<minY-1||wall.y>maxY+1)continue;drawWallEdge(ctx,wall,camera,tileScreen,assets,world);}
+ drawWallJunctions(ctx,construction,camera,tileScreen,assets,minX,minY,maxX,maxY);
  for(const b of world.buildings){
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
