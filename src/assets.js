@@ -8,7 +8,10 @@ const SHEET_URLS = {
   femaleMove: new URL("../IMG_1669.jpeg", import.meta.url),
   walls: new URL("../IMG_1658.jpeg", import.meta.url),
   floors: new URL("../IMG_1659.jpeg", import.meta.url),
-  grass: new URL("../IMG_1662.jpeg", import.meta.url)
+  grass: new URL("../IMG_1662.jpeg", import.meta.url),
+  trees: new URL("../IMG_1671.jpeg", import.meta.url),
+  rocks: new URL("../IMG_1672.jpeg", import.meta.url),
+  berries: new URL("../IMG_1673.jpeg", import.meta.url)
 };
 
 function loadImage(url) {
@@ -196,10 +199,11 @@ function directionalFrames(image) {
 }
 
 export async function loadGameAssets() {
-  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass] = await Promise.all([
+  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries] = await Promise.all([
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
     loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
-    loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass)
+    loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
+    loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries)
   ]);
 
   const floorStarts = [50, 291, 532, 772];
@@ -211,6 +215,13 @@ export async function loadGameAssets() {
   const wallCells = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) => keyedCrop(walls, col * 256, row * 256, 256, 256))
   );
+  // The natural-resource sheets are 4 × 4 atlases: rows are visual
+  // varieties and columns are intact → worked → depleted/fallen → cleared.
+  const resourceAtlases = Object.fromEntries([["trees", trees], ["rocks", rocks], ["berries", berries]].map(([kind, sheet]) => [
+    kind, Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) =>
+      keyedCrop(sheet, col * 256, row * 256, 256, 256, true)
+    ))
+  ]));
 
   const legacyPeople = {
     maleIdle: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 0, 288, 216, true)),
@@ -222,5 +233,5 @@ export async function loadGameAssets() {
     male: { move: directionalFrames(maleMove), carry: directionalFrames(maleCarry), work: directionalFrames(maleWork) },
     female: { move: directionalFrames(femaleMove), carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork) }
   };
-  return { ground, grassTiles, wallCells, people: legacyPeople, characters };
+  return { ground, grassTiles, wallCells, resourceAtlases, people: legacyPeople, characters };
 }
