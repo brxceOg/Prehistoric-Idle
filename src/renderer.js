@@ -49,15 +49,15 @@ function drawNode(ctx,node,sx,sy,size,assets){
 }
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  if(!sprite)return;
- // Wall atlas cells retain their original 256 × 256 coordinate frame. Their
- // transparent margins position beams/posts within the tile, so never trim,
- // recenter, or independently scale the visible pixels.
+ // Preserve the atlas cell's original alignment, but enlarge the complete
+ // cell uniformly so the timber fills more of the tile. Clip at the grid
+ // boundary: beam ends meet their neighbors without spilling over them.
+ const scale=1.5,drawSize=size*scale,offset=(drawSize-size)/2;
  ctx.save();
- if(rotation){
-  ctx.translate(x+size/2,y+size/2);
-  ctx.rotate(rotation*Math.PI/2);
-  ctx.drawImage(sprite,-size/2,-size/2,size,size);
- }else ctx.drawImage(sprite,x,y,size,size);
+ ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip();
+ ctx.translate(x+size/2,y+size/2);
+ if(rotation)ctx.rotate(rotation*Math.PI/2);
+ ctx.drawImage(sprite,-drawSize/2,-drawSize/2,drawSize,drawSize);
  ctx.restore();
 }
 function drawBlueprint(ctx,b,camera,size){
