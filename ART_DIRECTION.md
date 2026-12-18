@@ -62,7 +62,11 @@ Walls must visually connect cleanly at straight runs, corners, T-junctions, and 
 
 Buildings must communicate construction state: planned, under construction, completed, damaged, and selected. Interior visibility should expose actual floor, walls, doors, furniture, and occupants when roofs are hidden.
 
-## 6. UI
+## 6. Natural resource atlases
+
+The supplied `IMG_1671.jpeg`, `IMG_1672.jpeg`, and `IMG_1673.jpeg` sheets are 4 × 4 magenta-matte atlases for trees, rocks, and berry bushes respectively. Each row is a visual variety; columns progress from intact to worked/harvested to depleted or fallen and finally cleared/stump/remains. Preserve the original sheets unchanged. `src/assets.js` loads each 256 × 256 cell through the tolerant magenta-key and trim pipeline, exposing named resource atlases to the renderer. World nodes carry deterministic `variant` and `stage` fields; stage 0 is the intact natural-world appearance. Draw these larger-than-cell sprites anchored to the resource cell ground point, not stretched to a single tile. Keep their grid occupancy and movement/buildability metadata independent of sprite dimensions. Future harvesting should advance node stage and eventually remove or replace the node without changing its grid identity unexpectedly.
+
+## 7. UI
 
 The UI should feel like part of a polished mobile game, not a desktop management interface compressed onto a phone.
 - Compact status and resource information.
@@ -75,12 +79,12 @@ The UI should feel like part of a polished mobile game, not a desktop management
 
 Prototype portrait and landscape before committing to one primary orientation.
 
-## 7. Lighting, effects, and animation
+## 8. Lighting, effects, and animation
 
 Use consistent light direction and restrained atmospheric shading. Effects should communicate events without hiding gameplay. Character actions should be recognizable at small scale: idle, walk, gather, carry, build, flee, and later fight or handle animals.
 
 Keep animation loops economical for mobile. Do not animate every decorative element continuously if it harms performance. 
-## 8. Asset pipeline and file hygiene
+## 9. Asset pipeline and file hygiene
 
 - Preserve original uploaded sheets unchanged.
 - Store source sheets separately from processed runtime assets.
@@ -89,7 +93,7 @@ Keep animation loops economical for mobile. Do not animate every decorative elem
 - Never replace approved source art with placeholders without explicit approval.
 - Inspect transparency edges against multiple backgrounds before accepting a cutout.
 
-## 9. Visual acceptance checklist
+## 10. Visual acceptance checklist
 
 - Crisp at iPhone gameplay scale.
 - No magenta/white fringe around cutouts.
