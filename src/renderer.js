@@ -119,7 +119,7 @@ function drawWallTile(ctx,wall,camera,size,assets,construction){
  }
  const has=(dx,dy)=>construction.walls.some(other=>other.id!==wall.id&&other.x===wall.x+dx&&other.y===wall.y+dy&&other.state==="completed");
  const n=has(0,-1),e=has(1,0),south=has(0,1),w=has(-1,0);
- let sprite=assets?.wallCells?.[1]?.[1],rotation=0;
+ let sprite=assets?.wallCells?.[0]?.[2],rotation=0;
  if(w&&e&&!n&&!south)sprite=assets?.wallCells?.[0]?.[2];
  else if(n&&south&&!w&&!e){sprite=assets?.wallCells?.[2]?.[0];}
  else if(n&&e){sprite=assets?.wallCells?.[1]?.[3];}
