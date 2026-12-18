@@ -1,5 +1,5 @@
 import{generateWorld,rebuildOccupancy,ensureConstructionLayer}from"./world.js";
-const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=5;
+const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=6;
 const BUILDING_COSTS={
  "lean-to":{wood:8},
  storehouse:{wood:10},
@@ -25,7 +25,7 @@ function normalizeBuilding(building,legacy=false){
  return copy;
 }
 export function saveWorld(world){
- const payload={version:SAVE_VERSION,seed:world.seed,buildings:world.buildings,nextBuildingId:world.nextBuildingId,construction:ensureConstructionLayer(world)};
+ const payload={version:SAVE_VERSION,seed:world.seed,buildings:world.buildings,nextBuildingId:world.nextBuildingId,construction:ensureConstructionLayer(world),resources:world.resources,nodes:world.nodes};
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}
  catch(error){console.warn("Could not save settlement",error);return false;}
 }
@@ -34,10 +34,10 @@ export function loadWorld(){
   const raw=localStorage.getItem(SAVE_KEY);
   if(!raw)return null;
   const data=JSON.parse(raw);
-  if(!data||![1,2,3,4,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
+  if(!data||![1,2,3,4,5,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
   const legacy=data.version<3;
   const world=generateWorld(data.seed);
-  world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy)).filter(Boolean);
+  world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy)).filter(Boolean);\n  world.resources=data.resources&&typeof data.resources==="object"?{wood:Math.max(0,Number(data.resources.wood)||0),food:Math.max(0,Number(data.resources.food)||0),stone:Math.max(0,Number(data.resources.stone)||0)}:{wood:0,food:12,stone:8};\n  if(Array.isArray(data.nodes)){const savedNodes=new Map(data.nodes.map(node=>[node.id,node]));world.nodes=world.nodes.map(node=>({...node,...(savedNodes.get(node.id)||{}),woodRemaining:node.type==="tree"?Math.max(0,Number(savedNodes.get(node.id)?.woodRemaining??node.woodRemaining??3)):undefined}));for(const node of world.nodes){if(node.type==="tree"&&node.woodRemaining===0){const cell=world.cells[node.y*world.width+node.x];if(cell){cell.nodeId=null;cell.buildable=true;cell.movementCost=1;}}}}
   // Version 2 saves may already contain the earlier v1 migration, which marked
   // every pre-blueprint structure completed. No genuine completed structures
   // could yet exist, so both v1 and v2 migrate to visible plans.
