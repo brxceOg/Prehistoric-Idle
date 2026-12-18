@@ -180,18 +180,6 @@ export function removeFoundationOrMarkDemolitionAt(world, x, y) {
     delete tile.demolitionPreviousState; delete tile.workerId;
     return { action: "cancelled-demolition" };
   }
-  if (tile.state !== "planned") {
-    const attached=[...layer.wallDrafts,...layer.walls].filter(wall=>
-      Math.abs(wall.x-x)+Math.abs(wall.y-y)===1
-    );
-    for(const wall of attached){
-      const other=[[wall.x,wall.y-1],[wall.x+1,wall.y],[wall.x,wall.y+1],[wall.x-1,wall.y]]
-        .filter(([wx,wy])=>wx!==x||wy!==y)
-        .map(([wx,wy])=>foundationAt(world,wx,wy))
-        .find(candidate=>candidate&&candidate.state==="completed");
-      if(!other)return {action:"blocked-by-wall"};
-    }
-  }
   if (tile.state === "planned") { layer.foundations.splice(index, 1); return { action: "removed-blueprint" }; }
   tile.demolitionPreviousState = tile.state || "completed";
   tile.state = "demolition-planned";
@@ -207,11 +195,7 @@ export function validateWallPlacement(world, x, y, agents = []) {
   const layer=ensureConstructionLayer(world);
   if([...layer.wallDrafts,...layer.walls].some(wall=>wall.x===x&&wall.y===y))
     return {valid:false,reason:"A wall already occupies this tile"};
-  const adjacent=[[x,y-1],[x+1,y],[x,y+1],[x-1,y]]
-    .map(([cx,cy])=>foundationAt(world,cx,cy))
-    .some(tile=>tile&&tile.state==="completed");
-  if(!adjacent)return {valid:false,reason:"Place walls on clear tiles beside a completed foundation"};
-  if(agents.some(agent=>Math.floor(agent.x)===x&&Math.floor(agent.y)===y))
+    if(agents.some(agent=>Math.floor(agent.x)===x&&Math.floor(agent.y)===y))
     return {valid:false,reason:"Villagers need to move clear of the wall site"};
   return {valid:true};
 }
@@ -229,11 +213,8 @@ export function confirmWallDrafts(world) {
   const layer=ensureConstructionLayer(world),confirmed=[];
   for(const draft of layer.wallDrafts){
     const cell=cellAt(world,draft.x,draft.y);
-    const adjacent=[[draft.x,draft.y-1],[draft.x+1,draft.y],[draft.x,draft.y+1],[draft.x-1,draft.y]]
-      .map(([x,y])=>foundationAt(world,x,y))
-      .some(tile=>tile&&tile.state==="completed");
     const occupied=[...layer.foundations,...layer.foundationDrafts].some(tile=>tile.x===draft.x&&tile.y===draft.y);
-    if(!cell||!cell.buildable||cell.nodeId||cell.buildingId||occupied||!adjacent)continue;
+    if(!cell||!cell.buildable||cell.nodeId||cell.buildingId||occupied)continue;
     layer.walls.push({...draft,state:"planned",requiredMaterials:{wood:3},deliveredMaterials:{wood:0},constructionProgress:0});
     confirmed.push(draft);
   }
