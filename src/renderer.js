@@ -32,7 +32,8 @@ function drawGround(ctx,cell,world,sx,sy,size,assets){
  else{ctx.fillStyle=cell.terrain==="stone"?"#77796a":cell.terrain==="mud"?"#655b43":"#897650";ctx.fillRect(sx,sy,size,size);}
 }
 function drawNode(ctx,node,sx,sy,size,assets){
- const atlas=assets?.resourceAtlases?.[node.type];
+ const atlasKey=node.type==="tree"?"trees":node.type==="rock"?"rocks":"berries";
+ const atlas=assets?.resourceAtlases?.[atlasKey];
  const row=atlas?.[node.variant??0];
  const sprite=row?.[Math.max(0,Math.min(3,node.stage??0))]||row?.[0];
  if(!sprite)return;
