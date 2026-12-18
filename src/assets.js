@@ -141,7 +141,6 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false) {
     let touchesBackground = false;
     for (let oy = -1; oy <= 1 && !touchesBackground; oy++) {
       for (let ox = -1; ox <= 1; ox++) {
-        if (!ox && !oy && false) continue;
         const nx = x + ox, ny = y + oy;
         if (nx >= 0 && ny >= 0 && nx < sw && ny < sh && edge[ny * sw + nx]) {
           touchesBackground = true;
