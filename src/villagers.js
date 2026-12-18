@@ -98,7 +98,7 @@ function assignJob(villager, world) {
     const required=tile.requiredMaterials?.wood??2,delivered=tile.deliveredMaterials?.wood??0;
     if(tile.state==="building"||delivered>=required){
       const path=findPathToAdjacent(world,villager.x,villager.y,tile.x,tile.y);
-      if(path){tile.workerId=villager.id;tile.state="building";villager.job={type:"build",foundationId:tile.id,phase:"to-site",path,workTime:0,lastSavedBucket:Math.floor((tile.constructionProgress||0)*4)};villager.path=path;return true;}
+      if(path){tile.workerId=villager.id;tile.state="building";villager.job={type:"build",foundationId:tile.id,phase:"to-build-site",path,workTime:0,lastSavedBucket:Math.floor((tile.constructionProgress||0)*4)};villager.path=path;return true;}
       continue;
     }
     const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
@@ -122,13 +122,14 @@ function updateJob(villager, world, dt, now) {
     (job.type==="demolish"&&tile.state!=="demolition-planned")){
     releaseJob(villager,world);return true;
   }
-  if(job.phase==="to-tree"||job.phase==="to-site"){
+  if(job.phase==="to-tree"||job.phase==="to-site"||job.phase==="to-build-site"){
     if(!moveAlongPath(villager,world,dt))return false;
     if(job.phase==="to-tree"){job.phase="harvest";job.workTime=0;villager.action="work";villager.state="idle";return true;}
     if(job.phase==="to-site"){
       if(job.type==="demolish"){job.phase="demolish";job.workTime=0;villager.action="work";villager.state="idle";return true;}
       job.phase="deliver";job.workTime=0;villager.state="idle";return true;
     }
+    if(job.phase==="to-build-site"){job.phase="build";villager.action="work";villager.state="idle";return true;}
   }
   if(job.phase==="harvest"){
     const node=world.nodes.find(item=>item.id===job.nodeId);
@@ -155,7 +156,7 @@ function updateJob(villager, world, dt, now) {
     if(tile.deliveredMaterials.wood>=required){tile.state="building";job.phase="build";villager.action="work";}
     else{
       const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
-        .sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y));
+        .sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
       let found=null;
       for(const node of sources.slice(0,18)){const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);if(path){found={node,path};break;}}
       if(!found){releaseJob(villager,world);return true;}
