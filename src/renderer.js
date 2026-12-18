@@ -1,4 +1,4 @@
-import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement}from"./world.js";
+import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
 {id:"storehouse",name:"Small Storehouse",detail:"Keep gathered supplies dry · 2 × 2",icon:"▤",width:2,height:2,cost:{wood:10},color:"#8b6945"},
@@ -141,8 +141,8 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  drawFoundationWallAprons(ctx,tile,sx,sy,size,finishedSurface,camera,world);
 }
 function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1){
- const has=(dx,dy)=>construction.walls.some(other=>
-  other.id!==door.id&&other.x===door.x+dx&&other.y===door.y+dy&&other.type!=="door"
+ const has=(dx,dy)=>[...(construction.walls||[]),...(construction.wallDrafts||[])].some(other=>
+  other.id!==door.id&&other.x===door.x+dx&&other.y===door.y+dy&&other.type!=="door"&&other.state!=="demolition-planned"
  );
  const north=has(0,-1),east=has(1,0),south=has(0,1),west=has(-1,0);
  // Source rows provide the two horizontal and two vertical wall-facing views.
@@ -302,9 +302,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="door"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
-  const valid=!!world.construction?.walls?.some(wall=>wall.x===preview.x&&wall.y===preview.y&&wall.type!=="door"&&wall.state!=="demolition-planned")&&
-   !world.construction?.doorDrafts?.some(door=>door.x===preview.x&&door.y===preview.y)&&
-   !villagers.some(agent=>Math.floor(agent.x)===preview.x&&Math.floor(agent.y)===preview.y);
+  const check=validateDoorPlacement(world,preview.x,preview.y,villagers),valid=check.valid;
   drawDoorSprite(ctx,{x:preview.x,y:preview.y,doorType:preview.doorType},px,py,tileScreen,assets,world.construction||{walls:[]},.58);
   ctx.save();ctx.fillStyle=valid?"#d9e6a044":"#d85c4b66";ctx.fillRect(px,py,tileScreen,tileScreen);
   ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
