@@ -100,6 +100,12 @@ export function ensureConstructionLayer(world) {
     rooms: Array.isArray(current.rooms) ? current.rooms : [],
     nextId: Number.isInteger(current.nextId) && current.nextId > 0 ? current.nextId : 1
   };
+  for (const tile of [...world.construction.foundationDrafts, ...world.construction.foundations]) {
+    if (!tile.requiredMaterials || typeof tile.requiredMaterials !== "object") tile.requiredMaterials = { wood: 2 };
+    if (!tile.deliveredMaterials || typeof tile.deliveredMaterials !== "object") tile.deliveredMaterials = { wood: 0 };
+    if (!Number.isFinite(tile.constructionProgress)) tile.constructionProgress = tile.state === "completed" ? 1 : 0;
+  }
+  world.resources = world.resources || { wood: 0, food: 12, stone: 8 };
   return world.construction;
 }
 
@@ -142,8 +148,8 @@ export function removeFoundationOrMarkDemolitionAt(world, x, y) {
   if (index < 0) return null;
   const tile = layer.foundations[index];
   if (tile.state === "planned") { layer.foundations.splice(index, 1); return { action: "removed-blueprint" }; }
-  if (tile.state === "demolition-planned") { tile.state = tile.demolitionPreviousState || "completed"; delete tile.demolitionPreviousState; return { action: "cancelled-demolition" }; }
-  tile.demolitionPreviousState = tile.state || "completed"; tile.state = "demolition-planned";
+  if (tile.state === "demolition-planned") { tile.state = tile.demolitionPreviousState || "completed"; delete tile.demolitionPreviousState; delete tile.workerId; return { action: "cancelled-demolition" }; }
+  tile.demolitionPreviousState = tile.state || "completed"; tile.state = "demolition-planned"; delete tile.workerId;
   return { action: "marked-demolition" };
 }
 
