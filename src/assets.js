@@ -226,7 +226,10 @@ export async function loadGameAssets() {
   const grassStarts = [40, 286, 532, 778];
   const grassTiles = grassStarts.flatMap(y => grassStarts.map(x => keyedCrop(grass, x, y, 206, 206)));
   const wallCells = Array.from({ length: 4 }, (_, row) =>
-    Array.from({ length: 4 }, (_, col) => keyedCrop(walls, col * 256, row * 256, 256, 256))
+    // Remove the magenta atlas margin and retain each piece's natural aspect ratio.
+    // The renderer scales the opaque bounds to the tile's dominant axis so beams
+    // meet edge-to-edge without stretching their thickness.
+    Array.from({ length: 4 }, (_, col) => keyedCrop(walls, col * 256, row * 256, 256, 256, true))
   );
   // The natural-resource sheets are 4 × 4 atlases: rows are visual
   // varieties and columns are intact → worked → depleted/fallen → cleared.
