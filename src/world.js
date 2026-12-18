@@ -72,7 +72,7 @@ export function generateWorld(seed) {
 
         if (type) {
           const variant = Math.floor(hash(x + 177, y - 319, seed + 991) * 4);
-          const node = { id: nodes.length + 1, type, x, y, variant, stage: 0 };
+          const node = { id: nodes.length + 1, type, x, y, variant, stage: 0, ...(type === "tree" ? { woodRemaining: 3 } : {}) };
           nodes.push(node);
           cell.nodeId = node.id;
           cell.buildable = false;
@@ -82,7 +82,7 @@ export function generateWorld(seed) {
     }
   }
 
-  return { seed: seed >>> 0, width: WORLD_SIZE, height: WORLD_SIZE, cells, nodes, buildings: [], nextBuildingId: 1, construction: createConstructionLayer() };
+  return { seed: seed >>> 0, width: WORLD_SIZE, height: WORLD_SIZE, cells, nodes, buildings: [], nextBuildingId: 1, resources: { wood: 0, food: 12, stone: 8 }, construction: createConstructionLayer() };
 }
 
 export function createConstructionLayer() {
@@ -126,7 +126,7 @@ export function confirmFoundationDrafts(world) {
   for (const draft of layer.foundationDrafts) {
     const cell = cellAt(world, draft.x, draft.y);
     if (!cell || !cell.buildable || cell.nodeId || cell.buildingId) continue;
-    const plan = { ...draft, state: "planned" };
+    const plan = { ...draft, state: "planned", requiredMaterials: { wood: 2 }, deliveredMaterials: { wood: 0 }, constructionProgress: 0 };
     layer.foundations.push(plan);
     confirmed.push(plan);
   }
