@@ -1,5 +1,5 @@
 import{generateWorld,rebuildOccupancy,ensureConstructionLayer}from"./world.js";
-const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=4;
+const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=5;
 const BUILDING_COSTS={
  "lean-to":{wood:8},
  storehouse:{wood:10},
@@ -34,7 +34,7 @@ export function loadWorld(){
   const raw=localStorage.getItem(SAVE_KEY);
   if(!raw)return null;
   const data=JSON.parse(raw);
-  if(!data||![1,2,3,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
+  if(!data||![1,2,3,4,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
   const legacy=data.version<3;
   const world=generateWorld(data.seed);
   world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy)).filter(Boolean);
