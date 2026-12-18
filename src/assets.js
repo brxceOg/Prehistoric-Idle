@@ -229,10 +229,10 @@ export async function loadGameAssets() {
   const grassStarts = [40, 286, 532, 778];
   const grassTiles = grassStarts.flatMap(y => grassStarts.map(x => keyedCrop(grass, x, y, 206, 206)));
   const wallCells = Array.from({ length: 4 }, (_, row) =>
-    // Remove the magenta atlas margin and retain each piece's natural aspect ratio.
-    // The renderer scales the opaque bounds to the tile's dominant axis so beams
-    // meet edge-to-edge without stretching their thickness.
-    Array.from({ length: 4 }, (_, col) => keyedCrop(walls, col * 256, row * 256, 256, 256, true))
+    // Keep the complete 256 × 256 cell after removing its magenta matte.
+    // The artwork's transparent spacing is intentional: it positions each
+    // beam/post precisely inside its grid tile, especially at L-shaped corners.
+    Array.from({ length: 4 }, (_, col) => keyedCrop(walls, col * 256, row * 256, 256, 256, false))
   );
   // The natural-resource sheets are 4 × 4 atlases: rows are visual
   // varieties and columns are intact → worked → depleted/fallen → cleared.
