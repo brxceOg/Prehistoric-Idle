@@ -1,6 +1,7 @@
-import { cellAt } from "./world.js";
+import { cellAt, ensureConstructionLayer } from "./world.js";
 
 const DIRECTIONS = ["south", "north", "west", "east"];
+const STEP_DIRS = [[0,1],[0,-1],[-1,0],[1,0]];
 
 function canOccupy(world, x, y) {
   const radius = 0.18;
@@ -13,7 +14,8 @@ function canOccupy(world, x, y) {
 
 function makeVillager(id, species, x, y, phase) {
   return { id, species, x, y, homeX: x, homeY: y, vx: 0, vy: 0, target: null,
-    state: "idle", action: null, facing: "south", phase, nextDecision: 0, animationTime: 0 };
+    path: [], job: null, state: "idle", action: null, carryType: null, facing: "south",
+    phase, nextDecision: 0, animationTime: 0 };
 }
 
 export function createVillagers() {
@@ -21,6 +23,162 @@ export function createVillagers() {
     makeVillager(1, "male", 31.15, 31.1, 0),
     makeVillager(2, "female", 32.45, 31.5, 1.7)
   ];
+}
+
+function findPathToAdjacent(world, startX, startY, targetX, targetY) {
+  const width = world.width, height = world.height, total = width * height;
+  const sx = Math.max(0, Math.min(width - 1, Math.floor(startX)));
+  const sy = Math.max(0, Math.min(height - 1, Math.floor(startY)));
+  const start = sy * width + sx;
+  const goals = new Set();
+  for (const [dx,dy] of STEP_DIRS) {
+    const x=targetX+dx,y=targetY+dy,cell=cellAt(world,x,y);
+    if(cell&&cell.movementCost!==Infinity&&!cell.buildingId)goals.add(y*width+x);
+  }
+  if(!goals.size)return null;
+  const parent=new Int32Array(total);parent.fill(-2);
+  const queue=new Int32Array(total);let head=0,tail=0;
+  queue[tail++]=start;parent[start]=-1;
+  let found=-1;
+  while(head<tail){
+    const index=queue[head++];
+    if(goals.has(index)){found=index;break;}
+    const x=index%width,y=(index/width)|0;
+    for(const [dx,dy] of STEP_DIRS){
+      const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);
+      if(!cell||cell.movementCost===Infinity||cell.buildingId)continue;
+      const next=ny*width+nx;
+      if(parent[next]!==-2)continue;
+      parent[next]=index;queue[tail++]=next;
+    }
+  }
+  if(found<0)return null;
+  const path=[];
+  for(let at=found;at!==start&&at>=0;at=parent[at])path.push({x:at%width,y:(at/width)|0});
+  path.reverse();
+  return path;
+}
+
+function moveAlongPath(villager, world, dt) {
+  if(!villager.path?.length)return true;
+  const next=villager.path[0],tx=next.x+0.5,ty=next.y+0.5;
+  const dx=tx-villager.x,dy=ty-villager.y,distance=Math.hypot(dx,dy);
+  if(distance<0.13){villager.path.shift();if(!villager.path.length){villager.vx=0;villager.vy=0;villager.state="idle";return true;}return false;}
+  const speed=Math.min(1.05,Math.sqrt(distance)*1.35),desiredX=dx/distance*speed,desiredY=dy/distance*speed;
+  const blend=1-Math.exp(-5.5*dt),vx=villager.vx+(desiredX-villager.vx)*blend,vy=villager.vy+(desiredY-villager.vy)*blend;
+  const nx=villager.x+vx*dt,ny=villager.y+vy*dt;
+  if(canOccupy(world,nx,ny)){villager.x=nx;villager.y=ny;villager.vx=vx;villager.vy=vy;}
+  else{villager.vx=0;villager.vy=0;villager.path=[];return false;}
+  villager.state="move";
+  villager.facing=Math.abs(vx)>Math.abs(vy)?(vx<0?"west":"east"):(vy>0?"south":"north");
+  villager.animationTime+=dt;
+  return false;
+}
+
+function releaseJob(villager, world) {
+  if(villager.job?.foundationId){
+    const tile=ensureConstructionLayer(world).foundations.find(item=>item.id===villager.job.foundationId);
+    if(tile?.workerId===villager.id)delete tile.workerId;
+  }
+  villager.job=null;villager.path=[];villager.action=null;villager.carryType=null;
+  villager.state="idle";villager.vx=0;villager.vy=0;
+}
+
+function assignJob(villager, world) {
+  const layer=ensureConstructionLayer(world);
+  const demolition=layer.foundations.find(tile=>tile.state==="demolition-planned"&&!tile.workerId);
+  if(demolition){
+    const path=findPathToAdjacent(world,villager.x,villager.y,demolition.x,demolition.y);
+    if(path){demolition.workerId=villager.id;villager.job={type:"demolish",foundationId:demolition.id,phase:"to-site",path};villager.path=path;return true;}
+  }
+  const candidates=layer.foundations.filter(tile=>
+    (tile.state==="planned"||tile.state==="building")&&!tile.workerId
+  ).sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-Math.abs(b.x-villager.x)-Math.abs(b.y-villager.y));
+  for(const tile of candidates){
+    const required=tile.requiredMaterials?.wood??2,delivered=tile.deliveredMaterials?.wood??0;
+    if(tile.state==="building"||delivered>=required){
+      const path=findPathToAdjacent(world,villager.x,villager.y,tile.x,tile.y);
+      if(path){tile.workerId=villager.id;tile.state="building";villager.job={type:"build",foundationId:tile.id,phase:"to-site",path,workTime:0,lastSavedBucket:Math.floor((tile.constructionProgress||0)*4)};villager.path=path;return true;}
+      continue;
+    }
+    const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
+      .sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-Math.abs(b.x-villager.x)-Math.abs(b.y-villager.y));
+    for(const node of sources.slice(0,18)){
+      const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);
+      if(!path)continue;
+      tile.workerId=villager.id;
+      villager.job={type:"build",foundationId:tile.id,nodeId:node.id,phase:"to-tree",path,workTime:0};
+      villager.path=path;return true;
+    }
+  }
+  return false;
+}
+
+function updateJob(villager, world, dt, now) {
+  const layer=ensureConstructionLayer(world),job=villager.job;
+  const tile=layer.foundations.find(item=>item.id===job.foundationId);
+  if(!tile||tile.workerId!==villager.id||
+    (job.type==="build"&&tile.state!=="planned"&&tile.state!=="building")||
+    (job.type==="demolish"&&tile.state!=="demolition-planned")){
+    releaseJob(villager,world);return true;
+  }
+  if(job.phase==="to-tree"||job.phase==="to-site"){
+    if(!moveAlongPath(villager,world,dt))return false;
+    if(job.phase==="to-tree"){job.phase="harvest";job.workTime=0;villager.action="work";villager.state="idle";return true;}
+    if(job.phase==="to-site"){
+      if(job.type==="demolish"){job.phase="demolish";job.workTime=0;villager.action="work";villager.state="idle";return true;}
+      job.phase="deliver";job.workTime=0;villager.state="idle";return true;
+    }
+  }
+  if(job.phase==="harvest"){
+    const node=world.nodes.find(item=>item.id===job.nodeId);
+    if(!node||(node.woodRemaining??3)<=0){releaseJob(villager,world);return true;}
+    villager.action="work";villager.state="idle";job.workTime+=dt;villager.animationTime+=dt;
+    if(job.workTime<1.6)return false;
+    job.workTime=0;node.woodRemaining=Math.max(0,(node.woodRemaining??3)-1);
+    node.stage=Math.min(3,3-node.woodRemaining);
+    world.resources=world.resources||{wood:0,food:12,stone:8};world.resources.wood=(world.resources.wood||0)+1;
+    villager.action="carry";villager.carryType="wood";job.phase="to-site";
+    job.path=findPathToAdjacent(world,villager.x,villager.y,tile.x,tile.y);villager.path=job.path||[];
+    if(node.woodRemaining===0){const cell=cellAt(world,node.x,node.y);if(cell){cell.nodeId=null;cell.buildable=true;cell.movementCost=1;}}
+    if(!job.path){releaseJob(villager,world);return true;}
+    return true;
+  }
+  if(job.phase==="deliver"){
+    job.workTime+=dt;villager.state="idle";
+    if(job.workTime<0.75)return false;
+    world.resources=world.resources||{wood:0,food:12,stone:8};
+    world.resources.wood=Math.max(0,(world.resources.wood||0)-1);
+    tile.deliveredMaterials=tile.deliveredMaterials||{wood:0};tile.deliveredMaterials.wood=(tile.deliveredMaterials.wood||0)+1;
+    villager.carryType=null;villager.action=null;job.workTime=0;
+    const required=tile.requiredMaterials?.wood??2;
+    if(tile.deliveredMaterials.wood>=required){tile.state="building";job.phase="build";villager.action="work";}
+    else{
+      const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
+        .sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y));
+      let found=null;
+      for(const node of sources.slice(0,18)){const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);if(path){found={node,path};break;}}
+      if(!found){releaseJob(villager,world);return true;}
+      job.nodeId=found.node.id;job.phase="to-tree";job.path=found.path;villager.path=found.path;
+    }
+    return true;
+  }
+  if(job.phase==="build"){
+    villager.action="work";villager.state="idle";villager.animationTime+=dt;
+    tile.state="building";tile.constructionProgress=Math.min(1,(tile.constructionProgress||0)+dt/4.5);
+    const bucket=Math.floor(tile.constructionProgress*4);
+    if(bucket>job.lastSavedBucket){job.lastSavedBucket=bucket;return true;}
+    if(tile.constructionProgress>=1){tile.state="completed";delete tile.workerId;villager.job=null;villager.action=null;villager.carryType=null;villager.state="idle";villager.nextDecision=now+900;return true;}
+    return false;
+  }
+  if(job.phase==="demolish"){
+    villager.action="work";villager.state="idle";villager.animationTime+=dt;job.workTime+=dt;
+    if(job.workTime<3)return false;
+    layer.foundations.splice(layer.foundations.indexOf(tile),1);
+    world.resources=world.resources||{wood:0,food:12,stone:8};world.resources.wood=(world.resources.wood||0)+1;
+    villager.job=null;villager.action=null;villager.state="idle";villager.nextDecision=now+900;return true;
+  }
+  return false;
 }
 
 function chooseDestination(villager, world, now) {
@@ -41,61 +199,32 @@ function chooseDestination(villager, world, now) {
 }
 
 export function updateVillagers(villagers, world, deltaSeconds, now) {
-  const dt = Math.min(0.05, Math.max(0, deltaSeconds));
-  for (const villager of villagers) {
-    if (!villager.target && now >= villager.nextDecision) chooseDestination(villager, world, now);
-    if (!villager.target) {
-      const driftX = villager.x + villager.vx * dt;
-      const driftY = villager.y + villager.vy * dt;
-      if (canOccupy(world, driftX, driftY)) { villager.x = driftX; villager.y = driftY; }
-      else { villager.vx = 0; villager.vy = 0; }
-      const drag = Math.exp(-8 * dt);
-      villager.vx *= drag; villager.vy *= drag;
-      villager.state = Math.hypot(villager.vx, villager.vy) > 0.02 ? "move" : "idle";
-      if (villager.state === "move") {
-        villager.facing = Math.abs(villager.vx) > Math.abs(villager.vy)
-          ? (villager.vx < 0 ? "west" : "east")
-          : (villager.vy > 0 ? "south" : "north");
-      }
-      villager.animationTime += dt;
-      continue;
+  const dt=Math.min(0.05,Math.max(0,deltaSeconds));let changed=false;
+  for(const villager of villagers){
+    if(!villager.job)assignJob(villager,world);
+    if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
+    if(!villager.target&&now>=villager.nextDecision)chooseDestination(villager,world,now);
+    if(!villager.target){
+      const driftX=villager.x+villager.vx*dt,driftY=villager.y+villager.vy*dt;
+      if(canOccupy(world,driftX,driftY)){villager.x=driftX;villager.y=driftY;}else{villager.vx=0;villager.vy=0;}
+      const drag=Math.exp(-8*dt);villager.vx*=drag;villager.vy*=drag;
+      villager.state=Math.hypot(villager.vx,villager.vy)>0.02?"move":"idle";
+      if(villager.state==="move")villager.facing=Math.abs(villager.vx)>Math.abs(villager.vy)?(villager.vx<0?"west":"east"):(villager.vy>0?"south":"north");
+      villager.animationTime+=dt;continue;
     }
-
-    const dx = villager.target.x - villager.x, dy = villager.target.y - villager.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance < 0.11) {
-      villager.target = null;
-      villager.nextDecision = now + 700 + Math.random() * 1500;
-      continue;
-    }
-
-    const speed = Math.min(1.05, Math.sqrt(distance) * 1.35);
-    const desiredX = dx / distance * speed, desiredY = dy / distance * speed;
-    const blend = 1 - Math.exp(-5.5 * dt);
-    const nextVx = villager.vx + (desiredX - villager.vx) * blend;
-    const nextVy = villager.vy + (desiredY - villager.vy) * blend;
-    const nextX = villager.x + nextVx * dt, nextY = villager.y + nextVy * dt;
-
-    if (canOccupy(world, nextX, nextY)) {
-      villager.x = nextX; villager.y = nextY;
-      villager.vx = nextVx; villager.vy = nextVy;
-    } else {
-      villager.vx *= 0.25; villager.vy *= 0.25;
-      villager.target = null;
-      villager.nextDecision = now + 500;
-    }
-
-    if (Math.abs(villager.vx) > 0.02 || Math.abs(villager.vy) > 0.02) {
-      villager.state = "move";
-      villager.facing = Math.abs(villager.vx) > Math.abs(villager.vy)
-        ? (villager.vx < 0 ? "west" : "east")
-        : (villager.vy > 0 ? "south" : "north");
-    } else villager.state = "idle";
-    villager.animationTime += dt;
+    const dx=villager.target.x-villager.x,dy=villager.target.y-villager.y,distance=Math.hypot(dx,dy);
+    if(distance<0.11){villager.target=null;villager.nextDecision=now+700+Math.random()*1500;continue;}
+    const speed=Math.min(1.05,Math.sqrt(distance)*1.35),desiredX=dx/distance*speed,desiredY=dy/distance*speed;
+    const blend=1-Math.exp(-5.5*dt),nextVx=villager.vx+(desiredX-villager.vx)*blend,nextVy=villager.vy+(desiredY-villager.vy)*blend;
+    const nextX=villager.x+nextVx*dt,nextY=villager.y+nextVy*dt;
+    if(canOccupy(world,nextX,nextY)){villager.x=nextX;villager.y=nextY;villager.vx=nextVx;villager.vy=nextVy;}
+    else{villager.vx*=0.25;villager.vy*=0.25;villager.target=null;villager.nextDecision=now+500;}
+    if(Math.abs(villager.vx)>0.02||Math.abs(villager.vy)>0.02){villager.state="move";villager.facing=Math.abs(villager.vx)>Math.abs(villager.vy)?(villager.vx<0?"west":"east"):(villager.vy>0?"south":"north");}else villager.state="idle";
+    villager.animationTime+=dt;
   }
+  return changed;
 }
 
 export function directionRow(direction) {
   return Math.max(0, DIRECTIONS.indexOf(direction));
 }
-
