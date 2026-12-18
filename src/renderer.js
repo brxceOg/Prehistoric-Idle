@@ -273,7 +273,15 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  const ex=Math.min(worldW,camera.x+width/camera.zoom),ey=Math.min(worldH,camera.y+height/camera.zoom);
  if(ex>sx&&ey>sy){
   const dx=(sx-camera.x)*camera.zoom,dy=(sy-camera.y)*camera.zoom;
+  // Terrain is a pre-rendered canvas. Zooming it with smoothing disabled
+  // aliases fine woven materials (especially thatch) into harsh shimmer.
+  // Smooth only this terrain composite; restore crisp pixel rendering before
+  // drawing dynamic sprites, construction, villagers, and UI overlays.
+  ctx.save();
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
   ctx.drawImage(terrain,sx,sy,ex-sx,ey-sy,dx,dy,(ex-sx)*camera.zoom,(ey-sy)*camera.zoom);
+  ctx.restore();
  }
 
  const minX=Math.max(0,Math.floor(camera.x/TILE_SIZE)-1),minY=Math.max(0,Math.floor(camera.y/TILE_SIZE)-1);
