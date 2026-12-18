@@ -94,7 +94,7 @@ Later progression:
 
 ## 10. Technical and quality principles
 
-Keep simulation rules separate from rendering, input, and UI. Keep grid coordinates, world coordinates, and screen coordinates explicit and independently testable. Use deterministic seeded generation so bugs and maps can be reproduced. Use versioned saves and migration paths before persistent gameplay becomes substantial.
+Keep simulation rules separate from rendering, input, and UI. Keep grid coordinates, world coordinates, and screen coordinates explicit and independently testable. Use deterministic seeded generation so bugs and maps can be reproduced. Use versioned saves and migration paths before persistent gameplay becomes substantial. Legacy settlements must migrate into current visual and simulation states without losing their seed, structure footprints, IDs, or occupancy.
 
 Render at device-appropriate resolution without blurry sprite stretching. Cache static terrain and other immutable layers rather than rebuilding them during camera movement; cull offscreen objects; render on demand where possible and throttle decorative animation. Profile on real iPhones early. Avoid expensive per-frame simulation; simulation time must be controlled independently from render frames.
 
