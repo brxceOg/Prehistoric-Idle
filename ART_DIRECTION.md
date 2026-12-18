@@ -58,7 +58,7 @@ The supplied **IMG_1659.jpeg** sheet provides dirt, woven, plank, and stone surf
 
 Use the originals as source sheets. For IMG_1662, the runtime crop regions are 206 × 206 pixels at x/y offsets 40, 286, 532, and 778. Do not assume every tile is a seamless repeat. The renderer currently selects transition pieces from a four-neighbor grass mask; validate the atlas-to-mask mapping in-game and adjust it if any edge, corner, or repeated pattern fails to connect naturally.
 
-Walls must visually connect cleanly at straight runs, corners, T-junctions, and crossings. Door openings must be intentional and align to the grid. Floor patterns should tile without visible seams or accidental edge halos.
+Walls use the complete 4 × 4 connection atlas: select the exact tile for all 16 cardinal-neighbor patterns (isolated post, ends, straight runs, corners, T-junctions, and crossings). Key the magenta matte, trim each piece to its opaque bounds, and scale proportionally so its longest axis reaches the grid-tile edges; never stretch the beam thickness. Adjacent built wall tiles must meet without gaps. Door openings must be intentional and align to the grid. Floor patterns should tile without visible seams or accidental edge halos.
 
 Buildings must communicate construction state: planned, under construction, completed, damaged, and selected. Interior visibility should expose actual floor, walls, doors, furniture, and occupants when roofs are hidden.
 
