@@ -125,6 +125,18 @@ export function placeBuilding(world, definition, x, y, rotation = 0, agents = []
   return { valid: true, building };
 }
 
+export function removeBlueprintAt(world, x, y) {
+  const index = world.buildings.findIndex(building =>
+    building.state !== "completed" &&
+    x >= building.x && x < building.x + building.width &&
+    y >= building.y && y < building.y + building.height
+  );
+  if (index < 0) return null;
+  const [removed] = world.buildings.splice(index, 1);
+  rebuildOccupancy(world);
+  return removed;
+}
+
 export function rebuildOccupancy(world) {
   for (const cell of world.cells) cell.buildingId = null;
   for (const building of world.buildings) {
