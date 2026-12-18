@@ -156,7 +156,7 @@ function updateJob(villager, world, dt, now) {
     if(tile.deliveredMaterials.wood>=required){tile.state="building";job.phase="build";villager.action="work";}
     else{
       const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
-        .sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
+        .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
       let found=null;
       for(const node of sources.slice(0,18)){const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);if(path){found={node,path};break;}}
       if(!found){releaseJob(villager,world);return true;}
