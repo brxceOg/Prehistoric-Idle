@@ -86,7 +86,7 @@ function cropGroundTile(image, sx, sy, size = 202) {
   return canvas;
 }
 
-function keyedCrop(image, sx, sy, sw, sh, trim = false) {
+function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = false) {
   const canvas = document.createElement("canvas");
   canvas.width = sw;
   canvas.height = sh;
@@ -219,7 +219,7 @@ export async function loadGameAssets() {
   // varieties and columns are intact → worked → depleted/fallen → cleared.
   const resourceAtlases = Object.fromEntries([["trees", trees], ["rocks", rocks], ["berries", berries]].map(([kind, sheet]) => [
     kind, Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) =>
-      keyedCrop(sheet, col * 256, row * 256, 256, 256, true)
+      keyedCrop(sheet, col * 256, row * 256, 256, 256, true, true)
     ))
   ]));
 
