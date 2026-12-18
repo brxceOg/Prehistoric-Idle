@@ -118,3 +118,20 @@ Do not add full villager AI, dinosaur combat, technology progression, multiple b
 ## 12. Definition of done
 
 A feature is not done merely because it works with a mouse on desktop. It must be understandable, touch-friendly, visually coherent, performant on iPhone Safari, and must not corrupt existing saves or unrelated systems. Never claim testing that was not actually performed.
+
+
+## 13. Binary image asset inspection workflow
+
+GitHub's text-oriented file reader can confirm that a binary image exists without displaying its artwork. Do not treat file existence, filenames, or guessed dimensions as visual inspection. When a sprite sheet must be inspected, use the GitHub connector's binary retrieval and image-display path:
+
+1. Locate the exact repository path from the current main tree. Record the filename and path; do not infer a path from an old chat or a filename guess.
+2. Retrieve the repository file with mcp__GitHub__fetch_file, passing the repository full name, exact path, current ref, and encoding: base64.
+3. Use the returned Base64 content unchanged to construct a data URI with the correct MIME type, for example data:image/png;base64,... or data:image/jpeg;base64,....
+4. Pass that data URI to the image() helper inside functions.exec so the actual image is displayed for visual inspection. Do not paste a Base64 string into ordinary chat text or claim that an image was inspected unless it was displayed.
+5. Before integration, inspect and record the source pixel dimensions, transparency/alpha or matte background, frame count, cell dimensions and boundaries, row/column arrangement, orientation of every direction, animation/pose order, and any irregular spacing. If any of these are ambiguous, inspect individual crops or request clarification rather than guessing.
+6. Choose crop bounds from the measured source layout, not assumptions based only on another atlas. Check transparent cutouts against light and dark backgrounds for matte fringes, enclosed background pockets, and damaged outlines. Preserve original source sheets unchanged.
+7. Document the verified layout, crop mapping, pivot/anchor, and animation behavior alongside the runtime asset loader and art direction notes. Update the service-worker cache list/version when adding runtime source assets.
+
+### Current door sprite atlases
+
+The repository's IMG_1674.jpeg (hide/skin curtain doorway) and IMG_1675.jpeg (woven-branch gate) were retrieved and visually inspected through the workflow above. Both source images are 1024 × 1024 JPEGs with a magenta matte and a 4 × 4 layout of 256 × 256 source cells. The runtime loader removes the matte and trims each frame while preserving its aspect ratio. The four rows contain the directional wall-facing presentations; the four columns are the source pose variants. The current static doorway renderer uses the first column for the selected orientation; do not treat the later columns as an implemented open/close animation until door interaction/state is added and the sequence is verified. Door type is stored on the construction record as hide-curtain or woven-gate; legacy doors without a type use the hide-curtain fallback. Both types continue to use the existing wall-tile construction job and 4-wood material requirement.
