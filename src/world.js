@@ -71,7 +71,8 @@ export function generateWorld(seed) {
         else if (terrain !== "stone" && grove > 0.58 && grove <= 0.68 && local > 0.91) type = "berry";
 
         if (type) {
-          const node = { id: nodes.length + 1, type, x, y };
+          const variant = Math.floor(hash(x + 177, y - 319, seed + 991) * 4);
+          const node = { id: nodes.length + 1, type, x, y, variant, stage: 0 };
           nodes.push(node);
           cell.nodeId = node.id;
           cell.buildable = false;
