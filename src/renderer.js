@@ -47,7 +47,7 @@ function drawNode(ctx,node,sx,sy,size,assets){
  const y=sy+size-height*.88;
  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
 }
-function drawWallCell(ctx,sprite,x,y,size,rotation=0){if(!sprite)return;ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);ctx.drawImage(sprite,-size/2,-size/2,size,size);ctx.restore();}
+function drawWallCell(ctx,sprite,x,y,size,rotation=0){if(!sprite)return;const scale=size/Math.max(sprite.width,sprite.height),width=sprite.width*scale,height=sprite.height*scale;ctx.save();ctx.translate(x+size/2,y+size/2);ctx.rotate(rotation*Math.PI/2);ctx.drawImage(sprite,-width/2,-height/2,width,height);ctx.restore();}
 function drawBlueprint(ctx,b,camera,size){
  const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
  ctx.save();ctx.fillStyle="#5fc6d455";ctx.fillRect(sx,sy,w,h);
@@ -117,18 +117,18 @@ function drawWallTile(ctx,wall,camera,size,assets,construction){
   }
   ctx.restore();return;
  }
- const has=(dx,dy)=>construction.walls.some(other=>other.id!==wall.id&&other.x===wall.x+dx&&other.y===wall.y+dy&&other.state==="completed");
+ // The 4 × 4 wall atlas encodes every cardinal connection pattern:
+ // rows = no vertical / south / north+south / north; columns = no horizontal / east / east+west / west.
+ // Building and demolition-marked neighbors remain physically connected.
+ const has=(dx,dy)=>construction.walls.some(other=>
+  other.id!==wall.id&&other.x===wall.x+dx&&other.y===wall.y+dy&&
+  other.state!=="planned"&&other.state!=="draft"
+ );
  const n=has(0,-1),e=has(1,0),south=has(0,1),w=has(-1,0);
- let sprite=assets?.wallCells?.[0]?.[2],rotation=0;
- if(w&&e&&!n&&!south)sprite=assets?.wallCells?.[0]?.[2];
- else if(n&&south&&!w&&!e){sprite=assets?.wallCells?.[2]?.[0];}
- else if(n&&e){sprite=assets?.wallCells?.[1]?.[3];}
- else if(e&&south){sprite=assets?.wallCells?.[3]?.[3];}
- else if(south&&w){sprite=assets?.wallCells?.[3]?.[1];}
- else if(w&&n){sprite=assets?.wallCells?.[1]?.[0];}
- else if(n||south){sprite=assets?.wallCells?.[2]?.[0];}
- else if(e||w){sprite=assets?.wallCells?.[0]?.[2];}
- if(sprite)drawWallCell(ctx,sprite,sx,sy,size,rotation);
+ const row=n?(south?2:3):(south?1:0);
+ const col=e?(w?2:1):(w?3:0);
+ const sprite=assets?.wallCells?.[row]?.[col];
+ if(sprite)drawWallCell(ctx,sprite,sx,sy,size);
  else{ctx.fillStyle="#8a5c37";ctx.fillRect(sx,sy,size,size);}
  if(wall.state==="building"){
   const progress=Math.max(0,Math.min(1,wall.constructionProgress||0));
