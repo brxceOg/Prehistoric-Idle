@@ -1,51 +1,103 @@
-import{generateWorld,rebuildOccupancy,ensureConstructionLayer}from"./world.js";
-const SAVE_KEY="prehistoric-idle-save",SAVE_VERSION=6;
-const BUILDING_COSTS={
- "lean-to":{wood:8},
- storehouse:{wood:10},
- campfire:{wood:4}
+import { generateWorld, rebuildOccupancy, ensureConstructionLayer } from "./world.js";
+
+const SAVE_KEY = "prehistoric-idle-save";
+const SAVE_VERSION = 6;
+const BUILDING_COSTS = {
+  "lean-to": { wood: 8 },
+  storehouse: { wood: 10 },
+  campfire: { wood: 4 }
 };
-function normalizeBuilding(building,legacy=false){
- if(!building||!Number.isInteger(building.x)||!Number.isInteger(building.y)||typeof building.type!=="string")return null;
- const copy={...building};
- if(legacy){
-  // Pre-blueprint saves represented every placed structure as finished.
-  // Keep its footprint and identity, but migrate it into the new visible plan
-  // state so existing settlements use the same construction indicator.
-  copy.state="planned";
-  copy.requiredMaterials={...(BUILDING_COSTS[copy.type]||{})};
-  copy.deliveredMaterials={};
-  copy.constructionProgress=0;
- }else{
-  copy.requiredMaterials=copy.requiredMaterials&&typeof copy.requiredMaterials==="object"?copy.requiredMaterials:{...(BUILDING_COSTS[copy.type]||{})};
-  copy.deliveredMaterials=copy.deliveredMaterials&&typeof copy.deliveredMaterials==="object"?copy.deliveredMaterials:{};
-  copy.constructionProgress=Number.isFinite(copy.constructionProgress)?Math.max(0,Math.min(1,copy.constructionProgress)):0;
-  copy.state=copy.state==="completed"?"completed":"planned";
- }
- return copy;
+
+function normalizeBuilding(building, legacy = false) {
+  if (!building || !Number.isInteger(building.x) || !Number.isInteger(building.y) || typeof building.type !== "string") return null;
+  const copy = { ...building };
+  if (legacy) {
+    copy.state = "planned";
+    copy.requiredMaterials = { ...(BUILDING_COSTS[copy.type] || {}) };
+    copy.deliveredMaterials = {};
+    copy.constructionProgress = 0;
+  } else {
+    copy.requiredMaterials = copy.requiredMaterials && typeof copy.requiredMaterials === "object" ? copy.requiredMaterials : { ...(BUILDING_COSTS[copy.type] || {}) };
+    copy.deliveredMaterials = copy.deliveredMaterials && typeof copy.deliveredMaterials === "object" ? copy.deliveredMaterials : {};
+    copy.constructionProgress = Number.isFinite(copy.constructionProgress) ? Math.max(0, Math.min(1, copy.constructionProgress)) : 0;
+    copy.state = copy.state === "completed" ? "completed" : "planned";
+  }
+  return copy;
 }
-export function saveWorld(world){
- const payload={version:SAVE_VERSION,seed:world.seed,buildings:world.buildings,nextBuildingId:world.nextBuildingId,construction:ensureConstructionLayer(world),resources:world.resources,nodes:world.nodes};
- try{localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}
- catch(error){console.warn("Could not save settlement",error);return false;}
+
+export function saveWorld(world) {
+  const payload = {
+    version: SAVE_VERSION,
+    seed: world.seed,
+    buildings: world.buildings,
+    nextBuildingId: world.nextBuildingId,
+    construction: ensureConstructionLayer(world),
+    resources: world.resources,
+    nodes: world.nodes
+  };
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    return true;
+  } catch (error) {
+    console.warn("Could not save settlement", error);
+    return false;
+  }
 }
-export function loadWorld(){
- try{
-  const raw=localStorage.getItem(SAVE_KEY);
-  if(!raw)return null;
-  const data=JSON.parse(raw);
-  if(!data||![1,2,3,4,5,SAVE_VERSION].includes(data.version)||!Number.isInteger(data.seed)||!Array.isArray(data.buildings))return null;
-  const legacy=data.version<3;
-  const world=generateWorld(data.seed);
-  world.buildings=data.buildings.map(building=>normalizeBuilding(building,legacy)).filter(Boolean);\n  world.resources=data.resources&&typeof data.resources==="object"?{wood:Math.max(0,Number(data.resources.wood)||0),food:Math.max(0,Number(data.resources.food)||0),stone:Math.max(0,Number(data.resources.stone)||0)}:{wood:0,food:12,stone:8};\n  if(Array.isArray(data.nodes)){const savedNodes=new Map(data.nodes.map(node=>[node.id,node]));world.nodes=world.nodes.map(node=>({...node,...(savedNodes.get(node.id)||{}),woodRemaining:node.type==="tree"?Math.max(0,Number(savedNodes.get(node.id)?.woodRemaining??node.woodRemaining??3)):undefined}));for(const node of world.nodes){if(node.type==="tree"&&node.woodRemaining===0){const cell=world.cells[node.y*world.width+node.x];if(cell){cell.nodeId=null;cell.buildable=true;cell.movementCost=1;}}}}
-  // Version 2 saves may already contain the earlier v1 migration, which marked
-  // every pre-blueprint structure completed. No genuine completed structures
-  // could yet exist, so both v1 and v2 migrate to visible plans.
-  world.nextBuildingId=Number.isInteger(data.nextBuildingId)?data.nextBuildingId:world.buildings.length+1;
-  world.construction=data.version>=4&&data.construction&&typeof data.construction==="object"?data.construction:null;
-  ensureConstructionLayer(world);
-  rebuildOccupancy(world);
-  if(data.version<SAVE_VERSION)saveWorld(world);
-  return world;
- }catch(error){console.warn("Could not load settlement save",error);return null;}
+
+export function loadWorld() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || ![1, 2, 3, 4, 5, SAVE_VERSION].includes(data.version) || !Number.isInteger(data.seed) || !Array.isArray(data.buildings)) return null;
+    const legacy = data.version < 3;
+    const world = generateWorld(data.seed);
+    world.buildings = data.buildings.map(building => normalizeBuilding(building, legacy)).filter(Boolean);
+    world.resources = data.resources && typeof data.resources === "object"
+      ? {
+          wood: Math.max(0, Number(data.resources.wood) || 0),
+          food: Math.max(0, Number(data.resources.food) || 0),
+          stone: Math.max(0, Number(data.resources.stone) || 0)
+        }
+      : { wood: 0, food: 12, stone: 8 };
+
+    if (Array.isArray(data.nodes)) {
+      const savedNodes = new Map(data.nodes.map(node => [node.id, node]));
+      world.nodes = world.nodes.map(node => {
+        const saved = savedNodes.get(node.id) || {};
+        return {
+          ...node,
+          ...saved,
+          woodRemaining: node.type === "tree"
+            ? Math.max(0, Number(saved.woodRemaining ?? node.woodRemaining ?? 3))
+            : undefined
+        };
+      });
+      for (const node of world.nodes) {
+        if (node.type === "tree" && node.woodRemaining === 0) {
+          const cell = world.cells[node.y * world.width + node.x];
+          if (cell) {
+            cell.nodeId = null;
+            cell.buildable = true;
+            cell.movementCost = 1;
+          }
+        }
+      }
+    }
+
+    world.nextBuildingId = Number.isInteger(data.nextBuildingId) ? data.nextBuildingId : world.buildings.length + 1;
+    world.construction = data.version >= 4 && data.construction && typeof data.construction === "object" ? data.construction : null;
+    ensureConstructionLayer(world);
+    for (const tile of world.construction.foundations) {
+      delete tile.workerId;
+      if (tile.state === "gathering") tile.state = "planned";
+    }
+    for (const tile of world.construction.foundationDrafts) delete tile.workerId;
+    rebuildOccupancy(world);
+    if (data.version < SAVE_VERSION) saveWorld(world);
+    return world;
+  } catch (error) {
+    console.warn("Could not load settlement save", error);
+    return null;
+  }
 }
