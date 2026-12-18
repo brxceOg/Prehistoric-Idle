@@ -85,18 +85,89 @@ function cropGroundTile(image, sx, sy, size = 202) {
 
 function keyedCrop(image, sx, sy, sw, sh, trim = false) {
   const canvas = document.createElement("canvas");
-  canvas.width = sw; canvas.height = sh;
+  canvas.width = sw;
+  canvas.height = sh;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   context.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
   const pixels = context.getImageData(0, 0, sw, sh), data = pixels.data;
+  const count = sw * sh;
+  const background = new Uint8Array(count);
+  const queue = new Int32Array(count);
+  let head = 0, tail = 0;
+
+  // JPEG compression blends the magenta sheet into the character outline.
+  // Use a tolerant chroma test, but only remove connected background pixels
+  // so warm skin, hair, tools, and clothing are not keyed by color alone.
+  const isMagenta = (p) => {
+    const i = p * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+    return r > 92 && b > 78 && g < 188 && r - g > 18 && b - g > 18 &&
+      Math.abs(r - b) < 155;
+  };
+  const seed = (x, y) => {
+    const p = y * sw + x;
+    if (!background[p] && isMagenta(p)) {
+      background[p] = 1;
+      queue[tail++] = p;
+    }
+  };
+  for (let x = 0; x < sw; x++) { seed(x, 0); seed(x, sh - 1); }
+  for (let y = 1; y < sh - 1; y++) { seed(0, y); seed(sw - 1, y); }
+
+  // Flood through the magenta matte, including its JPEG-softened edge.
+  while (head < tail) {
+    const p = queue[head++], x = p % sw, y = (p / sw) | 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nx = x + ox, ny = y + oy;
+      if (nx < 0 || ny < 0 || nx >= sw || ny >= sh) continue;
+      const n = ny * sw + nx;
+      if (!background[n] && isMagenta(n)) {
+        background[n] = 1;
+        queue[tail++] = n;
+      }
+    }
+  }
+
+  // Clear the keyed matte and remove the pink color spill from the first
+  // surviving edge pixels. Dark outline pixels remain untouched.
+  const edge = background.slice();
+  for (let p = 0; p < count; p++) {
+    const i = p * 4;
+    if (background[p]) {
+      data[i + 3] = 0;
+      continue;
+    }
+    const x = p % sw, y = (p / sw) | 0;
+    let touchesBackground = false;
+    for (let oy = -1; oy <= 1 && !touchesBackground; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        if (!ox && !oy && false) continue;
+        const nx = x + ox, ny = y + oy;
+        if (nx >= 0 && ny >= 0 && nx < sw && ny < sh && edge[ny * sw + nx]) {
+          touchesBackground = true;
+          break;
+        }
+      }
+    }
+    if (touchesBackground) {
+      const g = data[i + 1];
+      if (data[i] - g > 22 && data[i + 2] - g > 22) {
+        data[i] = Math.min(data[i], g + 36);
+        data[i + 2] = Math.min(data[i + 2], g + 36);
+      }
+    }
+  }
+
+  context.putImageData(pixels, 0, 0);
+  if (!trim) return canvas;
+
   let minX = sw, minY = sh, maxX = -1, maxY = -1;
   for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-    const i = (y * sw + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
-    if (r > 175 && b > 145 && g < 112 && Math.abs(r - b) < 115) data[i + 3] = 0;
-    else { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+    if (data[(y * sw + x) * 4 + 3] === 0) continue;
+    minX = Math.min(minX, x); minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
   }
-  context.putImageData(pixels, 0, 0);
-  if (!trim || maxX < minX) return canvas;
+  if (maxX < minX) return canvas;
   const pad = 3, left = Math.max(0, minX - pad), top = Math.max(0, minY - pad);
   const right = Math.min(sw, maxX + pad + 1), bottom = Math.min(sh, maxY + pad + 1);
   const result = document.createElement("canvas");
@@ -104,7 +175,6 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false) {
   result.getContext("2d").drawImage(canvas, left, top, result.width, result.height, 0, 0, result.width, result.height);
   return result;
 }
-
 function directionalFrames(image) {
   // The supplied character atlases are 4 × 4, but their cells are not
   // square: the source sheets are 1152 × 1024 (288 × 256 per frame).
