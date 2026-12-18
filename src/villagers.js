@@ -5,12 +5,12 @@ const STEP_DIRS = [[0,1],[0,-1],[-1,0],[1,0]];
 
 function wallTileAt(world,x,y){
   return (world.construction?.walls||[]).some(wall=>wall.x===x&&wall.y===y&&
-    (wall.state==="completed"||wall.state==="demolition-planned"));
+    wall.type!=="door"&&(wall.state==="completed"||wall.state==="demolition-planned"));
 }
 
 function wallBlocksPoint(world,x,y){
   return (world.construction?.walls||[]).some(wall=>
-    (wall.state==="completed"||wall.state==="demolition-planned")&&
+    wall.type!=="door"&&(wall.state==="completed"||wall.state==="demolition-planned")&&
     x>=wall.x-0.02&&x<=wall.x+1.02&&y>=wall.y-0.02&&y<=wall.y+1.02
   );
 }
