@@ -70,6 +70,7 @@ Construction follows **designate → deliver materials → build → use**.
 - Placement previews show valid and invalid cells and explain rejection reasons.
 - Prevent overlap and invalid terrain placement.
 - Workers deliver materials and build over time; incomplete states remain visible.
+- Planned blueprints can be removed directly from the Build menu using Clear Blueprint mode: tapping any tile within a planned footprint removes that plan, releases its occupied cells, and saves immediately. Completed structures are never removed by this tool.
 - Plans can be inspected, prioritized, paused, cancelled, repaired, or dismantled with clear consequences.
 - Grid/collision/occupancy dimensions are independent of sprite dimensions.
 - Touch placement must be deliberate; camera gestures must not accidentally place objects.
