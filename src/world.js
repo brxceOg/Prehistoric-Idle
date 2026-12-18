@@ -153,10 +153,13 @@ export function removeFoundationOrMarkDemolitionAt(world, x, y) {
   index = layer.foundations.findIndex(tile => tile.x === x && tile.y === y);
   if (index < 0) return null;
   const tile = layer.foundations[index];
+  if (tile.state === "demolition-planned") {
+    tile.state = tile.demolitionPreviousState || "completed";
+    delete tile.demolitionPreviousState; delete tile.workerId;
+    return { action: "cancelled-demolition" };
+  }
   if (tile.state !== "planned") {
-    const attached = [
-      ...layer.wallDrafts, ...layer.wallEdges
-    ].filter(wall =>
+    const attached = [...layer.wallDrafts, ...layer.wallEdges].filter(wall =>
       (wall.orientation === "h" && wall.x === x && (wall.y === y || wall.y === y + 1)) ||
       (wall.orientation === "v" && wall.y === y && (wall.x === x || wall.x === x + 1))
     );
@@ -168,8 +171,9 @@ export function removeFoundationOrMarkDemolitionAt(world, x, y) {
     }
   }
   if (tile.state === "planned") { layer.foundations.splice(index, 1); return { action: "removed-blueprint" }; }
-  if (tile.state === "demolition-planned") { tile.state = tile.demolitionPreviousState || "completed"; delete tile.demolitionPreviousState; delete tile.workerId; return { action: "cancelled-demolition" }; }
-  tile.demolitionPreviousState = tile.state || "completed"; tile.state = "demolition-planned"; delete tile.workerId;
+  tile.demolitionPreviousState = tile.state || "completed";
+  tile.state = "demolition-planned";
+  delete tile.workerId;
   return { action: "marked-demolition" };
 }
 
