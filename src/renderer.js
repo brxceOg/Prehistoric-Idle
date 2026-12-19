@@ -375,7 +375,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  }else if(preview?.type==="door"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateDoorPlacement(world,preview.x,preview.y,villagers,preview.doorType),valid=check.valid;
-  const curtain=preview.doorType!=="woven-gate",horizontal=check.orientation==="horizontal";
+  const curtain=preview.doorType==="hide-curtain",horizontal=check.orientation==="horizontal";
   const spanW=(curtain&&horizontal?2:1)*tileScreen,spanH=(curtain&&!horizontal?2:1)*tileScreen;
   const doorPreview={x:preview.x,y:preview.y,doorType:preview.doorType,orientation:check.orientation,width:curtain?(horizontal?2:1):1,height:curtain?(!horizontal?2:1):1};
   drawDoorSprite(ctx,doorPreview,px,py,tileScreen,assets,world.construction||{walls:[]},.58,time,villagers);
