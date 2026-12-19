@@ -249,7 +249,7 @@ export async function loadGameAssets() {
   const doorAtlases = Object.fromEntries([
     ["hideCurtain", hideDoors], ["wovenGate", wovenDoors]
   ].map(([kind, sheet]) => [kind, Array.from({ length: 4 }, (_, row) =>
-    Array.from({ length: 4 }, (_, col) => keyedCrop(sheet, col * 256, row * 256, 256, 256, true, true))
+    Array.from({ length: 4 }, (_, col) => keyedCrop(sheet, col * 256, row * 256, 256, 256, false, true))
   )]));
 
   const legacyPeople = {
