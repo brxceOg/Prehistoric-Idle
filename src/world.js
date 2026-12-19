@@ -137,6 +137,64 @@ export function ensureConstructionLayer(world) {
   return world.construction;
 }
 
+export function findEnclosedRoomAt(world,x,y){
+ const layer=ensureConstructionLayer(world),walls=[...layer.walls,...layer.wallDrafts].filter(wall=>wall.state!=="demolition-planned");
+ const wallByCell=new Map(walls.map(wall=>[wall.x+","+wall.y,wall]));
+ if(wallByCell.has(x+","+y))return null;
+ const start=cellAt(world,x,y);if(!start)return null;
+ const queue=[{x,y}],seen=new Set([y*world.width+x]),cells=[],boundary=new Map();
+ let touchesMapEdge=false;
+ for(let head=0;head<queue.length;head++){
+  const point=queue[head];cells.push(point);
+  if(point.x===0||point.y===0||point.x===world.width-1||point.y===world.height-1)touchesMapEdge=true;
+  for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+   const nx=point.x+dx,ny=point.y+dy,key=nx+","+ny,wall=wallByCell.get(key);
+   if(wall){boundary.set(wall.id,wall);continue;}
+   if(nx<0||ny<0||nx>=world.width||ny>=world.height){touchesMapEdge=true;continue;}
+   const index=ny*world.width+nx;if(seen.has(index))continue;
+   seen.add(index);queue.push({x:nx,y:ny});
+  }
+ }
+ if(touchesMapEdge||!boundary.size)return null;
+ return {cells,boundaryWalls:[...boundary.values()]};
+}
+
+export function getRoomStatus(world,room){
+ const layer=ensureConstructionLayer(world),boundary=(room.boundaryWallIds||[]).map(id=>layer.walls.find(wall=>wall.id===id)).filter(Boolean);
+ const wallCount=room.boundaryWallIds?.length||0;
+ const completedWalls=boundary.filter(wall=>wall.state==="completed").length;
+ const doors=boundary.filter(wall=>wall.type==="door");
+ const completedDoors=doors.filter(door=>door.state==="completed").length;
+ const completedFloors=(room.cells||[]).filter(point=>foundationAt(world,point.x,point.y)?.state==="completed");
+ const floorCount=room.cells?.length||0;
+ const requirements=[
+  {key:"walls",label:"Enclosed walls",met:wallCount>0&&completedWalls===wallCount,detail:completedWalls+"/"+wallCount+" walls completed"},
+  {key:"door",label:"Completed doorway",met:completedDoors>0,detail:completedDoors>0?"Doorway built":doors.length?"Doorway awaiting construction":"Add a door to the room boundary"},
+  {key:"floor",label:"Finished floor tiles",met:floorCount>0&&completedFloors.length===floorCount,detail:completedFloors.length+"/"+floorCount+" floor tiles completed"}
+ ];
+ const active=requirements.every(item=>item.met);
+ if(!Array.isArray(room.storageSlots))room.storageSlots=[];
+ if(active){
+  const existing=new Set(room.storageSlots.map(slot=>slot.x+","+slot.y));
+  for(const point of completedFloors)if(!existing.has(point.x+","+point.y))room.storageSlots.push({x:point.x,y:point.y,item:null,count:0});
+  room.storageSlots=room.storageSlots.filter(slot=>completedFloors.some(point=>point.x===slot.x&&point.y===slot.y));
+ }
+ return {active,requirements,wallCount,completedWalls,doorCount:doors.length,completedDoors,floorCount,completedFloors:completedFloors.length,storageSlots:room.storageSlots};
+}
+
+export function designateStorageRoomAt(world,x,y){
+ const layer=ensureConstructionLayer(world);
+ const existing=layer.rooms.find(room=>(room.cells||[]).some(point=>point.x===x&&point.y===y));
+ if(existing)return {valid:true,room:existing,status:getRoomStatus(world,existing),existing:true};
+ const enclosure=findEnclosedRoomAt(world,x,y);
+ if(!enclosure)return {valid:false,reason:"Tap inside a fully enclosed room with walls around its perimeter"};
+ const overlap=layer.rooms.find(room=>(room.cells||[]).some(point=>enclosure.cells.some(cell=>cell.x===point.x&&cell.y===point.y)));
+ if(overlap)return {valid:false,reason:"This space already belongs to another room"};
+ const room={id:layer.nextId++,type:"storage",name:"Storage Room",cells:enclosure.cells,boundaryWallIds:enclosure.boundaryWalls.map(wall=>wall.id),storageSlots:[],state:"designated"};
+ layer.rooms.push(room);
+ return {valid:true,room,status:getRoomStatus(world,room),existing:false};
+}
+
 export function foundationAt(world, x, y) {
   return world.construction?.foundations?.find(tile => tile.x === x && tile.y === y) || world.construction?.foundationDrafts?.find(tile => tile.x === x && tile.y === y) || null;
 }
