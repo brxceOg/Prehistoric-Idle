@@ -160,15 +160,20 @@ export function findEnclosedRoomAt(world,x,y){
 }
 
 export function getRoomStatus(world,room){
- const layer=ensureConstructionLayer(world),boundary=(room.boundaryWallIds||[]).map(id=>layer.walls.find(wall=>wall.id===id)).filter(Boolean);
- const wallCount=room.boundaryWallIds?.length||0;
- const completedWalls=boundary.filter(wall=>wall.state==="completed").length;
- const doors=boundary.filter(wall=>wall.type==="door");
- const completedDoors=doors.filter(door=>door.state==="completed").length;
+ const layer=ensureConstructionLayer(world),inside=new Set((room.cells||[]).map(point=>point.x+","+point.y)),perimeter=new Map();
+ for(const point of room.cells||[])for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+  const x=point.x+dx,y=point.y+dy,key=x+","+y;
+  if(!inside.has(key))perimeter.set(key,{x,y});
+ }
+ const allWalls=[...layer.walls,...layer.wallDrafts].filter(wall=>wall.state!=="demolition-planned");
+ const wallByCell=new Map(allWalls.map(wall=>[wall.x+","+wall.y,wall]));
+ const boundary=[...perimeter.keys()].map(key=>wallByCell.get(key)).filter(Boolean);
+ const wallCount=perimeter.size,completedWalls=boundary.filter(wall=>wall.state==="completed").length;
+ const doors=boundary.filter(wall=>wall.type==="door"),completedDoors=doors.filter(door=>door.state==="completed").length;
  const completedFloors=(room.cells||[]).filter(point=>foundationAt(world,point.x,point.y)?.state==="completed");
  const floorCount=room.cells?.length||0;
  const requirements=[
-  {key:"walls",label:"Enclosed walls",met:wallCount>0&&completedWalls===wallCount,detail:completedWalls+"/"+wallCount+" walls completed"},
+  {key:"walls",label:"Enclosed walls",met:wallCount>0&&completedWalls===wallCount,detail:completedWalls+"/"+wallCount+" perimeter tiles completed"},
   {key:"door",label:"Completed doorway",met:completedDoors>0,detail:completedDoors>0?"Doorway built":doors.length?"Doorway awaiting construction":"Add a door to the room boundary"},
   {key:"floor",label:"Finished floor tiles",met:floorCount>0&&completedFloors.length===floorCount,detail:completedFloors.length+"/"+floorCount+" floor tiles completed"}
  ];
