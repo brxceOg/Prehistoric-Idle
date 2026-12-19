@@ -135,6 +135,24 @@ function findPathToWall(world,startX,startY,wall){
   path.reverse();return path;
 }
 
+function findStoredResourceSlot(world,item){
+ const layer=ensureConstructionLayer(world);
+ for(const room of layer.rooms.filter(entry=>entry.type==="storage")){
+  if(!getRoomStatus(world,room).active)continue;
+  const slot=(room.storageSlots||[]).find(entry=>entry.item===item&&entry.count>0&&!entry.workerId);
+  if(slot)return {room,slot};
+ }
+ return null;
+}
+function assignStoredMaterial(villager,world,item,job){
+ const found=findStoredResourceSlot(world,item);if(!found)return false;
+ const path=findPathToAdjacent(world,villager.x,villager.y,found.slot.x,found.slot.y);
+ if(!path)return false;
+ found.slot.workerId=villager.id;
+ villager.job={...job,storageRoomId:found.room.id,slotX:found.slot.x,slotY:found.slot.y,phase:"to-storage-pickup",path};
+ villager.path=path;return true;
+}
+
 function assignWallJob(villager, world) {
   const layer=ensureConstructionLayer(world);
   const demolition=layer.walls.find(wall=>wall.state==="demolition-planned"&&!wall.workerId);
@@ -152,6 +170,7 @@ function assignWallJob(villager, world) {
       if(path){wall.workerId=villager.id;wall.state="building";villager.job={type:"wall-build",wallId:wall.id,phase:"to-wall",path,workTime:0,lastSavedBucket:Math.floor((wall.constructionProgress||0)*4)};villager.path=path;return true;}
       continue;
     }
+    if(assignStoredMaterial(villager,world,"wood",{type:"wall-build",wallId:wall.id}))return true;
     const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
       .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
     for(const node of sources.slice(0,18)){
@@ -170,6 +189,15 @@ function updateWallJob(villager, world, dt, now) {
     (job.type==="wall-build"&&wall.state!=="planned"&&wall.state!=="building")||
     (job.type==="wall-demolish"&&wall.state!=="demolition-planned")){
     releaseJob(villager,world);return true;
+  }
+  if(job.phase==="to-storage-pickup"){
+    if(!moveAlongPath(villager,world,dt))return false;
+    const room=layer.rooms.find(item=>item.id===job.storageRoomId),slot=room?.storageSlots?.find(item=>item.x===job.slotX&&item.y===job.slotY);
+    if(!slot||slot.workerId!==villager.id||slot.item!=="wood"||slot.count<=0){releaseJob(villager,world);return true;}
+    slot.count--;if(slot.count===0)slot.item=null;delete slot.workerId;
+    world.resources=world.resources||{wood:0,food:12,stone:8};world.resources.wood=(world.resources.wood||0)+1;
+    villager.carryType="wood";villager.action="carry";job.phase="to-wall";job.path=findPathToWall(world,villager.x,villager.y,wall);villager.path=job.path||[];
+    if(!job.path){releaseJob(villager,world);return true;}return true;
   }
   if(job.phase==="to-tree"||job.phase==="to-wall"){
     if(!moveAlongPath(villager,world,dt))return false;
@@ -330,6 +358,7 @@ function assignJob(villager, world, villagers=[]) {
       if(path){tile.workerId=villager.id;tile.state="building";villager.job={type:"build",foundationId:tile.id,phase:"to-build-site",path,workTime:0,lastSavedBucket:Math.floor((tile.constructionProgress||0)*4)};villager.path=path;return true;}
       continue;
     }
+    if(assignStoredMaterial(villager,world,"wood",{type:"build",foundationId:tile.id}))return true;
     const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
       .sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-Math.abs(b.x-villager.x)-Math.abs(b.y-villager.y));
     for(const node of sources.slice(0,18)){
@@ -354,6 +383,15 @@ function updateJob(villager, world, dt, now) {
     (job.type==="build"&&tile.state!=="planned"&&tile.state!=="building")||
     (job.type==="demolish"&&tile.state!=="demolition-planned")){
     releaseJob(villager,world);return true;
+  }
+  if(job.phase==="to-storage-pickup"){
+    if(!moveAlongPath(villager,world,dt))return false;
+    const room=layer.rooms.find(item=>item.id===job.storageRoomId),slot=room?.storageSlots?.find(item=>item.x===job.slotX&&item.y===job.slotY);
+    if(!slot||slot.workerId!==villager.id||slot.item!=="wood"||slot.count<=0){releaseJob(villager,world);return true;}
+    slot.count--;if(slot.count===0)slot.item=null;delete slot.workerId;
+    world.resources=world.resources||{wood:0,food:12,stone:8};world.resources.wood=(world.resources.wood||0)+1;
+    villager.carryType="wood";villager.action="carry";job.phase="to-site";job.path=findPathToAdjacent(world,villager.x,villager.y,tile.x,tile.y);villager.path=job.path||[];
+    if(!job.path){releaseJob(villager,world);return true;}return true;
   }
   if(job.phase==="to-tree"||job.phase==="to-site"||job.phase==="to-build-site"){
     if(!moveAlongPath(villager,world,dt))return false;
