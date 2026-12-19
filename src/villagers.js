@@ -1,4 +1,4 @@
-import { cellAt, ensureConstructionLayer } from "./world.js";
+import { cellAt, ensureConstructionLayer, getRoomStatus } from "./world.js";
 
 const DIRECTIONS = ["south", "north", "west", "east"];
 const STEP_DIRS = [[0,1],[0,-1],[-1,0],[1,0]];
@@ -99,6 +99,11 @@ function releaseJob(villager, world) {
   if(villager.job?.stumpNodeId){
     const node=world.nodes.find(item=>item.id===villager.job.stumpNodeId);
     if(node?.stumpWorkerId===villager.id)delete node.stumpWorkerId;
+  }
+  if(villager.job?.storageRoomId){
+    const room=ensureConstructionLayer(world).rooms.find(item=>item.id===villager.job.storageRoomId);
+    const slot=room?.storageSlots?.find(item=>item.x===villager.job.slotX&&item.y===villager.job.slotY);
+    if(slot?.workerId===villager.id)delete slot.workerId;
   }
   villager.job=null;villager.path=[];villager.action=null;villager.carryType=null;
   villager.state="idle";villager.vx=0;villager.vy=0;
@@ -253,7 +258,60 @@ function updateStumpClearJob(villager,world,dt,now){
   return false;
 }
 
-function assignJob(villager, world) {
+function assignStorageJob(villager,world,villagers){
+ const layer=ensureConstructionLayer(world),resources=world.resources||{};
+ const reservedFor=item=>(villagers||[]).reduce((sum,agent)=>{
+  const job=agent.job;
+  if(!job)return sum;
+  const constructionCarry=(agent.carryType===item&&(job.phase==="to-site"||job.phase==="deliver")&&(job.type==="build"||job.type==="wall-build"));
+  const storageCarry=job.type==="store-resource"&&job.item===item;
+  return sum+(constructionCarry||storageCarry?1:0);
+ },0);
+ for(const room of layer.rooms.filter(item=>item.type==="storage")){
+  if(!getRoomStatus(world,room).active)continue;
+  const slots=room.storageSlots||[];
+  for(const item of ["wood","stone","food"]){
+   if((resources[item]||0)-reservedFor(item)<=0)continue;
+   const slot=slots.find(entry=>!entry.workerId&&entry.count>0&&entry.item===item&&entry.count<50)
+     ||slots.find(entry=>!entry.workerId&&(!entry.item||entry.count===0));
+   if(!slot)continue;
+   const path=findPathToAdjacent(world,villager.x,villager.y,slot.x,slot.y);
+   if(!path)continue;
+   slot.workerId=villager.id;
+   villager.job={type:"store-resource",storageRoomId:room.id,slotX:slot.x,slotY:slot.y,item,phase:"to-storage",path,workTime:0};
+   villager.path=path;return true;
+  }
+ }
+ return false;
+}
+
+function updateStorageJob(villager,world,dt,now){
+ const job=villager.job,room=ensureConstructionLayer(world).rooms.find(item=>item.id===job.storageRoomId);
+ const slot=room?.storageSlots?.find(item=>item.x===job.slotX&&item.y===job.slotY);
+ if(!room||!slot||slot.workerId!==villager.id||!getRoomStatus(world,room).active){
+  releaseJob(villager,world);return true;
+ }
+ if(job.phase==="to-storage"){
+  if(!moveAlongPath(villager,world,dt))return false;
+  job.phase="store";job.workTime=0;villager.action="carry";villager.carryType=job.item;
+  return true;
+ }
+ if(job.phase==="store"){
+  villager.action="carry";villager.carryType=job.item;villager.state="idle";job.workTime+=dt;
+  if(job.workTime<0.7)return false;
+  const available=(world.resources?.[job.item]||0);
+  if(available<=0||(slot.item&&slot.item!==job.item)||slot.count>=50){
+   releaseJob(villager,world);return true;
+  }
+  world.resources[job.item]=available-1;
+  slot.item=job.item;slot.count=Math.min(50,slot.count+1);delete slot.workerId;
+  villager.job=null;villager.path=[];villager.action=null;villager.carryType=null;villager.state="idle";villager.nextDecision=now+600;
+  return true;
+ }
+ releaseJob(villager,world);return true;
+}
+
+function assignJob(villager, world, villagers=[]) {
   if(assignWallJob(villager,world))return true;
   if(assignStumpClearJob(villager,world))return true;
   const layer=ensureConstructionLayer(world);
@@ -282,12 +340,14 @@ function assignJob(villager, world) {
       villager.path=path;return true;
     }
   }
+  if(assignStorageJob(villager,world,villagers))return true;
   return false;
 }
 
 function updateJob(villager, world, dt, now) {
   if(villager.job?.wallId)return updateWallJob(villager,world,dt,now);
   if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);
+  if(villager.job?.type==="store-resource")return updateStorageJob(villager,world,dt,now);
   const layer=ensureConstructionLayer(world),job=villager.job;
   const tile=layer.foundations.find(item=>item.id===job.foundationId);
   if(!tile||tile.workerId!==villager.id||
@@ -374,7 +434,7 @@ function chooseDestination(villager, world, now) {
 export function updateVillagers(villagers, world, deltaSeconds, now) {
   const dt=Math.min(0.15,Math.max(0,deltaSeconds));let changed=false;
   for(const villager of villagers){
-    if(!villager.job)assignJob(villager,world);
+    if(!villager.job)assignJob(villager,world,villagers);
     if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
     if(!villager.target&&now>=villager.nextDecision)chooseDestination(villager,world,now);
     if(!villager.target){
