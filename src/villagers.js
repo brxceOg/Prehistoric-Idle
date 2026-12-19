@@ -263,7 +263,7 @@ function assignStorageJob(villager,world,villagers){
  const reservedFor=item=>(villagers||[]).reduce((sum,agent)=>{
   const job=agent.job;
   if(!job)return sum;
-  const constructionCarry=(agent.carryType===item&&(job.phase==="to-site"||job.phase==="deliver")&&(job.type==="build"||job.type==="wall-build"));
+  const constructionCarry=(agent.carryType===item&&(job.phase==="to-site"||job.phase==="to-wall"||job.phase==="deliver")&&(job.type==="build"||job.type==="wall-build"));
   const storageCarry=job.type==="store-resource"&&job.item===item;
   return sum+(constructionCarry||storageCarry?1:0);
  },0);
