@@ -219,7 +219,7 @@ export async function loadGameAssets() {
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
     loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
     loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
-    loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries),
+    loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries), loadImage(SHEET_URLS.items),
     loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor)
   ]);
 
