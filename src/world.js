@@ -223,15 +223,15 @@ export function confirmWallDrafts(world) {
   return confirmed;
 }
 
-export function validateDoorPlacement(world,x,y,agents=[],doorType="hide-curtain"){
- const curtain=doorType!=="woven-gate",openingLength=curtain?2:1;
+export function validateDoorPlacement(world,x,y,agents=[],doorType="timber-swing"){
+ const curtain=doorType==="hide-curtain",openingLength=curtain?2:1;
  const layer=ensureConstructionLayer(world);
  const isWall=(wx,wy)=>[...layer.walls,...layer.wallDrafts].some(item=>
   item.x===wx&&item.y===wy&&item.type!=="door"&&item.state!=="demolition-planned"
  );
  const horizontal=isWall(x-1,y)&&isWall(x+openingLength,y);
  const vertical=isWall(x,y-1)&&isWall(x,y+openingLength);
- if(!horizontal&&!vertical)return {valid:false,reason:curtain?"A curtain door needs a two-tile opening between opposing walls":"A woven gate needs a one-tile opening between opposing walls"};
+ if(!horizontal&&!vertical)return {valid:false,reason:curtain?"A legacy curtain door needs a two-tile opening between opposing walls":"A swing door needs a one-tile opening between opposing walls"};
  const width=horizontal?openingLength:1,height=horizontal?1:openingLength;
  for(let oy=0;oy<height;oy++)for(let ox=0;ox<width;ox++){
   const cell=cellAt(world,x+ox,y+oy);
@@ -244,11 +244,11 @@ export function validateDoorPlacement(world,x,y,agents=[],doorType="hide-curtain
  }
  return {valid:true,orientation:horizontal?"horizontal":"vertical",width,height};
 }
-export function placeDoorDraft(world,x,y,agents=[],doorType="hide-curtain"){
+export function placeDoorDraft(world,x,y,agents=[],doorType="timber-swing"){
  const check=validateDoorPlacement(world,x,y,agents,doorType);
  if(!check.valid)return check;
  const layer=ensureConstructionLayer(world);
- const draft={id:layer.nextId++,x,y,state:"draft",orientation:check.orientation,width:check.width,height:check.height,doorType:doorType==="woven-gate"?"woven-gate":"hide-curtain"};
+ const draft={id:layer.nextId++,x,y,state:"draft",orientation:check.orientation,width:check.width,height:check.height,doorType:doorType==="hide-curtain"?"hide-curtain":"timber-swing"};
  layer.doorDrafts.push(draft);return {valid:true,door:draft};
 }
 export function confirmDoorDrafts(world){
@@ -260,14 +260,14 @@ export function confirmDoorDrafts(world){
    const legacyWall=layer.walls.find(item=>item.id===draft.replacesWallId&&item.x===draft.x&&item.y===draft.y);
    if(!legacyWall||legacyWall.state==="demolition-planned")continue;
    Object.assign(legacyWall,{type:"door",state:"planned",requiredMaterials:{wood:4},deliveredMaterials:{wood:0},constructionProgress:0,
-    doorId:draft.id,doorType:draft.doorType==="woven-gate"?"woven-gate":"hide-curtain"});
+    doorId:draft.id,doorType:draft.doorType==="hide-curtain"?"hide-curtain":"timber-swing"});
    delete legacyWall.workerId;confirmed.push(legacyWall);continue;
   }
   const check=validateDoorPlacement(world,draft.x,draft.y,[],draft.doorType);
   if(!check.valid)continue;
   const door={id:draft.id,x:draft.x,y:draft.y,type:"door",state:"planned",orientation:check.orientation,width:check.width,height:check.height,
    requiredMaterials:{wood:4},deliveredMaterials:{wood:0},constructionProgress:0,
-   doorType:draft.doorType==="woven-gate"?"woven-gate":"hide-curtain"};
+   doorType:draft.doorType==="hide-curtain"?"hide-curtain":"timber-swing"};
   layer.walls.push(door);confirmed.push(door);
  }
  return confirmed;
