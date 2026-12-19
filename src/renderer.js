@@ -205,8 +205,11 @@ function drawWallTile(ctx,wall,camera,size,assets,construction){
    if(other.id===wall.id||other.state==="planned"||other.state==="draft")return false;
    if(other.type!=="door")return other.x===nx&&other.y===ny;
    const doorWidth=other.width||1,doorHeight=other.height||1;
-   if(other.orientation==="horizontal")return ny===other.y&&(nx===other.x-1||nx===other.x+doorWidth);
-   if(other.orientation==="vertical")return nx===other.x&&(ny===other.y-1||ny===other.y+doorHeight);
+   // The wall tile's adjacent grid cell must overlap the door footprint.
+   // This is important at room corners: either support wall can itself be
+   // a corner tile, but the door is still the neighbor across its opening.
+   if(other.orientation==="horizontal")return ny===other.y&&nx>=other.x&&nx<other.x+doorWidth;
+   if(other.orientation==="vertical")return nx===other.x&&ny>=other.y&&ny<other.y+doorHeight;
    return false;
   });
  };
