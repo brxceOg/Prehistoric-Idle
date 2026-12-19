@@ -96,6 +96,10 @@ function releaseJob(villager, world) {
     const tile=ensureConstructionLayer(world).foundations.find(item=>item.id===villager.job.foundationId);
     if(tile?.workerId===villager.id)delete tile.workerId;
   }
+  if(villager.job?.stumpNodeId){
+    const node=world.nodes.find(item=>item.id===villager.job.stumpNodeId);
+    if(node?.stumpWorkerId===villager.id)delete node.stumpWorkerId;
+  }
   villager.job=null;villager.path=[];villager.action=null;villager.carryType=null;
   villager.state="idle";villager.vx=0;villager.vy=0;
 }
@@ -176,7 +180,6 @@ function updateWallJob(villager, world, dt, now) {
     job.workTime=0;node.woodRemaining=Math.max(0,(node.woodRemaining??3)-1);node.stage=Math.min(3,3-node.woodRemaining);
     world.resources=world.resources||{wood:0,food:12,stone:8};world.resources.wood=(world.resources.wood||0)+1;
     villager.action="carry";villager.carryType="wood";job.phase="to-wall";job.path=findPathToWall(world,villager.x,villager.y,wall);villager.path=job.path||[];
-    if(node.woodRemaining===0){const cell=cellAt(world,node.x,node.y);if(cell){cell.nodeId=null;cell.buildable=true;cell.movementCost=1;}}
     if(!job.path){releaseJob(villager,world);return true;}return true;
   }
   if(job.phase==="deliver"){
@@ -212,8 +215,47 @@ function updateWallJob(villager, world, dt, now) {
   return false;
 }
 
+function assignStumpClearJob(villager,world){
+  const stumps=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)<=0&&!node.stumpWorkerId)
+    .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
+  for(const node of stumps){
+    const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);
+    if(!path)continue;
+    node.stumpWorkerId=villager.id;
+    villager.job={type:"stump-clear",stumpNodeId:node.id,phase:"to-stump",path,workTime:0};
+    villager.path=path;
+    return true;
+  }
+  return false;
+}
+
+function updateStumpClearJob(villager,world,dt,now){
+  const job=villager.job,node=world.nodes.find(item=>item.id===job.stumpNodeId);
+  if(!node||node.type!=="tree"||(node.woodRemaining??3)>0||node.stumpWorkerId!==villager.id){
+    releaseJob(villager,world);return true;
+  }
+  if(job.phase==="to-stump"){
+    if(!moveAlongPath(villager,world,dt))return false;
+    job.phase="clear";job.workTime=0;villager.action="work";villager.state="idle";
+    return true;
+  }
+  if(job.phase==="clear"){
+    villager.action="work";villager.state="idle";villager.animationTime+=dt;job.workTime+=dt;
+    if(job.workTime<3.2)return false;
+    const index=world.nodes.findIndex(item=>item.id===node.id);
+    if(index>=0)world.nodes.splice(index,1);
+    const cell=cellAt(world,node.x,node.y);
+    if(cell&&cell.nodeId===node.id){cell.nodeId=null;cell.buildable=true;cell.movementCost=1;}
+    villager.job=null;villager.path=[];villager.action=null;villager.carryType=null;
+    villager.state="idle";villager.vx=0;villager.vy=0;villager.nextDecision=now+700;
+    return true;
+  }
+  return false;
+}
+
 function assignJob(villager, world) {
   if(assignWallJob(villager,world))return true;
+  if(assignStumpClearJob(villager,world))return true;
   const layer=ensureConstructionLayer(world);
   const demolition=layer.foundations.find(tile=>tile.state==="demolition-planned"&&!tile.workerId);
   if(demolition){
@@ -245,6 +287,7 @@ function assignJob(villager, world) {
 
 function updateJob(villager, world, dt, now) {
   if(villager.job?.wallId)return updateWallJob(villager,world,dt,now);
+  if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);
   const layer=ensureConstructionLayer(world),job=villager.job;
   const tile=layer.foundations.find(item=>item.id===job.foundationId);
   if(!tile||tile.workerId!==villager.id||
@@ -271,7 +314,6 @@ function updateJob(villager, world, dt, now) {
     world.resources=world.resources||{wood:0,food:12,stone:8};world.resources.wood=(world.resources.wood||0)+1;
     villager.action="carry";villager.carryType="wood";job.phase="to-site";
     job.path=findPathToAdjacent(world,villager.x,villager.y,tile.x,tile.y);villager.path=job.path||[];
-    if(node.woodRemaining===0){const cell=cellAt(world,node.x,node.y);if(cell){cell.nodeId=null;cell.buildable=true;cell.movementCost=1;}}
     if(!job.path){releaseJob(villager,world);return true;}
     return true;
   }
