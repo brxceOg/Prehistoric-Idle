@@ -5,7 +5,7 @@
 
 ## 1. Hybrid control model
 
-Villagers normally act autonomously according to survival needs, assigned roles, work priorities, and reachable tasks. The player can issue direct orders to individuals or groups.
+Villagers normally act autonomously according to survival needs, assigned roles, work priorities, and reachable tasks. Routine resource work includes clearing felled tree stumps: a stump remains an obstacle until an idle villager reaches it and completes the removal task. The player can issue direct orders to individuals or groups.
 
 Suggested precedence:
 1. Immediate life-threatening response (fire, predator contact, critical injury).
