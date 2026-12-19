@@ -71,6 +71,26 @@ function findPathToAdjacent(world, startX, startY, targetX, targetY) {
   return path;
 }
 
+function findPathToTile(world,startX,startY,targetX,targetY){
+ const width=world.width,height=world.height,total=width*height,goalCell=cellAt(world,targetX,targetY);
+ if(!goalCell||goalCell.movementCost===Infinity||goalCell.buildingId||wallTileAt(world,targetX,targetY))return null;
+ const sx=Math.max(0,Math.min(width-1,Math.floor(startX))),sy=Math.max(0,Math.min(height-1,Math.floor(startY)));
+ const start=sy*width+sx,goal=targetY*width+targetX,parent=new Int32Array(total);parent.fill(-2);
+ const queue=new Int32Array(total);let head=0,tail=0;queue[tail++]=start;parent[start]=-1;
+ while(head<tail){
+  const index=queue[head++];if(index===goal)break;
+  const x=index%width,y=(index/width)|0;
+  for(const [dx,dy] of STEP_DIRS){
+   const nx=x+dx,ny=y+dy,cell=cellAt(world,nx,ny);
+   if(!cell||cell.movementCost===Infinity||cell.buildingId||wallTileAt(world,nx,ny))continue;
+   const next=ny*width+nx;if(parent[next]!==-2)continue;parent[next]=index;queue[tail++]=next;
+  }
+ }
+ if(parent[goal]===-2)return null;
+ const path=[];for(let at=goal;at!==start&&at>=0;at=parent[at])path.push({x:at%width,y:(at/width)|0});
+ path.reverse();return path;
+}
+
 function moveAlongPath(villager, world, dt) {
   if(!villager.path?.length)return true;
   const next=villager.path[0],tx=next.x+0.5,ty=next.y+0.5;
@@ -146,7 +166,7 @@ function findStoredResourceSlot(world,item){
 }
 function assignStoredMaterial(villager,world,item,job){
  const found=findStoredResourceSlot(world,item);if(!found)return false;
- const path=findPathToAdjacent(world,villager.x,villager.y,found.slot.x,found.slot.y);
+ const path=findPathToTile(world,villager.x,villager.y,found.slot.x,found.slot.y);
  if(!path)return false;
  found.slot.workerId=villager.id;
  if(job.wallId){const wall=ensureConstructionLayer(world).walls.find(item=>item.id===job.wallId);if(wall)wall.workerId=villager.id;}
@@ -305,7 +325,7 @@ function assignStorageJob(villager,world,villagers){
    const slot=slots.find(entry=>!entry.workerId&&entry.count>0&&entry.item===item&&entry.count<50)
      ||slots.find(entry=>!entry.workerId&&(!entry.item||entry.count===0));
    if(!slot)continue;
-   const path=findPathToAdjacent(world,villager.x,villager.y,slot.x,slot.y);
+   const path=findPathToTile(world,villager.x,villager.y,slot.x,slot.y);
    if(!path)continue;
    slot.workerId=villager.id;
    villager.job={type:"store-resource",storageRoomId:room.id,slotX:slot.x,slotY:slot.y,item,phase:"to-storage",path,workTime:0};
