@@ -1,4 +1,4 @@
-import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement}from"./world.js";
+import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
 {id:"storehouse",name:"Small Storehouse",detail:"Keep gathered supplies dry · 2 × 2",icon:"▤",width:2,height:2,cost:{wood:10},color:"#8b6945"},
@@ -361,6 +361,22 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  }
  for(const wall of construction.wallDrafts){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,{...wall,state:"draft"},camera,tileScreen,assets,construction,time,villagers);}
  for(const wall of construction.walls){const width=wall.type==="door"?(wall.width||1):1,height=wall.type==="door"?(wall.height||1):1;if(wall.x+width<minX||wall.x>maxX||wall.y+height<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction,time,villagers);}
+ // Storage stacks are drawn on the exact floor tiles that hold them.
+ for(const room of construction.rooms||[]){
+  if(room.type!=="storage")continue;
+  for(const slot of room.storageSlots||[]){
+   if(!slot.count||slot.x<minX||slot.x>maxX||slot.y<minY||slot.y>maxY)continue;
+   const px=(slot.x*TILE_SIZE-camera.x)*camera.zoom,py=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
+   if(tileScreen<17)continue;
+   const label=(slot.item==="wood"?"W":slot.item==="stone"?"S":"F")+" "+slot.count;
+   ctx.save();ctx.font="bold "+Math.max(8,Math.min(12,tileScreen*.29))+"px system-ui,sans-serif";
+   const labelWidth=Math.min(tileScreen-4,ctx.measureText(label).width+7),labelHeight=Math.max(12,tileScreen*.28);
+   ctx.fillStyle="#172019d9";ctx.fillRect(px+(tileScreen-labelWidth)/2,py+tileScreen*.63,labelWidth,labelHeight);
+   ctx.fillStyle="#f1dfb8";ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.fillText(label,px+tileScreen/2,py+tileScreen*.63+labelHeight/2);
+   ctx.restore();
+  }
+ }
  for(const b of world.buildings){
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
@@ -385,6 +401,21 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   const cell=cellAt(world,preview.x,preview.y),valid=!!cell&&cell.buildable&&!cell.nodeId&&!cell.buildingId&&!foundationAt(world,preview.x,preview.y)&&!villagers.some(agent=>Math.floor(agent.x)===preview.x&&Math.floor(agent.y)===preview.y);
   ctx.fillStyle=valid?"#d9e6a055":"#d85c4b55";ctx.fillRect(px,py,tileScreen,tileScreen);
   ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);
+ }else if(preview?.type==="room-storage"){
+  const enclosure=findEnclosedRoomAt(world,preview.x,preview.y);
+  ctx.save();
+  if(enclosure){
+   ctx.fillStyle="#d5b66b44";ctx.strokeStyle="#f1d69a";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);
+   for(const point of enclosure.cells){
+    if(point.x<minX||point.x>maxX||point.y<minY||point.y>maxY)continue;
+    const px=(point.x*TILE_SIZE-camera.x)*camera.zoom,py=(point.y*TILE_SIZE-camera.y)*camera.zoom;
+    ctx.fillRect(px,py,tileScreen,tileScreen);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);
+   }
+  }else{
+   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
+   ctx.fillStyle="#d85c4b55";ctx.fillRect(px,py,tileScreen,tileScreen);
+  }
+  ctx.restore();
  }else if(preview){
   const d=BUILDINGS.find(item=>item.id===preview.type);
   if(d){
