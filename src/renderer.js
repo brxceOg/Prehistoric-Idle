@@ -173,11 +173,10 @@ function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1,time=0,v
   const bottomCorner=wallAt(door.x-1,door.y+height)||wallAt(door.x+1,door.y+height);
   row=bottomCorner&&!topCorner?3:2;
  }
- const legacy=door.doorType==="hide-curtain"||door.doorType==="woven-gate"||(!door.doorType&&width>1);
+ const legacy=door.doorType==="hide-curtain"||(!door.doorType&&width>1);
  let sprite,frame=0;
  if(legacy){
-  const atlasKey=door.doorType==="woven-gate"?"wovenGate":"hideCurtain";
-  sprite=assets?.doors?.[atlasKey]?.[row]?.[0];
+  sprite=assets?.doors?.hideCurtain?.[row]?.[0];
  }else{
   const frames=assets?.doors?.swingGate?.[row];
   if(!frames)return;
