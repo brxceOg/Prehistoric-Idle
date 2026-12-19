@@ -75,6 +75,8 @@ Construction follows **designate → deliver materials → build → use**.
 - Workers deliver materials and build over time; incomplete states remain visible.
 - Planned blueprints can be removed directly from the Build menu using Clear Blueprint mode: tapping any tile within a planned footprint removes that plan, releases its occupied cells, and saves immediately. Completed structures are never removed by this tool.
 - Plans can be inspected, prioritized, paused, cancelled, repaired, or dismantled with clear consequences.
+- Rooms are designations applied to an enclosed interior by selecting a tile inside it from the Rooms category. Room records retain their interior grid cells and perimeter wall IDs, and their requirements are recalculated as construction changes. The first room type is Storage Room. It requires every perimeter wall to be completed, at least one completed doorway on that perimeter, and a completed foundation on every interior tile. Until all requirements are met, the designation remains visible with a checklist explaining missing requirements.
+- An operational Storage Room turns each completed interior floor tile into one storage slot. Each slot holds one item type and up to 50 units. Cave people autonomously carry spare wood, stone, and food from the loose resource pool into available slots; occupied stacks accept only the same item type. The top resource counters include both loose and stored totals, and small tile labels show the item abbreviation and stack count. Storage designations, slot contents, and room boundaries persist in saves; transient worker reservations are cleared on load.
 - Grid/collision/occupancy dimensions are independent of sprite dimensions.
 - Touch placement must be deliberate; camera gestures must not accidentally place objects.
 
@@ -82,7 +84,7 @@ Initial building families may include shelter, storage, food preparation, gather
 
 ## 8. Resources
 
-Start with a small, legible economy: food, wood, stone, fibers/hides/bone, and knowledge/discoveries. Each resource must have a clear source, use, storage rule, and scarcity signal. Avoid adding currencies without distinct gameplay purpose.
+Start with a small, legible economy: food, wood, stone, fibers/hides/bone, and knowledge/discoveries. Each resource must have a clear source, use, storage rule, and scarcity signal. Avoid adding currencies without distinct gameplay purpose. Storage Rooms are the first physical storage system: one item type per floor-tile slot, 50 units per slot.
 
 Resource nodes are seeded world objects, not terrain decoration. The first resource pool includes trees (wood), rock formations (stone), and berry bushes (food). Their grid occupancy and movement/buildability metadata are independent of their larger visual sprite bounds. Resource varieties and initial visual stages are deterministic from the world seed. Chopping a tree yields its wood in stages and leaves a solid stump on the original resource cell. Idle cave people autonomously path to nearby stumps and spend time clearing them; only after the stump is removed does the cell become walkable and buildable and the tree node leave the world. Stump clearing yields no extra wood. Save loading restores depleted-tree stumps as blocking resource nodes so existing settlements receive the same cleanup behavior without losing resource progress.
 
