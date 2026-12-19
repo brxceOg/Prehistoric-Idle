@@ -1,4 +1,4 @@
-const CACHE = "prehistoric-idle-shell-v49";
+const CACHE = "prehistoric-idle-shell-v50";
 const CORE = ["./", "./index.html", "./styles.css", "./manifest.webmanifest", "./src/main.js", "./src/world.js", "./src/camera.js", "./src/renderer.js", "./src/storage.js", "./src/assets.js", "./src/villagers.js", "./IMG_1654.jpeg", "./IMG_1658.jpeg", "./IMG_1659.jpeg", "./IMG_1662.jpeg", "./IMG_1664.jpeg", "./IMG_1665.jpeg", "./IMG_1666.jpeg", "./IMG_1667.jpeg", "./IMG_1668.jpeg", "./IMG_1669.jpeg", "./IMG_1671.jpeg", "./IMG_1672.jpeg", "./IMG_1673.jpeg", "./IMG_1674.jpeg", "./IMG_1690.jpeg"];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))); self.clients.claim(); });
