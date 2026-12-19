@@ -364,6 +364,12 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  // Storage stacks are drawn on the exact floor tiles that hold them.
  for(const room of construction.rooms||[]){
   if(room.type!=="storage")continue;
+  for(const point of room.cells||[]){
+   if(point.x<minX||point.x>maxX||point.y<minY||point.y>maxY)continue;
+   const px=(point.x*TILE_SIZE-camera.x)*camera.zoom,py=(point.y*TILE_SIZE-camera.y)*camera.zoom;
+   ctx.save();ctx.fillStyle="#d9b66a12";ctx.fillRect(px,py,tileScreen,tileScreen);
+   ctx.strokeStyle="#e3c78333";ctx.lineWidth=Math.max(.7,camera.zoom*.7);ctx.strokeRect(px+.5,py+.5,tileScreen-1,tileScreen-1);ctx.restore();
+  }
   for(const slot of room.storageSlots||[]){
    if(!slot.count||slot.x<minX||slot.x>maxX||slot.y<minY||slot.y>maxY)continue;
    const px=(slot.x*TILE_SIZE-camera.x)*camera.zoom,py=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
