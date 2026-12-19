@@ -12,6 +12,7 @@ const SHEET_URLS = {
   trees: new URL("../IMG_1671.jpeg", import.meta.url),
   rocks: new URL("../IMG_1672.jpeg", import.meta.url),
   berries: new URL("../IMG_1673.jpeg", import.meta.url),
+  items: new URL("../IMG_1670.jpeg", import.meta.url),
   hideDoors: new URL("../IMG_1674.jpeg", import.meta.url),
   swingDoor: new URL("../IMG_1690.jpeg", import.meta.url)
 };
@@ -214,7 +215,7 @@ function directionalFrames(image) {
 }
 
 export async function loadGameAssets() {
-  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, hideDoors, swingDoor] = await Promise.all([
+  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor] = await Promise.all([
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
     loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
     loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
@@ -241,6 +242,15 @@ export async function loadGameAssets() {
       keyedCrop(sheet, col * 256, row * 256, 256, 256, true, true)
     ))
   ]));
+
+  // IMG_1670 is the 4 × 4 loose-item atlas. Keep each source cell
+  // independent, remove its magenta matte, and trim only transparent bounds.
+  // Storage uses the bundled log pile, stone block, and berry cluster artwork.
+  const storageItems = {
+    wood: keyedCrop(items, 3 * 256, 0, 256, 256, true, true),
+    stone: keyedCrop(items, 3 * 256, 1 * 256, 256, 256, true, true),
+    food: keyedCrop(items, 2 * 256, 2 * 256, 256, 256, true, true)
+  };
 
   // Both door sheets are 1024 × 1024 JPEGs arranged as 4 × 4 cells
   // (256 × 256 each). Remove the magenta matte, including enclosed pockets,
@@ -271,5 +281,5 @@ export async function loadGameAssets() {
     male: { move: directionalFrames(maleMove), carry: directionalFrames(maleCarry), work: directionalFrames(maleWork) },
     female: { move: directionalFrames(femaleMove), carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork) }
   };
-  return { ground, grassTiles, wallCells, resourceAtlases, doors: doorAtlases, people: legacyPeople, characters };
+  return { ground, grassTiles, wallCells, resourceAtlases, storageItems, doors: doorAtlases, people: legacyPeople, characters };
 }
