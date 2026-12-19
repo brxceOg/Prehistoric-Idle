@@ -195,10 +195,21 @@ function drawWallTile(ctx,wall,camera,size,assets,construction){
  // The 4 × 4 wall atlas encodes every cardinal connection pattern:
  // rows = no vertical / south / north+south / north; columns = no horizontal / east / east+west / west.
  // Building and demolition-marked neighbors remain physically connected.
- const has=(dx,dy)=>construction.walls.some(other=>
-  other.id!==wall.id&&other.x===wall.x+dx&&other.y===wall.y+dy&&
-  other.state!=="planned"&&other.state!=="draft"
- );
+ // A multi-tile door is stored once at its origin, but both end
+ // supports must see it as their wall-line neighbor. Only the two
+ // opposing support positions count; perpendicular corner walls keep
+ // their own independent atlas connections.
+ const has=(dx,dy)=>{
+  const nx=wall.x+dx,ny=wall.y+dy;
+  return construction.walls.some(other=>{
+   if(other.id===wall.id||other.state==="planned"||other.state==="draft")return false;
+   if(other.type!=="door")return other.x===nx&&other.y===ny;
+   const doorWidth=other.width||1,doorHeight=other.height||1;
+   if(other.orientation==="horizontal")return ny===other.y&&(nx===other.x-1||nx===other.x+doorWidth);
+   if(other.orientation==="vertical")return nx===other.x&&(ny===other.y-1||ny===other.y+doorHeight);
+   return false;
+  });
+ };
  const n=has(0,-1),e=has(1,0),south=has(0,1),w=has(-1,0);
  const row=n?(south?2:3):(south?1:0);
  const col=e?(w?2:1):(w?3:0);
