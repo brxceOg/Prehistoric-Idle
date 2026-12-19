@@ -163,10 +163,11 @@ function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1){
  const atlasKey=door.doorType==="woven-gate"?"wovenGate":"hideCurtain";
  const sprite=assets?.doors?.[atlasKey]?.[row]?.[0];
  if(!sprite)return;
- const fit=Math.min(spanW/sprite.width,spanH/sprite.height);
- const width=Math.max(1,Math.round(sprite.width*fit)),height=Math.max(1,Math.round(sprite.height*fit));
+ // Door atlas cells are authored as complete wall openings. Keep their
+ // original cell bounds and map the whole frame to the exact wall-line
+ // footprint so the outer posts meet the supporting wall tiles on every side.
  ctx.save();ctx.globalAlpha=alpha;
- ctx.drawImage(sprite,Math.round(sx+(spanW-width)/2),Math.round(sy+(spanH-height)/2),width,height);
+ ctx.drawImage(sprite,Math.round(sx),Math.round(sy),Math.round(spanW),Math.round(spanH));
  ctx.restore();
 }
 function drawWallTile(ctx,wall,camera,size,assets,construction){
