@@ -238,13 +238,14 @@ export async function loadGameAssets() {
   // varieties and columns are intact → worked → depleted/fallen → cleared.
   const resourceAtlases = Object.fromEntries([["trees", trees], ["rocks", rocks], ["berries", berries]].map(([kind, sheet]) => [
     kind, Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) =>
-      keyedCrop(sheet, col * 256, row * 256, 256, 256, true, true)
+      keyedCrop(sheet, col * 256, row * 256, 256, 256, false, true)
     ))
   ]));
 
   // Both door sheets are 1024 × 1024 JPEGs arranged as 4 × 4 cells
   // (256 × 256 each). Remove the magenta matte, including enclosed pockets,
-  // and trim to opaque bounds while preserving each frame's aspect ratio.
+  // but preserve the full cell bounds: the outer posts and beam ends are
+  // positioned to meet the neighboring wall tiles in the world grid.
   const doorAtlases = Object.fromEntries([
     ["hideCurtain", hideDoors], ["wovenGate", wovenDoors]
   ].map(([kind, sheet]) => [kind, Array.from({ length: 4 }, (_, row) =>
