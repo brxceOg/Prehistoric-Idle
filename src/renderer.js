@@ -375,7 +375,17 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    const px=(slot.x*TILE_SIZE-camera.x)*camera.zoom,py=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
    if(tileScreen<17)continue;
    const label=(slot.item==="wood"?"W":slot.item==="stone"?"S":"F")+" "+slot.count;
-   ctx.save();ctx.font="bold "+Math.max(8,Math.min(12,tileScreen*.29))+"px system-ui,sans-serif";
+   ctx.save();
+   // Draw the actual resource artwork above the count. Fit proportionally
+   // inside the tile so none of the item sprites are stretched or cropped.
+   const itemSprite=assets?.storageItems?.[slot.item];
+   if(itemSprite&&tileScreen>=22){
+    const maxWidth=tileScreen*.68,maxHeight=tileScreen*.53;
+    const scale=Math.min(maxWidth/itemSprite.width,maxHeight/itemSprite.height);
+    const spriteWidth=itemSprite.width*scale,spriteHeight=itemSprite.height*scale;
+    ctx.drawImage(itemSprite,px+(tileScreen-spriteWidth)/2,py+tileScreen*.035+(maxHeight-spriteHeight)/2,spriteWidth,spriteHeight);
+   }
+   ctx.font="bold "+Math.max(8,Math.min(12,tileScreen*.29))+"px system-ui,sans-serif";
    const labelWidth=Math.min(tileScreen-4,ctx.measureText(label).width+7),labelHeight=Math.max(12,tileScreen*.28);
    ctx.fillStyle="#172019d9";ctx.fillRect(px+(tileScreen-labelWidth)/2,py+tileScreen*.63,labelWidth,labelHeight);
    ctx.fillStyle="#f1dfb8";ctx.textAlign="center";ctx.textBaseline="middle";
