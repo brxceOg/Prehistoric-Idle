@@ -84,7 +84,7 @@ Initial building families may include shelter, storage, food preparation, gather
 
 Start with a small, legible economy: food, wood, stone, fibers/hides/bone, and knowledge/discoveries. Each resource must have a clear source, use, storage rule, and scarcity signal. Avoid adding currencies without distinct gameplay purpose.
 
-Resource nodes are seeded world objects, not terrain decoration. The first resource pool includes trees (wood), rock formations (stone), and berry bushes (food). Their grid occupancy and movement/buildability metadata are independent of their larger visual sprite bounds. Resource varieties and initial visual stages are deterministic from the world seed. Natural-resource art may show intact, worked, depleted, fallen, stump, or cleared states; harvesting behavior and persistence will be added as the gathering simulation is implemented.
+Resource nodes are seeded world objects, not terrain decoration. The first resource pool includes trees (wood), rock formations (stone), and berry bushes (food). Their grid occupancy and movement/buildability metadata are independent of their larger visual sprite bounds. Resource varieties and initial visual stages are deterministic from the world seed. Chopping a tree yields its wood in stages and leaves a solid stump on the original resource cell. Idle cave people autonomously path to nearby stumps and spend time clearing them; only after the stump is removed does the cell become walkable and buildable and the tree node leave the world. Stump clearing yields no extra wood. Save loading restores depleted-tree stumps as blocking resource nodes so existing settlements receive the same cleanup behavior without losing resource progress.
 
 ## 9. Dinosaurs and wilderness
 
