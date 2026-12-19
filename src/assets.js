@@ -13,7 +13,6 @@ const SHEET_URLS = {
   rocks: new URL("../IMG_1672.jpeg", import.meta.url),
   berries: new URL("../IMG_1673.jpeg", import.meta.url),
   hideDoors: new URL("../IMG_1674.jpeg", import.meta.url),
-  wovenDoors: new URL("../IMG_1675.jpeg", import.meta.url),
   swingDoor: new URL("../IMG_1690.jpeg", import.meta.url)
 };
 
@@ -215,12 +214,12 @@ function directionalFrames(image) {
 }
 
 export async function loadGameAssets() {
-  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, hideDoors, wovenDoors, swingDoor] = await Promise.all([
+  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, hideDoors, swingDoor] = await Promise.all([
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
     loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
     loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
     loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries),
-    loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.wovenDoors), loadImage(SHEET_URLS.swingDoor)
+    loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor)
   ]);
 
   const floorStarts = [50, 291, 532, 772];
@@ -259,9 +258,6 @@ export async function loadGameAssets() {
     swingGate,
     hideCurtain: Array.from({ length: 4 }, (_, row) =>
       Array.from({ length: 4 }, (_, col) => keyedCrop(hideDoors, col * 256, row * 256, 256, 256, false, true))
-    ),
-    wovenGate: Array.from({ length: 4 }, (_, row) =>
-      Array.from({ length: 4 }, (_, col) => keyedCrop(wovenDoors, col * 256, row * 256, 256, 256, false, true))
     )
   };
 
