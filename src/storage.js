@@ -65,24 +65,25 @@ export function loadWorld() {
       const savedNodes = new Map(data.nodes.map(node => [node.id, node]));
       world.nodes = world.nodes.map(node => {
         const saved = savedNodes.get(node.id) || {};
-        return {
-          ...node,
-          ...saved,
-          woodRemaining: node.type === "tree"
-            ? Math.max(0, Number(saved.woodRemaining ?? node.woodRemaining ?? 3))
-            : undefined
-        };
-      });
-      for (const node of world.nodes) {
-        if (node.type === "tree" && node.woodRemaining === 0) {
-          const cell = world.cells[node.y * world.width + node.x];
-          if (cell) {
-            cell.nodeId = null;
-            cell.buildable = true;
-            cell.movementCost = 1;
+        const woodRemaining=node.type==="tree"
+          ? Math.max(0,Number(saved.woodRemaining??node.woodRemaining??3))
+          : undefined;
+        const restored={...node,...saved,woodRemaining};
+        // Worker ownership is transient. Reassign stump-clearing work after
+        // loading rather than leaving a stump permanently reserved.
+        delete restored.stumpWorkerId;
+        if(node.type==="tree"){
+          restored.stage=Math.min(3,3-woodRemaining);
+          const cell=world.cells[node.y*world.width+node.x];
+          if(cell){
+            // A felled tree remains a solid stump until a villager clears it.
+            cell.nodeId=node.id;
+            cell.buildable=false;
+            cell.movementCost=Infinity;
           }
         }
-      }
+        return restored;
+      });
     }
 
     world.nextBuildingId = Number.isInteger(data.nextBuildingId) ? data.nextBuildingId : world.buildings.length + 1;
