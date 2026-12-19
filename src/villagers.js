@@ -149,6 +149,8 @@ function assignStoredMaterial(villager,world,item,job){
  const path=findPathToAdjacent(world,villager.x,villager.y,found.slot.x,found.slot.y);
  if(!path)return false;
  found.slot.workerId=villager.id;
+ if(job.wallId){const wall=ensureConstructionLayer(world).walls.find(item=>item.id===job.wallId);if(wall)wall.workerId=villager.id;}
+ if(job.foundationId){const tile=ensureConstructionLayer(world).foundations.find(item=>item.id===job.foundationId);if(tile)tile.workerId=villager.id;}
  villager.job={...job,storageRoomId:found.room.id,slotX:found.slot.x,slotY:found.slot.y,phase:"to-storage-pickup",path};
  villager.path=path;return true;
 }
