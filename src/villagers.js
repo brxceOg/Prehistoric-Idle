@@ -183,6 +183,7 @@ function findStoredFoodSlot(world){
 }
 export function requestVillagerEatFromStorage(villager,world,x,y){
  if(!villager)return {valid:false,reason:"Select a cave person first"};
+ if((villager.needs?.hunger??100)>=100)return {valid:false,reason:"This cave person is already full"};
  if(villager.carryType)return {valid:false,reason:"Wait until this cave person finishes carrying their materials"};
  const layer=ensureConstructionLayer(world);
  const room=layer.rooms.find(entry=>entry.type==="storage"&&(entry.cells||[]).some(cell=>cell.x===x&&cell.y===y));
