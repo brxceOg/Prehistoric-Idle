@@ -328,12 +328,14 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const moving=villager.state==="move";
   const actionFrames=action==="eat"?frames:action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
   const animating=moving||action==="work"||action==="eat"||sleeping;
-  const frameIndex=sleeping?Math.floor(time/560)%actionFrames.length:action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
+  const frameIndex=sleeping?Math.floor((time+villager.phase*310)/560)%actionFrames.length:action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
   const frame=animating?actionFrames[frameIndex]:actionFrames[0];
   const size=52*camera.zoom;
   const bob=sleeping?0:Math.sin(time/430+villager.phase)*1.15*camera.zoom;
-  const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
-  const sy=(villager.y*TILE_SIZE-camera.y)*camera.zoom;
+  const renderX=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorX)?villager.sleepingAnchorX:villager.x;
+  const renderY=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorY)?villager.sleepingAnchorY:villager.y;
+  const sx=(renderX*TILE_SIZE-camera.x)*camera.zoom;
+  const sy=(renderY*TILE_SIZE-camera.y)*camera.zoom;
   if(villager.selected){
    ctx.save();ctx.strokeStyle="#f0c879";ctx.fillStyle="#f0c87922";
    ctx.lineWidth=Math.max(1.5,2*camera.zoom);ctx.beginPath();
