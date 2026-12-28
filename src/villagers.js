@@ -608,7 +608,20 @@ function chooseDestination(villager, world, now) {
   villager.nextDecision = now + 900;
 }
 
+function reconcileWorkerReservations(villagers,world){
+ const active=(id,predicate)=>villagers.some(person=>person.id===id&&person.job&&predicate(person.job));
+ const layer=ensureConstructionLayer(world);
+ for(const tile of layer.foundations||[])if(tile.workerId&&!active(tile.workerId,job=>job.foundationId===tile.id))delete tile.workerId;
+ for(const wall of layer.walls||[])if(wall.workerId&&!active(wall.workerId,job=>job.wallId===wall.id))delete wall.workerId;
+ for(const room of layer.rooms||[])for(const slot of room.storageSlots||[])if(slot.workerId&&!active(slot.workerId,job=>job.storageRoomId===room.id&&job.slotX===slot.x&&job.slotY===slot.y))delete slot.workerId;
+ for(const node of world.nodes||[]){
+  if(node.stumpWorkerId&&!active(node.stumpWorkerId,job=>job.stumpNodeId===node.id))delete node.stumpWorkerId;
+  if(node.foodWorkerId&&!active(node.foodWorkerId,job=>job.foodNodeId===node.id))delete node.foodWorkerId;
+ }
+}
+
 export function updateVillagers(villagers, world, deltaSeconds, now) {
+  reconcileWorkerReservations(villagers,world);
   const dt=Math.min(0.15,Math.max(0,deltaSeconds));let changed=false;
   for(const villager of villagers){
     // Needs are expressed as remaining capacity: 100 is fully satisfied.
