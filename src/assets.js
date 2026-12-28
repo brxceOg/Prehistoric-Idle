@@ -280,12 +280,19 @@ export async function loadGameAssets() {
     maleWork: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 432, 288, 216, true)),
     femaleWork: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 648, 288, 216, true))
   };
-  // Eating sheets are 1024 × 1024 JPEGs: four 256 px rows for
-  // south/front, north/back, west and east; columns are hold, raise,
-  // bite and lower/finished. Keep full cells so the animation does not jump.
-  const eatingFrames = sheet => Array.from({length:4},(_,row)=>
-    Array.from({length:4},(_,col)=>keyedCrop(sheet,col*256,row*256,256,256,false,true))
-  );
+  // The eating sheets share the character-atlas canvas geometry: 1152 × 864,
+  // arranged as four 288 × 216 cells in each direction. Never assume square
+  // 256 px cells here: that cuts across neighboring frames and produces the
+  // visible sprite-sheet/gamebot glitches. Round each boundary independently
+  // so non-integer future atlas divisions cannot accumulate crop drift.
+  const eatingFrames = sheet => {
+    const columns=4,rows=4,cellWidth=sheet.naturalWidth/columns,cellHeight=sheet.naturalHeight/rows;
+    return Array.from({length:rows},(_,row)=>Array.from({length:columns},(_,col)=>{
+      const left=Math.round(col*cellWidth),right=Math.round((col+1)*cellWidth);
+      const top=Math.round(row*cellHeight),bottom=Math.round((row+1)*cellHeight);
+      return keyedCrop(sheet,left,top,right-left,bottom-top,false,true);
+    }));
+  };
   const characters = {
     male: { move: directionalFrames(maleMove), carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating) },
     female: { move: directionalFrames(femaleMove), carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating) }
