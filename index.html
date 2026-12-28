@@ -2,10 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#20291f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Build a settlement and survive the prehistoric wilderness in Prehistoric Idle.">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css"><title>Prehistoric Idle</title></head>
-<body><main id="game" aria-label="Prehistoric Idle game">
-<header class="topbar"><div class="brand"><span class="brand-mark">P</span><div><strong>PREHISTORIC IDLE</strong><small>THE FIRST SETTLEMENT</small></div></div>
+<meta name="description" content="Build a settlement and survive the prehistoric wilderness in Craghold.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css"><title>Craghold</title></head>
+<body><div id="loading-screen" class="loading-screen" role="status" aria-label="Loading Craghold"><img src="./assets/craghold-loading.jpg" alt="Craghold, a prehistoric settlement at dusk"></div><main id="game" aria-label="Craghold game">
+<header class="topbar"><div class="brand"><span class="brand-mark">C</span><div><strong>CRAGHOLD</strong><small>A PREHISTORIC SETTLEMENT</small></div></div>
 <div class="resources" aria-label="Settlement resources"><span><i class="resource-dot food"></i><b id="food-count">12</b></span><span><i class="resource-dot wood"></i><b id="wood-count">24</b></span><span><i class="resource-dot stone"></i><b id="stone-count">8</b></span></div></header>
 <section class="world-shell" aria-label="Settlement world"><canvas id="world" aria-label="Top-down settlement map. Drag to move, pinch to zoom, tap to place."></canvas>
 <div class="world-hud"><div class="seed-chip"><span class="live-dot"></span><span id="seed-label">WORLD 000000</span></div><div class="time-controls" role="group" aria-label="Simulation speed"><button id="time-pause" class="time-button" type="button" aria-label="Pause simulation" title="Pause">Ⅱ</button><button id="time-play" class="time-button active" type="button" aria-label="Play simulation" title="Play">▶</button><span class="time-divider"></span><button class="speed-button active" type="button" data-speed="1" aria-pressed="true">1×</button><button class="speed-button" type="button" data-speed="2" aria-pressed="false">2×</button><button class="speed-button" type="button" data-speed="3" aria-pressed="false">3×</button></div><button id="recenter" class="icon-button" type="button" aria-label="Recenter camera" title="Recenter">⌖</button></div>
