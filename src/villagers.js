@@ -525,8 +525,6 @@ function updateSleepJob(villager,world,dt,now){
   job.phase="sleeping";villager.action="sleep";villager.state="sleep";villager.vx=0;villager.vy=0;
   villager.sleepingFacing=villager.sleepingMatVertical?(villager.facing==="north"?"north":"south"):(villager.facing==="east"?"east":"west");
   villager.animationTime=0;
-  villager.sleepingAnchorX=ensureConstructionLayer(world).furniture.find(item=>item.id===job.sleepingMatId)?.x+(ensureConstructionLayer(world).furniture.find(item=>item.id===job.sleepingMatId)?.width||2)/2;
-  villager.sleepingAnchorY=ensureConstructionLayer(world).furniture.find(item=>item.id===job.sleepingMatId)?.y+(ensureConstructionLayer(world).furniture.find(item=>item.id===job.sleepingMatId)?.height||1)/2;
   return true;
  }
  villager.action="sleep";villager.state="sleep";villager.path=[];villager.target=null;villager.vx=0;villager.vy=0;
