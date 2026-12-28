@@ -14,7 +14,9 @@ const SHEET_URLS = {
   berries: new URL("../IMG_1673.jpeg", import.meta.url),
   items: new URL("../IMG_1670.jpeg", import.meta.url),
   hideDoors: new URL("../IMG_1674.jpeg", import.meta.url),
-  swingDoor: new URL("../IMG_1690.jpeg", import.meta.url)
+  swingDoor: new URL("../IMG_1690.jpeg", import.meta.url),
+  maleEating: new URL("../IMG_1749.jpeg", import.meta.url),
+  femaleEating: new URL("../IMG_1750.jpeg", import.meta.url)
 };
 
 function loadImage(url) {
@@ -215,12 +217,13 @@ function directionalFrames(image) {
 }
 
 export async function loadGameAssets() {
-  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor] = await Promise.all([
+  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, maleEating, femaleEating] = await Promise.all([
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
     loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
     loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
     loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries), loadImage(SHEET_URLS.items),
-    loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor)
+    loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor),
+    loadImage(SHEET_URLS.maleEating), loadImage(SHEET_URLS.femaleEating)
   ]);
 
   const floorStarts = [50, 291, 532, 772];
@@ -277,9 +280,15 @@ export async function loadGameAssets() {
     maleWork: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 432, 288, 216, true)),
     femaleWork: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 648, 288, 216, true))
   };
+  // Eating sheets are 1024 × 1024 JPEGs: four 256 px rows for
+  // south/front, north/back, west and east; columns are hold, raise,
+  // bite and lower/finished. Keep full cells so the animation does not jump.
+  const eatingFrames = sheet => Array.from({length:4},(_,row)=>
+    Array.from({length:4},(_,col)=>keyedCrop(sheet,col*256,row*256,256,256,false,true))
+  );
   const characters = {
-    male: { move: directionalFrames(maleMove), carry: directionalFrames(maleCarry), work: directionalFrames(maleWork) },
-    female: { move: directionalFrames(femaleMove), carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork) }
+    male: { move: directionalFrames(maleMove), carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating) },
+    female: { move: directionalFrames(femaleMove), carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating) }
   };
   return { ground, grassTiles, wallCells, resourceAtlases, storageItems, doors: doorAtlases, people: legacyPeople, characters };
 }
