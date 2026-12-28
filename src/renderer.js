@@ -1,4 +1,4 @@
-import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt}from"./world.js";
+import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt,validateFurniturePlacement}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
 {id:"storehouse",name:"Small Storehouse",detail:"Keep gathered supplies dry · 2 × 2",icon:"▤",width:2,height:2,cost:{wood:10},color:"#8b6945"},
@@ -88,6 +88,18 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  }
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
+
+function drawFurniture(ctx,item,camera,size,assets){
+ const sprite=assets?.furnitureMats?.[item.variant??0];if(!sprite)return;
+ const x=(item.x*TILE_SIZE-camera.x)*camera.zoom,y=(item.y*TILE_SIZE-camera.y)*camera.zoom;
+ const max=size*.9,scale=Math.min(max/sprite.width,max/sprite.height),w=sprite.width*scale,h=sprite.height*scale;
+ ctx.save();if(item.state==="planned")ctx.globalAlpha=.62;
+ ctx.drawImage(sprite,x+(size-w)/2,y+(size-h)/2,w,h);
+ if(item.state==="demolition-planned"){ctx.fillStyle="#b94f3c44";ctx.fillRect(x,y,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);ctx.beginPath();ctx.moveTo(x+size*.2,y+size*.2);ctx.lineTo(x+size*.8,y+size*.8);ctx.moveTo(x+size*.8,y+size*.2);ctx.lineTo(x+size*.2,y+size*.8);ctx.stroke();}
+ else if(item.state!=="completed"){ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1,camera.zoom);ctx.setLineDash([Math.max(3,size*.15),Math.max(2,size*.1)]);ctx.strokeRect(x+1,y+1,size-2,size-2);ctx.setLineDash([]);}
+ ctx.restore();
+}
+
 function drawFoundationSurface(ctx,surface,x,y,size){
  if(!surface)return;
  // Woven thatch is a fine photographic texture, not pixel art. Smooth only
@@ -446,6 +458,11 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   const cell=cellAt(world,preview.x,preview.y),valid=!!cell&&cell.buildable&&!cell.nodeId&&!cell.buildingId&&!foundationAt(world,preview.x,preview.y)&&!villagers.some(agent=>Math.floor(agent.x)===preview.x&&Math.floor(agent.y)===preview.y);
   ctx.fillStyle=valid?"#d9e6a055":"#d85c4b55";ctx.fillRect(px,py,tileScreen,tileScreen);
   ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);
+ }else if(preview?.type==="sleeping-mat"){
+  const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
+  const check=validateFurniturePlacement(world,preview.x,preview.y,villagers),sprite=assets?.furnitureMats?.[((preview.x*7+preview.y*13+world.seed)>>>0)%4];
+  if(sprite){const max=tileScreen*.9,scale=Math.min(max/sprite.width,max/sprite.height),w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .68 : .35;ctx.drawImage(sprite,px+(tileScreen-w)/2,py+(tileScreen-h)/2,w,h);ctx.restore();}
+  ctx.save();ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="room-storage"){
   const enclosure=findEnclosedRoomAt(world,preview.x,preview.y);
   ctx.save();

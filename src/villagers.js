@@ -108,6 +108,10 @@ function moveAlongPath(villager, world, dt) {
 }
 
 function releaseJob(villager, world) {
+  if(villager.job?.furnitureId){
+    const furniture=ensureConstructionLayer(world).furniture.find(item=>item.id===villager.job.furnitureId);
+    if(furniture?.workerId===villager.id)delete furniture.workerId;
+  }
   if(villager.job?.wallId){
     const wall=ensureConstructionLayer(world).walls.find(item=>item.id===villager.job.wallId);
     if(wall?.workerId===villager.id)delete wall.workerId;
@@ -477,8 +481,41 @@ function updateStorageJob(villager,world,dt,now){
  releaseJob(villager,world);return true;
 }
 
+
+function assignFurnitureJob(villager,world){
+ const layer=ensureConstructionLayer(world);
+ const demolition=layer.furniture.find(item=>item.state==="demolition-planned"&&!item.workerId);
+ const candidates=demolition?[demolition]:layer.furniture.filter(item=>(item.state==="planned"||item.state==="building")&&!item.workerId);
+ for(const furniture of candidates){
+  const demolish=furniture.state==="demolition-planned",path=findPathToAdjacent(world,villager.x,villager.y,furniture.x,furniture.y);
+  if(!path)continue;
+  furniture.workerId=villager.id;villager.job={type:demolish?"furniture-demolish":"furniture-build",furnitureId:furniture.id,phase:"to-furniture",path,workTime:0,lastSavedBucket:Math.floor((furniture.constructionProgress||0)*4)};
+  villager.path=path;return true;
+ }
+ return false;
+}
+function updateFurnitureJob(villager,world,dt,now){
+ const layer=ensureConstructionLayer(world),job=villager.job,furniture=layer.furniture.find(item=>item.id===job.furnitureId);
+ if(!furniture||furniture.workerId!==villager.id||(job.type==="furniture-build"&&furniture.state!=="planned"&&furniture.state!=="building")||(job.type==="furniture-demolish"&&furniture.state!=="demolition-planned")){releaseJob(villager,world);return true;}
+ if(job.phase==="to-furniture"){
+  if(!moveAlongPath(villager,world,dt))return false;
+  job.phase=job.type==="furniture-demolish"?"demolish":"build";job.workTime=0;villager.action="work";villager.state="idle";
+  if(job.type==="furniture-build")furniture.state="building";return true;
+ }
+ villager.action="work";villager.state="idle";villager.animationTime+=dt;job.workTime+=dt;
+ if(job.phase==="build"){
+  furniture.constructionProgress=Math.min(1,(furniture.constructionProgress||0)+dt/2.4);
+  const bucket=Math.floor(furniture.constructionProgress*4);if(bucket>job.lastSavedBucket){job.lastSavedBucket=bucket;return true;}
+  if(furniture.constructionProgress>=1){furniture.state="completed";delete furniture.workerId;villager.job=null;villager.path=[];villager.action=null;villager.state="idle";villager.nextDecision=now+700;return true;}
+  return false;
+ }
+ if(job.phase==="demolish"&&job.workTime>=2.4){const index=layer.furniture.indexOf(furniture);if(index>=0)layer.furniture.splice(index,1);villager.job=null;villager.path=[];villager.action=null;villager.state="idle";villager.nextDecision=now+700;return true;}
+ return false;
+}
+
 function assignJob(villager, world, villagers=[]) {
   if(assignWallJob(villager,world))return true;
+  if(assignFurnitureJob(villager,world))return true;
   if(assignStumpClearJob(villager,world))return true;
   const layer=ensureConstructionLayer(world);
   const demolition=layer.foundations.find(tile=>tile.state==="demolition-planned"&&!tile.workerId);
@@ -514,6 +551,7 @@ function assignJob(villager, world, villagers=[]) {
 function updateJob(villager, world, dt, now) {
   if(villager.job?.type==="eat")return updateEatJob(villager,world,dt,now);
   if(villager.job?.wallId)return updateWallJob(villager,world,dt,now);
+  if(villager.job?.furnitureId)return updateFurnitureJob(villager,world,dt,now);
   if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);
   if(villager.job?.type==="store-resource")return updateStorageJob(villager,world,dt,now);
   const layer=ensureConstructionLayer(world),job=villager.job;
@@ -613,6 +651,7 @@ function reconcileWorkerReservations(villagers,world){
  const layer=ensureConstructionLayer(world);
  for(const tile of layer.foundations||[])if(tile.workerId&&!active(tile.workerId,job=>job.foundationId===tile.id))delete tile.workerId;
  for(const wall of layer.walls||[])if(wall.workerId&&!active(wall.workerId,job=>job.wallId===wall.id))delete wall.workerId;
+ for(const furniture of layer.furniture||[])if(furniture.workerId&&!active(furniture.workerId,job=>job.furnitureId===furniture.id))delete furniture.workerId;
  for(const room of layer.rooms||[])for(const slot of room.storageSlots||[])if(slot.workerId&&!active(slot.workerId,job=>job.storageRoomId===room.id&&job.slotX===slot.x&&job.slotY===slot.y))delete slot.workerId;
  for(const node of world.nodes||[]){
   if(node.stumpWorkerId&&!active(node.stumpWorkerId,job=>job.stumpNodeId===node.id))delete node.stumpWorkerId;

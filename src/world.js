@@ -86,7 +86,7 @@ export function generateWorld(seed) {
 }
 
 export function createConstructionLayer() {
-  return { foundationDrafts: [], foundations: [], floors: [], wallDrafts: [], walls: [], wallEdges: [], doorDrafts: [], doors: [], rooms: [], nextId: 1 };
+  return { foundationDrafts: [], foundations: [], floors: [], wallDrafts: [], walls: [], wallEdges: [], doorDrafts: [], doors: [], furniture: [], rooms: [], nextId: 1 };
 }
 
 export function ensureConstructionLayer(world) {
@@ -100,6 +100,7 @@ export function ensureConstructionLayer(world) {
     wallEdges: Array.isArray(current.wallEdges) ? current.wallEdges : [],
     doorDrafts: Array.isArray(current.doorDrafts) ? current.doorDrafts : [],
     doors: Array.isArray(current.doors) ? current.doors : [],
+    furniture: Array.isArray(current.furniture) ? current.furniture : [],
     rooms: Array.isArray(current.rooms) ? current.rooms : [],
     nextId: Number.isInteger(current.nextId) && current.nextId > 0 ? current.nextId : 1
   };
@@ -364,6 +365,36 @@ export function removeWallOrMarkDemolitionAt(world,x,y) {
   wall.state="demolition-planned";
   delete wall.workerId;
   return {action:"marked-demolition"};
+}
+
+
+export function validateFurniturePlacement(world,x,y,agents=[]){
+ const cell=cellAt(world,x,y);if(!cell)return {valid:false,reason:"Outside the explored map"};
+ if(!cell.buildable||cell.nodeId)return {valid:false,reason:"Unsuitable ground"};
+ if(cell.buildingId)return {valid:false,reason:"Occupied by an existing structure"};
+ const layer=ensureConstructionLayer(world);
+ if([...layer.walls,...layer.wallDrafts].some(item=>item.x===x&&item.y===y))return {valid:false,reason:"A wall occupies this tile"};
+ if(layer.furniture.some(item=>item.x===x&&item.y===y))return {valid:false,reason:"A sleeping mat already occupies this tile"};
+ if(agents.some(agent=>Math.floor(agent.x)===x&&Math.floor(agent.y)===y))return {valid:false,reason:"Villagers need to move clear of the site"};
+ return {valid:true};
+}
+export function placeFurniture(world,x,y,agents=[]){
+ const check=validateFurniturePlacement(world,x,y,agents);if(!check.valid)return check;
+ const layer=ensureConstructionLayer(world);
+ const furniture={id:layer.nextId++,type:"sleeping-mat",x,y,variant:((x*7+y*13+world.seed)>>>0)%4,state:"planned",constructionProgress:0};
+ layer.furniture.push(furniture);return {valid:true,furniture};
+}
+export function removeFurnitureOrMarkDemolitionAt(world,x,y){
+ const layer=ensureConstructionLayer(world),index=layer.furniture.findIndex(item=>item.x===x&&item.y===y);
+ if(index<0)return null;
+ const furniture=layer.furniture[index];
+ if(furniture.state==="planned"){layer.furniture.splice(index,1);return {action:"removed-blueprint"};}
+ if(furniture.state==="demolition-planned"){
+  furniture.state=furniture.demolitionPreviousState||"completed";delete furniture.demolitionPreviousState;delete furniture.workerId;
+  return {action:"cancelled-demolition"};
+ }
+ furniture.demolitionPreviousState=furniture.state||"completed";furniture.state="demolition-planned";delete furniture.workerId;
+ return {action:"marked-demolition"};
 }
 
 export function cellAt(world, x, y) {

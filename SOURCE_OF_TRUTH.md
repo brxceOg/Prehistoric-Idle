@@ -148,3 +148,8 @@ The current Timber Swing Door uses `IMG_1690.jpeg`, visually inspected as a 1024
 ### Rear-facing villager movement art
 
 The replacement rear-view atlases `IMG_1751.jpeg` (male) and `IMG_1752.jpeg` (female) are 1152 × 864 JPEGs with a magenta matte, arranged as sixteen 288 × 216 cells. Rows map south/front, north/back, west profile, and east profile; columns are four movement poses. The runtime uses the north/back row as the walk/idle animation whenever a villager faces north (away from the camera), preserving full cell bounds and the established character center anchor. Carry, work, and eating continue to use their dedicated action atlases. Original source images are preserved unchanged.
+
+
+### Sleeping-mat furniture
+
+The Furniture build category initially offers Sleeping Mat, using the four-cell, one-row atlas `IMG_1753.jpeg`. Each placed mat is a persistent one-tile furniture record with a deterministic atlas variant. Mats are walkable floor furniture and do not block villager movement or overwrite building/foundation occupancy. A villager constructs each planned mat on site without consuming a resource that the current economy does not yet produce. The dedicated Destroy Furniture tool removes unbuilt plans immediately or marks completed/in-progress mats for villager demolition; demolition can be cancelled. Furniture records and worker reservations persist with the construction layer, and orphaned reservations are reconciled after villager recreation.

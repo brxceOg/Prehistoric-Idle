@@ -18,7 +18,8 @@ const SHEET_URLS = {
   maleEating: new URL("../IMG_1749.jpeg", import.meta.url),
   femaleEating: new URL("../IMG_1750.jpeg", import.meta.url),
   maleBack: new URL("../IMG_1751.jpeg", import.meta.url),
-  femaleBack: new URL("../IMG_1752.jpeg", import.meta.url)
+  femaleBack: new URL("../IMG_1752.jpeg", import.meta.url),
+  sleepingMats: new URL("../IMG_1753.jpeg", import.meta.url)
 };
 
 function loadImage(url) {
@@ -218,14 +219,14 @@ function directionalFrames(image, clearEnclosedMatte = false) {
 }
 
 export async function loadGameAssets() {
-  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, maleEating, femaleEating, maleBack, femaleBack] = await Promise.all([
+  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, maleEating, femaleEating, maleBack, femaleBack, sleepingMats] = await Promise.all([
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
     loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
     loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
     loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries), loadImage(SHEET_URLS.items),
     loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor),
     loadImage(SHEET_URLS.maleEating), loadImage(SHEET_URLS.femaleEating),
-    loadImage(SHEET_URLS.maleBack), loadImage(SHEET_URLS.femaleBack)
+    loadImage(SHEET_URLS.maleBack), loadImage(SHEET_URLS.femaleBack), loadImage(SHEET_URLS.sleepingMats)
   ]);
 
   const floorStarts = [50, 291, 532, 772];
@@ -295,9 +296,11 @@ export async function loadGameAssets() {
       return keyedCrop(sheet,left,top,right-left,bottom-top,false,true);
     }));
   };
+  const matCellWidth=sleepingMats.naturalWidth/4;
+  const furnitureMats=Array.from({length:4},(_,index)=>keyedCrop(sleepingMats,Math.round(index*matCellWidth),0,Math.round((index+1)*matCellWidth)-Math.round(index*matCellWidth),sleepingMats.naturalHeight,false,true));
   const characters = {
     male: { move: directionalFrames(maleMove), back: directionalFrames(maleBack, true)[1], carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating) },
     female: { move: directionalFrames(femaleMove), back: directionalFrames(femaleBack, true)[1], carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating) }
   };
-  return { ground, grassTiles, wallCells, resourceAtlases, storageItems, doors: doorAtlases, people: legacyPeople, characters };
+  return { ground, grassTiles, wallCells, resourceAtlases, storageItems, furnitureMats, doors: doorAtlases, people: legacyPeople, characters };
 }
