@@ -1,4 +1,5 @@
 import { cellAt, ensureConstructionLayer, getRoomStatus } from "./world.js";
+import { getClockParts } from "./time.js";
 
 const DIRECTIONS = ["south", "north", "west", "east"];
 const STEP_DIRS = [[0,1],[0,-1],[-1,0],[1,0]];
@@ -23,6 +24,8 @@ function canOccupy(world, x, y) {
   }
   return true;
 }
+
+function isNight(world) { const hour=getClockParts(world.gameTimeTicks).hour; return hour>=20||hour<6; }
 
 function makeVillager(id, species, x, y, phase) {
   return { id, species, x, y, homeX: x, homeY: y, vx: 0, vy: 0, target: null,
@@ -108,6 +111,10 @@ function moveAlongPath(villager, world, dt) {
 }
 
 function releaseJob(villager, world) {
+  if(villager.job?.sleepingMatId){
+    const mat=ensureConstructionLayer(world).furniture.find(item=>item.id===villager.job.sleepingMatId);
+    if(mat?.sleepingVillagerId===villager.id)delete mat.sleepingVillagerId;
+  }
   if(villager.job?.furnitureId){
     const furniture=ensureConstructionLayer(world).furniture.find(item=>item.id===villager.job.furnitureId);
     if(furniture?.workerId===villager.id)delete furniture.workerId;
@@ -482,6 +489,44 @@ function updateStorageJob(villager,world,dt,now){
 }
 
 
+function assignSleepJob(villager,world){
+ const mats=ensureConstructionLayer(world).furniture
+  .filter(item=>item.type==="sleeping-mat"&&item.state==="completed"&&!item.sleepingVillagerId)
+  .sort((a,b)=>Math.hypot(a.x+1-villager.x,a.y+(a.height||1)/2-villager.y)-Math.hypot(b.x+1-villager.x,b.y+(b.height||1)/2-villager.y));
+ for(const mat of mats){
+  const targetX=mat.x+Math.floor((mat.width||2)/2),targetY=mat.y+Math.floor((mat.height||1)/2);
+  const path=findPathToTile(world,villager.x,villager.y,targetX,targetY);
+  if(!path)continue;
+  mat.sleepingVillagerId=villager.id;
+  villager.job={type:"sleep",phase:"to-mat",sleepingMatId:mat.id,path};
+  villager.path=path;villager.target=null;villager.action=null;villager.state=path.length?"move":"sleep";
+  villager.sleepingMatVertical=(mat.height||1)>(mat.width||2);
+  if(!path.length){villager.job.phase="sleeping";villager.action="sleep";}
+  return true;
+ }
+ // A mat is a comfort bonus, not a prerequisite for survival. If the tribe
+ // has no free/reachable mat, settle down where possible and recover slowly.
+ villager.job={type:"sleep",phase:"sleeping",sleepingMatId:null};
+ villager.path=[];villager.target=null;villager.action="sleep";villager.state="sleep";villager.sleepingMatVertical=false;
+ return true;
+}
+
+function updateSleepJob(villager,world,dt,now){
+ const job=villager.job;
+ if(!isNight(world)){releaseJob(villager,world);villager.nextDecision=now;return true;}
+ if(job.sleepingMatId){
+  const mat=ensureConstructionLayer(world).furniture.find(item=>item.id===job.sleepingMatId);
+  if(!mat||mat.state!=="completed"||mat.sleepingVillagerId!==villager.id){releaseJob(villager,world);return true;}
+ }
+ if(job.phase==="to-mat"){
+  if(!moveAlongPath(villager,world,dt))return false;
+  job.phase="sleeping";villager.action="sleep";villager.state="sleep";villager.vx=0;villager.vy=0;
+  return true;
+ }
+ villager.action="sleep";villager.state="sleep";villager.path=[];villager.target=null;villager.vx=0;villager.vy=0;
+ return false;
+}
+
 function assignFurnitureJob(villager,world){
  const layer=ensureConstructionLayer(world);
  const demolition=layer.furniture.find(item=>item.state==="demolition-planned"&&!item.workerId);
@@ -671,10 +716,11 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     const workPhase=["harvest","build","demolish","deliver","clear-stump"].includes(villager.job?.phase);
     const working=!!villager.job&&villager.job.type!=="eat"&&(villager.action==="work"||workPhase);
     const moving=!working&&(!!villager.path?.length||villager.state==="move");
-    const hungerRate=working?0.18:moving?0.09:0.06;
+    const sleeping=villager.job?.type==="sleep"&&villager.job.phase==="sleeping";
+    const hungerRate=sleeping?0.025:working?0.18:moving?0.09:0.06;
     const restRate=working?0.105:moving?0.055:0.035;
     villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*hungerRate);
-    villager.needs.rest=Math.max(0,villager.needs.rest-dt*restRate);
+    villager.needs.rest=sleeping?Math.min(100,villager.needs.rest+dt*(villager.job.sleepingMatId?0.34:0.21)):Math.max(0,villager.needs.rest-dt*restRate);
     if(Math.ceil(villager.needs.hunger)!==oldHunger||Math.ceil(villager.needs.rest)!==oldRest)changed=true;
     // Food is an urgent survival priority. Interrupt non-carrying work when
     // hunger is critical; finish an item already being carried before eating.
@@ -688,6 +734,13 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
         if(assignEatJob(villager,world)){villager.eatRequested=false;changed=true;}
         else{villager.eatRequested=false;villager.nextEatAttempt=now+5000;}
       }
+    }
+    // Night routine: finish anything already being carried, but interrupt
+    // ordinary work and wandering so settlers can find a free sleeping mat.
+    if(villager.job?.type==="sleep"&&!isNight(world)){releaseJob(villager,world);changed=true;}
+    if(isNight(world)&&villager.job?.type!=="sleep"&&villager.job?.type!=="eat"&&!villager.carryType){
+      if(villager.job)releaseJob(villager,world);
+      if(assignSleepJob(villager,world))changed=true;
     }
     if(!villager.job)assignJob(villager,world,villagers);
     if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
