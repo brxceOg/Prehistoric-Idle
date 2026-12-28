@@ -18,17 +18,21 @@ The exact ordering may be tuned, but interruptions must be predictable and expla
 
 A command response should explain failures such as unreachable target, missing tool, invalid target, insufficient materials, or safety interruption.
 
-## 2. Villager state and jobs
+## 2. Villager needs and work strain
+
+Hunger and rest are remaining-capacity meters (100% is satisfied). They decline with simulation time; active non-eating jobs drain both faster than idle wandering, and travel has an intermediate drain. Current prototype rates per simulation second: idle hunger 0.06 and rest 0.035; movement hunger 0.09 and rest 0.055; active work hunger 0.18 and rest 0.105. Pause and simulation speed apply to these rates. Food recovery remains tied to the existing eating job (one berry restores 32 hunger). Rest recovery/sleeping behavior is a later management feature; do not silently restore rest until a real recovery action is implemented.
+
+## 3. Villager state and jobs
 
 Keep identity and persistent attributes separate from transient activity. A villager may have health, needs, skills, role, equipment, and squad membership; their current task, target, path, and animation are runtime state.
 
 Jobs should be understandable and assignable by role, priority, work zone, or later specialist settings. A villager with no valid work should report why: no reachable task, missing materials, blocked route, unavailable job, or rest/safety need.
 
-## 3. Navigation and access
+## 4. Navigation and access
 
 Navigation must use world-grid data, not sprite bounds. Walls, doors, obstacles, terrain costs, and occupied cells affect movement. Doorways are explicit traversable connections with state and interaction rules. Pathfinding should be deterministic enough to debug and should not recalculate every agent's full route every render frame.
 
-## 4. Construction interaction
+## 5. Construction interaction
 
 Build flow:
 1. Open the build catalog.
@@ -41,7 +45,7 @@ Build flow:
 
 Invalid placement should identify the reason: occupied, outside map bounds, unsuitable terrain, blocked entrance, missing adjacency, or other explicit rule.
 
-## 5. World/grid data boundaries
+## 6. World/grid data boundaries
 
 Each cell should have stable coordinates and gameplay metadata such as terrain type, occupancy, buildability, movement cost, resource-node reference, and future elevation/biome identifiers.
 
@@ -52,7 +56,7 @@ Keep three coordinate spaces explicit:
 
 Do not derive collision or placement dimensions from sprite pixels. The art atlas can change without changing save data or construction rules.
 
-## 6. Camera and touch interaction
+## 7. Camera and touch interaction
 
 - One-finger drag pans the world when not interacting with a deliberate UI control.
 - Two-finger pinch zooms around the gesture centroid.
@@ -61,23 +65,23 @@ Do not derive collision or placement dimensions from sprite pixels. The art atla
 - Gesture handling must prevent accidental page scroll, browser zoom, text selection, and native scrollbar appearance.
 - Test safe areas, orientation changes, viewport resizing, and Safari touch cancellation.
 
-## 7. Main screen information architecture
+## 8. Main screen information architecture
 
 The world viewport receives most of the screen. A compact status area may show food, wood, stone, population, capacity warnings, threats, day/time, and simulation speed. A compact action bar exposes Build and later People, Jobs, Resources, Tribe/Technology, Defense, and Expeditions.
 
 Selection opens a contextual inspector. Prefer a bottom sheet on narrow layouts and a side panel on wider layouts. Keep the selected entity visible where possible and put the most common action first.
 
-## 8. Alerts and pacing
+## 9. Alerts and pacing
 
 Alerts must state what happened, where, who/what is affected, urgency, and a useful next action. Tapping an alert should focus the camera and open the relevant inspector.
 
 Provide pause and simulation-speed controls once simulation is active. Pause should stop simulation while leaving camera and UI interaction available. Rendering and simulation clocks must be separate.
 
-## 9. Orientation testing
+## 10. Orientation testing
 
 Prototype the same small camp in portrait and landscape. Compare visible world area, placement comfort, thumb reach, inspector obstruction, selection accuracy, and gesture conflicts. Choose the primary orientation based on actual iPhone usability rather than assumption.
 
-## 10. Technical separation
+## 11. Technical separation
 
 Keep these modules independent:
 - world generation and seed;
@@ -92,7 +96,7 @@ Keep these modules independent:
 
 For the first milestone, implement world/grid, generation, camera, placement, basic structure state, and persistence only. Full villager AI, dinosaur ecology, combat, taming, research, and multi-biome expansion are future systems.
 
-## 11. First construction prototype acceptance
+## 12. First construction prototype acceptance
 
 - Seeded maps reproduce the same layout.
 - Grid/world/screen coordinate conversions remain correct at multiple zoom levels.
