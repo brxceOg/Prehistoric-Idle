@@ -346,8 +346,12 @@ function drawSettlers(ctx,camera,villagers,assets,time){
    const vertical=!!villager.sleepingMatVertical,hasMat=!!villager.job?.sleepingMatId;
    const maxWidth=(hasMat?(vertical?TILE_SIZE:TILE_SIZE*2):52)*camera.zoom*.9;
    const maxHeight=(hasMat?(vertical?TILE_SIZE*2:TILE_SIZE):52)*camera.zoom*.9;
-   const scale=Math.min(maxWidth/frame.width,maxHeight/frame.height);
-   const drawWidth=frame.width*scale,drawHeight=frame.height*scale;
+   // Sleep atlases retain their complete 288 × 216 source cells. Use
+   // one shared canvas size and destination rectangle for every pose so
+   // transparent silhouettes never change the rendered scale between frames.
+   const frameCanvas=actionFrames[0];
+   const scale=Math.min(maxWidth/frameCanvas.width,maxHeight/frameCanvas.height);
+   const drawWidth=frameCanvas.width*scale,drawHeight=frameCanvas.height*scale;
    ctx.drawImage(frame,sx-drawWidth/2,sy-drawHeight/2,drawWidth,drawHeight);
   }else ctx.drawImage(frame,sx-size/2,sy-size/2+bob,size,size);
  }
