@@ -501,6 +501,7 @@ function assignSleepJob(villager,world){
   villager.job={type:"sleep",phase:"to-mat",sleepingMatId:mat.id,path};
   villager.path=path;villager.target=null;villager.action=null;villager.state=path.length?"move":"sleep";
   villager.sleepingMatVertical=(mat.height||1)>(mat.width||2);
+  villager.sleepingFacing=villager.sleepingMatVertical?(villager.facing==="north"?"north":"south"):(villager.facing==="east"?"east":"west");
   if(!path.length){villager.job.phase="sleeping";villager.action="sleep";}
   return true;
  }
@@ -521,9 +522,12 @@ function updateSleepJob(villager,world,dt,now){
  if(job.phase==="to-mat"){
   if(!moveAlongPath(villager,world,dt))return false;
   job.phase="sleeping";villager.action="sleep";villager.state="sleep";villager.vx=0;villager.vy=0;
+  villager.sleepingFacing=villager.sleepingMatVertical?(villager.facing==="north"?"north":"south"):(villager.facing==="east"?"east":"west");
+  villager.animationTime=0;
   return true;
  }
  villager.action="sleep";villager.state="sleep";villager.path=[];villager.target=null;villager.vx=0;villager.vy=0;
+ villager.animationTime=(villager.animationTime||0)+dt;
  return false;
 }
 
@@ -706,6 +710,10 @@ function reconcileWorkerReservations(villagers,world){
   if(node.stumpWorkerId&&!active(node.stumpWorkerId,job=>job.stumpNodeId===node.id))delete node.stumpWorkerId;
   if(node.foodWorkerId&&!active(node.foodWorkerId,job=>job.foodNodeId===node.id))delete node.foodWorkerId;
  }
+}
+
+export function areAllVillagersSleeping(villagers){
+ return Array.isArray(villagers)&&villagers.length>0&&villagers.every(villager=>villager.job?.type==="sleep"&&villager.job.phase==="sleeping"&&villager.action==="sleep");
 }
 
 export function updateVillagers(villagers, world, deltaSeconds, now) {
