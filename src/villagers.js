@@ -174,7 +174,8 @@ function findStoredFoodSlot(world){
  return null;
 }
 export function requestVillagerEat(villager,world){
- if(!villager||villager.job?.type==="eat"||villager.eatRequested)return false;
+ if(!villager)return false;
+ if(villager.job?.type==="eat"||villager.eatRequested)return true;
  const loose=world.resources?.food||0,stored=findStoredFoodSlot(world);
  if(loose<=0&&!stored)return false;
  villager.eatRequested=true;return true;
@@ -563,9 +564,14 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     // hunger is critical; finish an item already being carried before eating.
     const wantsFood=!!villager.eatRequested||villager.needs.hunger<=25;
     if(wantsFood&&villager.job?.type!=="eat"&&!villager.carryType&&now>=(villager.nextEatAttempt||0)){
-      if(villager.job)releaseJob(villager,world);
-      if(assignEatJob(villager,world)){villager.eatRequested=false;changed=true;}
-      else{villager.eatRequested=false;villager.nextEatAttempt=now+5000;}
+      const foodAvailable=(world.resources?.food||0)>0||!!findStoredFoodSlot(world);
+      if(!foodAvailable){
+        villager.eatRequested=false;villager.nextEatAttempt=now+5000;
+      }else{
+        if(villager.job)releaseJob(villager,world);
+        if(assignEatJob(villager,world)){villager.eatRequested=false;changed=true;}
+        else{villager.eatRequested=false;villager.nextEatAttempt=now+5000;}
+      }
     }
     if(!villager.job)assignJob(villager,world,villagers);
     if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
