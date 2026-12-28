@@ -5,6 +5,10 @@
 **Palette:** Natural earth tones, muted greens, stone greys, warm wood, restrained highlights  
 **Camera:** Top-down orthographic square-grid world; never isometric.
 
+## Manual food selection
+
+When the selected settler's Eat command is active, every occupied food stack in operational Storage Rooms receives a restrained warm-gold tile highlight. Keep the sprite and stack count visible above the highlight. The inspection dock changes its helper text to instruct the player to tap a food tile; the command button becomes a clear Cancel action until a tile is chosen. The selection overlay must remain legible at the smallest supported mobile zoom and must not resemble a construction blueprint.
+
 ## Villager selection and inspection
 
 The selected cave person receives a restrained warm-gold ground ring that remains anchored to their world position. The bottom-left inspection dock uses the established dark olive settlement panels, thin muted borders, warm cream text, and compact readable labels. Needs bars use restrained earthy fills and clear numeric percentages. Keep the dock narrow enough to preserve the visible world on portrait iPhone screens. Needs is the first active tab; Stats and Gear may appear as disabled future tabs until implemented.
