@@ -65,6 +65,8 @@ Villagers have identity, health/condition, hunger, rest, skills, role/job, curre
 
 Tapping a cave person selects them, draws a clear world-space selection marker, smoothly centers and follows them with the camera, and opens a compact bottom-left inspection panel. Manual pan and pinch gestures temporarily suspend camera follow, then follow resumes. Tapping empty terrain deselects. The first Needs tab shows hunger and rest; Stats and Gear are reserved future tabs. Hunger and rest currently decline with simulation time (and respect pause/speed); recovery behaviors and survival consequences are future work.
 
+Cave people autonomously eat when hunger reaches 25% or lower. A berry is one food unit and restores 32 hunger points (about one-third of the bar). Food is consumed from the loose food pool first, then from an available food stack in an operational Storage Room. The selected settler also has a direct Eat command; it queues while the person is carrying something and takes priority over ordinary work once free. Eating is a short, stationary action that plays the matching directional animation before the villager resumes autonomous job selection. If no food is available, hunger remains low and automatic attempts retry after a short cooldown; no food is created by the eating system.
+
 ## 7. Construction
 
 Construction follows **designate → deliver materials → build → use**.
