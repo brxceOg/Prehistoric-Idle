@@ -86,6 +86,8 @@ Construction follows **designate → deliver materials → build → use**.
 
 Initial building families may include shelter, storage, food preparation, gathering/production, community, defense, military, and later animal-handling facilities.
 
+
+Construction work reservations (`workerId` fields on foundations, walls, storage stacks, and resource nodes) must never permanently block work after a reload or interrupted job. Villager jobs are runtime state; at the start of each simulation update, reconcile reservations against live villagers and their matching active jobs, clearing orphaned reservations so blueprints and demolition orders can be reassigned.
 ## 8. Resources
 
 Start with a small, legible economy: food, wood, stone, fibers/hides/bone, and knowledge/discoveries. Each resource must have a clear source, use, storage rule, and scarcity signal. Avoid adding currencies without distinct gameplay purpose. Storage Rooms are the first physical storage system: one item type per floor-tile slot, 50 units per slot.
