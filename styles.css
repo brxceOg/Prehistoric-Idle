@@ -68,4 +68,4 @@
 html,body,#game{touch-action:manipulation}button{touch-action:manipulation}
 
 
-.day-label{white-space:nowrap;font-variant-numeric:tabular-nums}.day-label span{color:#d8c79e;margin-left:3px;letter-spacing:.3px}@media(max-width:380px){.bottom-bar{gap:5px;padding:0 7px}.nav-action{min-width:50px}.day-label{font-size:8px;margin-right:2px}}
+.day-label{white-space:nowrap;font-variant-numeric:tabular-nums}.day-label #game-clock{color:#d8c79e;margin-left:3px;letter-spacing:.3px}.day-label #game-period{color:#d8c79e;margin-left:1px;letter-spacing:.3px}@media(max-width:380px){.bottom-bar{gap:5px;padding:0 7px}.nav-action{min-width:50px}.day-label{font-size:8px;margin-right:2px}}
