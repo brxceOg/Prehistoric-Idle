@@ -27,7 +27,7 @@ function canOccupy(world, x, y) {
 function makeVillager(id, species, x, y, phase) {
   return { id, species, x, y, homeX: x, homeY: y, vx: 0, vy: 0, target: null,
     path: [], job: null, state: "idle", action: null, carryType: null, facing: "south",
-    phase, nextDecision: 0, animationTime: 0 };
+    phase, nextDecision: 0, animationTime: 0, needs: { hunger: 100, rest: 100 }, selected: false };
 }
 
 export function createVillagers() {
@@ -494,6 +494,13 @@ function chooseDestination(villager, world, now) {
 export function updateVillagers(villagers, world, deltaSeconds, now) {
   const dt=Math.min(0.15,Math.max(0,deltaSeconds));let changed=false;
   for(const villager of villagers){
+    // Needs are expressed as remaining capacity: 100 is fully satisfied.
+    // Their rates use simulation time, so pause and speed controls apply.
+    villager.needs ||= {hunger:100,rest:100};
+    const oldHunger=Math.ceil(villager.needs.hunger),oldRest=Math.ceil(villager.needs.rest);
+    villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*0.06);
+    villager.needs.rest=Math.max(0,villager.needs.rest-dt*0.035);
+    if(Math.ceil(villager.needs.hunger)!==oldHunger||Math.ceil(villager.needs.rest)!==oldRest)changed=true;
     if(!villager.job)assignJob(villager,world,villagers);
     if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
     if(!villager.target&&now>=villager.nextDecision)chooseDestination(villager,world,now);
