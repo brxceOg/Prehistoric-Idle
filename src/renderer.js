@@ -399,6 +399,8 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  }
  for(const wall of construction.wallDrafts){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,{...wall,state:"draft"},camera,tileScreen,assets,construction,time,villagers);}
  for(const wall of construction.walls){const width=wall.type==="door"?(wall.width||1):1,height=wall.type==="door"?(wall.height||1):1;if(wall.x+width<minX||wall.x>maxX||wall.y+height<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction,time,villagers);}
+ // Furniture sits on top of floors and below villagers; it never blocks movement.
+ for(const item of construction.furniture||[]){if(item.x<minX||item.x>maxX||item.y<minY||item.y>maxY)continue;drawFurniture(ctx,item,camera,tileScreen,assets);}
  // Storage stacks are drawn on the exact floor tiles that hold them.
  for(const room of construction.rooms||[]){
   if(room.type!=="storage")continue;
