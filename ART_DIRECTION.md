@@ -5,6 +5,10 @@
 **Palette:** Natural earth tones, muted greens, stone greys, warm wood, restrained highlights  
 **Camera:** Top-down orthographic square-grid world; never isometric.
 
+## Villager selection and inspection
+
+The selected cave person receives a restrained warm-gold ground ring that remains anchored to their world position. The bottom-left inspection dock uses the established dark olive settlement panels, thin muted borders, warm cream text, and compact readable labels. Needs bars use restrained earthy fills and clear numeric percentages. Keep the dock narrow enough to preserve the visible world on portrait iPhone screens. Needs is the first active tab; Stats and Gear may appear as disabled future tabs until implemented.
+
 ## 1. Visual identity
 
 The game should feel like a dense, atmospheric prehistoric wilderness inhabited by a small, vulnerable human settlement. Use the supplied cave-person, flooring, grass/earth terrain, and timber-wall sheets as source material to be selectively cut down and adapted. They are starting references, not a requirement to use every frame or tile.
