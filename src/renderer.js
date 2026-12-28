@@ -316,20 +316,20 @@ function drawSettlers(ctx,camera,villagers,assets,time){
  for(const villager of villagers){
   const character=assets.characters[villager.species];
   if(!character)continue;
-  const action=villager.action==="eat"?"eat":villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
+  const action=villager.action==="sleep"?"sleep":villager.action==="eat"?"eat":villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
   const rows=character[action]||character.move;
   const row=Math.max(0,["south","north","west","east"].indexOf(villager.facing));
   // The replacement rear-view sheets correct the north-facing walk/idle pose.
   // Action-specific atlases remain in use while carrying, working, or eating.
   const frames=action==="move"&&row===1&&character.back?.length?character.back:rows?.[row];
   if(!frames?.length)continue;
-  const moving=villager.state==="move";
+  const moving=villager.state==="move",sleeping=action==="sleep";
   const actionFrames=action==="eat"?frames:action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
   const animating=moving||action==="work"||action==="eat";
   const frameIndex=action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
   const frame=animating?actionFrames[frameIndex]:actionFrames[0];
   const size=52*camera.zoom;
-  const bob=Math.sin(time/430+villager.phase)*1.15*camera.zoom;
+  const bob=sleeping?0:Math.sin(time/430+villager.phase)*1.15*camera.zoom;
   const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
   const sy=(villager.y*TILE_SIZE-camera.y)*camera.zoom;
   if(villager.selected){
@@ -338,7 +338,12 @@ function drawSettlers(ctx,camera,villagers,assets,time){
    ctx.ellipse(sx,sy+size*.29,Math.max(9,size*.31),Math.max(4,size*.115),0,0,Math.PI*2);
    ctx.fill();ctx.stroke();ctx.restore();
   }
-  ctx.drawImage(frame,sx-size/2,sy-size/2+bob,size,size);
+  if(sleeping){
+   ctx.save();ctx.translate(sx,sy);
+   if(villager.sleepingMatVertical)ctx.rotate(Math.PI/2);
+   ctx.drawImage(frame,-size*.39,-size*.19,size*.78,size*.38);
+   ctx.fillStyle="#f3dfae";ctx.globalAlpha=.78;ctx.font="bold "+Math.max(8,10*camera.zoom)+"px sans-serif";ctx.textAlign="center";ctx.fillText("z",size*.25,-size*.28);ctx.restore();
+  }else ctx.drawImage(frame,sx-size/2,sy-size/2+bob,size,size);
  }
 }
 const terrainCache = new WeakMap();
