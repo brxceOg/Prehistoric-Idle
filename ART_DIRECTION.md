@@ -11,7 +11,7 @@ When the selected settler's Eat command is active, every occupied food stack in 
 
 ## Villager selection and inspection
 
-The selected cave person receives a restrained warm-gold ground ring that remains anchored to their world position. The bottom-left inspection dock uses the established dark olive settlement panels, thin muted borders, warm cream text, and compact readable labels. Needs bars use restrained earthy fills and clear numeric percentages. Keep the dock narrow enough to preserve the visible world on portrait iPhone screens. Needs is the first active tab; Stats and Gear may appear as disabled future tabs until implemented.
+The selected cave person receives a restrained warm-gold ground ring that remains anchored to their world position. While selected and actively moving along a task path, draw that person's current route as a faint warm-cream dashed line from their live position through the remaining path waypoints. Keep it beneath character sprites, subtle over both terrain and interior floors, and hidden for unselected people or when no path remains. The bottom-left inspection dock uses the established dark olive settlement panels, thin muted borders, warm cream text, and compact readable labels. Needs bars use restrained earthy fills and clear numeric percentages. Keep the dock narrow enough to preserve the visible world on portrait iPhone screens. Needs is the first active tab; Stats and Gear may appear as disabled future tabs until implemented.
 
 ## Eating animation sheets
 
