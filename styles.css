@@ -56,3 +56,9 @@
 .villager-command span{font-size:13px;color:#d6a45e}
 
 .villager-command[aria-pressed="true"]{background:#5a5035;border-color:#e0bd79;color:#fff0cc}
+
+/* Selected ground-item inspection uses the same compact dock language. */
+.ground-item-panel .ground-item-details{display:flex;align-items:center;justify-content:space-between;margin-top:14px;color:#d8c79e;font-size:11px;font-variant-numeric:tabular-nums}
+.ground-item-panel .ground-item-details span:last-child{color:#9f9b87;font-size:8px;letter-spacing:1px}
+.ground-item-track{height:8px;margin-top:7px;overflow:hidden;border:1px solid #46503b;border-radius:5px;background:#10170f}
+.ground-item-track span{display:block;height:100%;background:#c59b5e;transition:width .18s linear}
