@@ -100,7 +100,7 @@ export function ensureConstructionLayer(world) {
     wallEdges: Array.isArray(current.wallEdges) ? current.wallEdges : [],
     doorDrafts: Array.isArray(current.doorDrafts) ? current.doorDrafts : [],
     doors: Array.isArray(current.doors) ? current.doors : [],
-    furniture: Array.isArray(current.furniture) ? current.furniture : [],
+    furniture: Array.isArray(current.furniture) ? current.furniture.map(item=>{if(item.type!=="sleeping-mat")return item;if(!item.width||!item.height){item.rotation=item.rotation===1?1:0;item.width=item.rotation?1:2;item.height=item.rotation?2:1;item.variant=(item.rotation?0:2)+((item.variant||0)%2);}return item;}) : [],
     rooms: Array.isArray(current.rooms) ? current.rooms : [],
     nextId: Number.isInteger(current.nextId) && current.nextId > 0 ? current.nextId : 1
   };
@@ -368,24 +368,28 @@ export function removeWallOrMarkDemolitionAt(world,x,y) {
 }
 
 
-export function validateFurniturePlacement(world,x,y,agents=[]){
- const cell=cellAt(world,x,y);if(!cell)return {valid:false,reason:"Outside the explored map"};
- if(!cell.buildable||cell.nodeId)return {valid:false,reason:"Unsuitable ground"};
- if(cell.buildingId)return {valid:false,reason:"Occupied by an existing structure"};
- const layer=ensureConstructionLayer(world);
- if([...layer.walls,...layer.wallDrafts].some(item=>item.x===x&&item.y===y))return {valid:false,reason:"A wall occupies this tile"};
- if(layer.furniture.some(item=>item.x===x&&item.y===y))return {valid:false,reason:"A sleeping mat already occupies this tile"};
- if(agents.some(agent=>Math.floor(agent.x)===x&&Math.floor(agent.y)===y))return {valid:false,reason:"Villagers need to move clear of the site"};
- return {valid:true};
+
+export function validateFurniturePlacement(world,x,y,agents=[],rotation=0){
+ const vertical=rotation%2===1,width=vertical?1:2,height=vertical?2:1,layer=ensureConstructionLayer(world);
+ for(let oy=0;oy<height;oy++)for(let ox=0;ox<width;ox++){
+  const tx=x+ox,ty=y+oy,cell=cellAt(world,tx,ty);
+  if(!cell)return {valid:false,reason:"The sleeping mat must fit inside the explored map"};
+  if(!cell.buildable||cell.nodeId)return {valid:false,reason:"Unsuitable ground"};
+  if(cell.buildingId)return {valid:false,reason:"A building occupies part of this sleeping mat"};
+  if([...layer.walls,...layer.wallDrafts].some(item=>item.x===tx&&item.y===ty))return {valid:false,reason:"A wall occupies part of this sleeping mat"};
+  if(layer.furniture.some(item=>tx>=item.x&&tx<item.x+(item.width||2)&&ty>=item.y&&ty<item.y+(item.height||1)))return {valid:false,reason:"Another piece of furniture occupies this space"};
+  if(agents.some(agent=>Math.floor(agent.x)===tx&&Math.floor(agent.y)===ty))return {valid:false,reason:"Villagers need to move clear of the site"};
+ }
+ return {valid:true,width,height,rotation:rotation%2};
 }
-export function placeFurniture(world,x,y,agents=[]){
- const check=validateFurniturePlacement(world,x,y,agents);if(!check.valid)return check;
- const layer=ensureConstructionLayer(world);
- const furniture={id:layer.nextId++,type:"sleeping-mat",x,y,variant:((x*7+y*13+world.seed)>>>0)%4,state:"planned",constructionProgress:0};
+export function placeFurniture(world,x,y,agents=[],rotation=0){
+ const check=validateFurniturePlacement(world,x,y,agents,rotation);if(!check.valid)return check;
+ const layer=ensureConstructionLayer(world),variant=(rotation%2===1?0:2)+(((x*7+y*13+world.seed)>>>0)%2);
+ const furniture={id:layer.nextId++,type:"sleeping-mat",x,y,width:check.width,height:check.height,rotation:rotation%2,variant,state:"planned",constructionProgress:0};
  layer.furniture.push(furniture);return {valid:true,furniture};
 }
 export function removeFurnitureOrMarkDemolitionAt(world,x,y){
- const layer=ensureConstructionLayer(world),index=layer.furniture.findIndex(item=>item.x===x&&item.y===y);
+ const layer=ensureConstructionLayer(world),index=layer.furniture.findIndex(item=>x>=item.x&&x<item.x+(item.width||2)&&y>=item.y&&y<item.y+(item.height||1));
  if(index<0)return null;
  const furniture=layer.furniture[index];
  if(furniture.state==="planned"){layer.furniture.splice(index,1);return {action:"removed-blueprint"};}

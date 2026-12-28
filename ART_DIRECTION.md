@@ -129,3 +129,8 @@ The replacement rear-view character sheets are `IMG_1751.jpeg` (male) and `IMG_1
 ## Sleeping-mat furniture atlas
 
 `IMG_1753.jpeg` is the sleeping-mat furniture sheet. It is loaded as a four-column, single-row JPEG atlas; the runtime derives each cell width from the decoded image dimensions and preserves the complete cell bounds. The four cells contain alternate mat designs/orientations and are used as deterministic visual variants for placed sleeping mats. Remove the magenta JPEG matte per cell, including enclosed pockets, without trimming or independently recentering the artwork. Render each mat proportionally within one square grid tile, on top of the ground/floor and beneath villagers. Sleeping mats are walkable floor furniture: they do not occupy the cell's movement or building collision. Planned mats use a restrained blueprint treatment; demolition-planned mats receive the established warm red demolition overlay.
+
+
+## Two-tile sleeping mats
+
+Sleeping mats occupy a true 2 × 1 or 1 × 2 grid footprint. The horizontal variants are the third and fourth cells of `IMG_1753.jpeg`; the vertical variants are the first and second cells. Preserve each full atlas cell and its alpha-keyed silhouette, select a variant that matches the chosen footprint orientation, and scale it to fill the corresponding two-tile bounds without stretching. Render the complete sprite and a strong cyan dashed footprint for planned/under-construction mats so the designation remains visible at gameplay zoom. Completed mats remain fully visible at the same world scale; demolition plans receive a warm red overlay and cross. The rotation control and R key toggle the footprint between horizontal 2 × 1 and vertical 1 × 2.

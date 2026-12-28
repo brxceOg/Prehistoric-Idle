@@ -89,14 +89,16 @@ function drawBuilding(ctx,b,d,camera,size,assets){
  ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
 
+
 function drawFurniture(ctx,item,camera,size,assets){
- const sprite=assets?.furnitureMats?.[item.variant??0];if(!sprite)return;
+ const vertical=(item.height||1)>(item.width||2),spanW=(item.width||2)*size,spanH=(item.height||1)*size;
  const x=(item.x*TILE_SIZE-camera.x)*camera.zoom,y=(item.y*TILE_SIZE-camera.y)*camera.zoom;
- const max=size*.9,scale=Math.min(max/sprite.width,max/sprite.height),w=sprite.width*scale,h=sprite.height*scale;
- ctx.save();if(item.state==="planned")ctx.globalAlpha=.62;
- ctx.drawImage(sprite,x+(size-w)/2,y+(size-h)/2,w,h);
- if(item.state==="demolition-planned"){ctx.fillStyle="#b94f3c44";ctx.fillRect(x,y,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);ctx.beginPath();ctx.moveTo(x+size*.2,y+size*.2);ctx.lineTo(x+size*.8,y+size*.8);ctx.moveTo(x+size*.8,y+size*.2);ctx.lineTo(x+size*.2,y+size*.8);ctx.stroke();}
- else if(item.state!=="completed"){ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1,camera.zoom);ctx.setLineDash([Math.max(3,size*.15),Math.max(2,size*.1)]);ctx.strokeRect(x+1,y+1,size-2,size-2);ctx.setLineDash([]);}
+ const sprite=assets?.furnitureMats?.[item.variant??(vertical?0:2)];if(!sprite)return;
+ const scale=Math.min(spanW*.96/sprite.width,spanH*.96/sprite.height),w=sprite.width*scale,h=sprite.height*scale;
+ ctx.save();if(item.state==="planned"||item.state==="building")ctx.globalAlpha=.9;
+ ctx.drawImage(sprite,x+(spanW-w)/2,y+(spanH-h)/2,w,h);
+ if(item.state==="demolition-planned"){ctx.fillStyle="#b94f3c55";ctx.fillRect(x,y,spanW,spanH);ctx.strokeStyle="#ff9b86";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(x+spanW*.12,y+spanH*.12);ctx.lineTo(x+spanW*.88,y+spanH*.88);ctx.moveTo(x+spanW*.88,y+spanH*.12);ctx.lineTo(x+spanW*.12,y+spanH*.88);ctx.stroke();}
+ else if(item.state!=="completed"){ctx.fillStyle="#55c9d522";ctx.fillRect(x,y,spanW,spanH);ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(2,camera.zoom*1.8);ctx.setLineDash([Math.max(4,size*.2),Math.max(3,size*.12)]);ctx.strokeRect(x+2,y+2,spanW-4,spanH-4);ctx.setLineDash([]);}
  ctx.restore();
 }
 
@@ -462,9 +464,9 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);
  }else if(preview?.type==="sleeping-mat"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
-  const check=validateFurniturePlacement(world,preview.x,preview.y,villagers),sprite=assets?.furnitureMats?.[((preview.x*7+preview.y*13+world.seed)>>>0)%4];
-  if(sprite){const max=tileScreen*.9,scale=Math.min(max/sprite.width,max/sprite.height),w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .68 : .35;ctx.drawImage(sprite,px+(tileScreen-w)/2,py+(tileScreen-h)/2,w,h);ctx.restore();}
-  ctx.save();ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
+  const check=validateFurniturePlacement(world,preview.x,preview.y,villagers,preview.rotation),vertical=preview.rotation===1,spanW=(vertical?1:2)*tileScreen,spanH=(vertical?2:1)*tileScreen,variant=(vertical?0:2)+(((preview.x*7+preview.y*13+world.seed)>>>0)%2),sprite=assets?.furnitureMats?.[variant];
+  if(sprite){const scale=Math.min(spanW*.96/sprite.width,spanH*.96/sprite.height),w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .92 : .3;ctx.drawImage(sprite,px+(spanW-w)/2,py+(spanH-h)/2,w,h);ctx.restore();}
+  ctx.save();ctx.fillStyle=check.valid?"#55c9d52b":"#d85c4b44";ctx.fillRect(px,py,spanW,spanH);ctx.strokeStyle=check.valid?"#a7eee1":"#ff9b86";ctx.lineWidth=Math.max(2,camera.zoom*1.8);ctx.setLineDash([Math.max(5,tileScreen*.2),Math.max(3,tileScreen*.12)]);ctx.strokeRect(px+2,py+2,spanW-4,spanH-4);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="room-storage"){
   const enclosure=findEnclosedRoomAt(world,preview.x,preview.y);
   ctx.save();
