@@ -220,6 +220,29 @@ function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
   );
 }
 
+function sharedVisibleFrameBounds(frames, padding = 4) {
+  // Find one union silhouette box across the whole animation row. Every
+  // pose is cropped to this exact rectangle, so the character fills the
+  // mat naturally without per-frame scale or anchor changes.
+  let minX=frames[0].width,minY=frames[0].height,maxX=-1,maxY=-1;
+  for(const frame of frames){
+    const pixels=frame.getContext("2d",{willReadFrequently:true}).getImageData(0,0,frame.width,frame.height).data;
+    for(let y=0;y<frame.height;y++)for(let x=0;x<frame.width;x++){
+      if(pixels[(y*frame.width+x)*4+3]===0)continue;
+      minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+    }
+  }
+  if(maxX<minX)return frames;
+  const left=Math.max(0,minX-padding),top=Math.max(0,minY-padding);
+  const right=Math.min(frames[0].width,maxX+padding+1),bottom=Math.min(frames[0].height,maxY+padding+1);
+  return frames.map(frame=>{
+    const crop=document.createElement("canvas");
+    crop.width=right-left;crop.height=bottom-top;
+    crop.getContext("2d").drawImage(frame,left,top,crop.width,crop.height,0,0,crop.width,crop.height);
+    return crop;
+  });
+}
+
 export async function loadGameAssets() {
   const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, maleEating, femaleEating, maleBack, femaleBack, sleepingMats, maleSleep, femaleSleep] = await Promise.all([
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
@@ -302,8 +325,8 @@ export async function loadGameAssets() {
   const matCellWidth=sleepingMats.naturalWidth/4;
   const furnitureMats=Array.from({length:4},(_,index)=>keyedCrop(sleepingMats,Math.round(index*matCellWidth),0,Math.round((index+1)*matCellWidth)-Math.round(index*matCellWidth),sleepingMats.naturalHeight,true,true));
   const characters = {
-    male: { move: directionalFrames(maleMove), back: directionalFrames(maleBack, true)[1], carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating), sleep: directionalFrames(maleSleep, true, false) },
-    female: { move: directionalFrames(femaleMove), back: directionalFrames(femaleBack, true)[1], carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating), sleep: directionalFrames(femaleSleep, true, false) }
+    male: { move: directionalFrames(maleMove), back: directionalFrames(maleBack, true)[1], carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating), sleep: directionalFrames(maleSleep, true, false).map(frames => sharedVisibleFrameBounds(frames)) },
+    female: { move: directionalFrames(femaleMove), back: directionalFrames(femaleBack, true)[1], carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating), sleep: directionalFrames(femaleSleep, true, false).map(frames => sharedVisibleFrameBounds(frames)) }
   };
   return { ground, grassTiles, wallCells, resourceAtlases, storageItems, furnitureMats, doors: doorAtlases, people: legacyPeople, characters };
 }
