@@ -239,7 +239,7 @@ function wallConnectionSprite(wall,construction,assets){
  const has=(dx,dy)=>{
   const nx=wall.x+dx,ny=wall.y+dy;
   return allWalls.some(other=>{
-   if(other.id===wall.id||other.type==="door"||other.state==="demolition-planned")return false;
+   if((wall.id!=null&&other.id===wall.id)||other.type==="door"||other.state==="demolition-planned")return false;
    return other.x===nx&&other.y===ny;
   })||allDoors.some(door=>{
    if(door.state==="demolition-planned")return false;
@@ -499,7 +499,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  }else if(preview?.type==="sleeping-mat"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateFurniturePlacement(world,preview.x,preview.y,villagers,preview.rotation),vertical=preview.rotation===1,spanW=(vertical?1:2)*tileScreen,spanH=(vertical?2:1)*tileScreen,variant=(vertical?0:2)+(((preview.x*7+preview.y*13+world.seed)>>>0)%2),sprite=assets?.furnitureMats?.[variant];
-  if(sprite){const scale=vertical?spanH*.96/sprite.height:spanW*.96/sprite.width,w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .92 : .3;ctx.drawImage(sprite,px+(spanW-w)/2,py+(spanH-h)/2,w,h);ctx.restore();}
+  if(sprite){const scale=vertical?spanH*.96/sprite.height:spanW*.96/sprite.width,w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .64 : .3;ctx.drawImage(sprite,px+(spanW-w)/2,py+(spanH-h)/2,w,h);ctx.restore();}
   ctx.save();ctx.fillStyle=check.valid?"#55c9d52b":"#d85c4b44";ctx.fillRect(px,py,spanW,spanH);ctx.strokeStyle=check.valid?"#a7eee1":"#ff9b86";ctx.lineWidth=Math.max(2,camera.zoom*1.8);ctx.setLineDash([Math.max(5,tileScreen*.2),Math.max(3,tileScreen*.12)]);ctx.strokeRect(px+2,py+2,spanW-4,spanH-4);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="room-storage"){
   const enclosure=findEnclosedRoomAt(world,preview.x,preview.y);
