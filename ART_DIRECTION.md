@@ -9,6 +9,10 @@
 
 The selected cave person receives a restrained warm-gold ground ring that remains anchored to their world position. The bottom-left inspection dock uses the established dark olive settlement panels, thin muted borders, warm cream text, and compact readable labels. Needs bars use restrained earthy fills and clear numeric percentages. Keep the dock narrow enough to preserve the visible world on portrait iPhone screens. Needs is the first active tab; Stats and Gear may appear as disabled future tabs until implemented.
 
+## Eating animation sheets
+
+`IMG_1749.jpeg` (male) and `IMG_1750.jpeg` (female) are 1024 × 1024 JPEG atlases with a magenta matte and a 4 × 4 grid of 256 × 256 cells. Rows are south/front, north/back, west-facing profile, and east-facing profile. Columns are the four sequential eating poses: holding berries, raising them, taking a bite, and lowering the hand. Key the magenta matte per full cell but retain the full 256 × 256 cell bounds so the body anchor does not jump between frames. Render the four frames as a one-shot animation at a consistent cadence; hold the final lowered-hand frame briefly until the action completes. Do not stretch or independently recenter frames.
+
 ## 1. Visual identity
 
 The game should feel like a dense, atmospheric prehistoric wilderness inhabited by a small, vulnerable human settlement. Use the supplied cave-person, flooring, grass/earth terrain, and timber-wall sheets as source material to be selectively cut down and adapted. They are starting references, not a requirement to use every frame or tile.
