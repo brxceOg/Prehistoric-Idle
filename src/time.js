@@ -27,7 +27,9 @@ export function getClockParts(ticks = START_TIME_TICKS) {
 
 export function formatGameClock(ticks = START_TIME_TICKS) {
   const { hour, minute } = getClockParts(ticks);
-  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+  const displayHour = hour % 12 || 12;
+  const period = hour < 12 ? "AM" : "PM";
+  return displayHour + ":" + String(minute).padStart(2, "0") + " " + period;
 }
 
 export function getDaylightLevel(ticks = START_TIME_TICKS) {
