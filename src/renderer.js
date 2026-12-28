@@ -268,15 +268,16 @@ function drawSettlers(ctx,camera,villagers,assets,time){
  for(const villager of villagers){
   const character=assets.characters[villager.species];
   if(!character)continue;
-  const action=villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
+  const action=villager.action==="eat"?"eat":villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
   const rows=character[action]||character.move;
   const row=Math.max(0,["south","north","west","east"].indexOf(villager.facing));
   const frames=rows?.[row];
   if(!frames?.length)continue;
   const moving=villager.state==="move";
-  const actionFrames=action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
-  const animating=moving||action==="work";
-  const frame=animating?actionFrames[Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length]:actionFrames[0];
+  const actionFrames=action==="eat"?frames:action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
+  const animating=moving||action==="work"||action==="eat";
+  const frameIndex=action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
+  const frame=animating?actionFrames[frameIndex]:actionFrames[0];
   const size=64*camera.zoom;
   const bob=Math.sin(time/430+villager.phase)*1.15*camera.zoom;
   const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
