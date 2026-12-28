@@ -378,6 +378,10 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    ctx.strokeStyle="#e3c78333";ctx.lineWidth=Math.max(.7,camera.zoom*.7);ctx.strokeRect(px+.5,py+.5,tileScreen-1,tileScreen-1);ctx.restore();
   }
   for(const slot of room.storageSlots||[]){
+   if(preview?.type==="food-selection"&&slot.item==="food"&&slot.count>0&&slot.x>=minX&&slot.x<=maxX&&slot.y>=minY&&slot.y<=maxY){
+    const fx=(slot.x*TILE_SIZE-camera.x)*camera.zoom,fy=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
+    ctx.save();ctx.fillStyle="#e9c66a35";ctx.fillRect(fx,fy,tileScreen,tileScreen);ctx.strokeStyle="#f4d58a";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.strokeRect(fx+2,fy+2,tileScreen-4,tileScreen-4);ctx.restore();
+   }
    if(!slot.count||slot.x<minX||slot.x>maxX||slot.y<minY||slot.y>maxY)continue;
    const px=(slot.x*TILE_SIZE-camera.x)*camera.zoom,py=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
    if(tileScreen<17)continue;
