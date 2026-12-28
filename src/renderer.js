@@ -281,6 +281,12 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const bob=Math.sin(time/430+villager.phase)*1.15*camera.zoom;
   const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
   const sy=(villager.y*TILE_SIZE-camera.y)*camera.zoom;
+  if(villager.selected){
+   ctx.save();ctx.strokeStyle="#f0c879";ctx.fillStyle="#f0c87922";
+   ctx.lineWidth=Math.max(1.5,2*camera.zoom);ctx.beginPath();
+   ctx.ellipse(sx,sy+size*.29,Math.max(9,size*.31),Math.max(4,size*.115),0,0,Math.PI*2);
+   ctx.fill();ctx.stroke();ctx.restore();
+  }
   ctx.drawImage(frame,sx-size/2,sy-size/2+bob,size,size);
  }
 }
