@@ -101,6 +101,7 @@ export function loadWorld() {
     for (const wall of world.construction.wallDrafts) delete wall.workerId;
     for (const door of world.construction.doorDrafts) delete door.workerId;
     for (const room of world.construction.rooms) for (const slot of room.storageSlots||[]) delete slot.workerId;
+    for (const furniture of world.construction.furniture||[]) delete furniture.sleepingVillagerId;
     rebuildOccupancy(world);
     if (data.version < SAVE_VERSION) saveWorld(world);
     return world;
