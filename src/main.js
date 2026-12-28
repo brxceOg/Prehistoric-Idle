@@ -8,10 +8,11 @@ document.addEventListener("wheel",event=>{if(event.ctrlKey||event.metaKey)event.
 document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&(["+","=","-","_","0"].includes(event.key)||["NumpadAdd","NumpadSubtract","Numpad0"].includes(event.code)))event.preventDefault();});const loadedWorld=loadWorld();let world=loadedWorld||generateWorld(makeSeed()),assets=null,selectedType=null,selectedDoorType="timber-swing",destroyFoundationMode=false,destroyWallMode=false,destroyDoorMode=false,destroyFurnitureMode=false,selectedRoomId=null,foodSelectionMode=false,rotation=0,previewCell={x:31,y:31},toastStamp=0,dirty=false,renderQueued=false;const pointers=new Map();const villagers=createVillagers();let gesture=null,lastFrameTime=0,loopActive=false,simulationPaused=false,simulationSpeed=1,selectedVillagerId=null,selectedGroundItem=null,followResumeAt=0,lastVillagerPanelState="";
 const toastEl=document.getElementById("toast"),panel=document.getElementById("build-panel"),placementHint=document.getElementById("placement-hint");
 function updateGameClock(){
- const {day}=getClockParts(world.gameTimeTicks);
- const dayNode=document.getElementById("game-day"),clockNode=document.getElementById("game-clock");
+ const {day,hour,minute}=getClockParts(world.gameTimeTicks);
+ const dayNode=document.getElementById("game-day"),clockNode=document.getElementById("game-clock"),periodNode=document.getElementById("game-period");
  if(dayNode)dayNode.textContent=String(day).padStart(2,"0");
- if(clockNode)clockNode.textContent=formatGameClock(world.gameTimeTicks);
+ if(clockNode)clockNode.textContent=(hour%12||12)+":"+String(minute).padStart(2,"0");
+ if(periodNode)periodNode.textContent=hour<12?"AM":"PM";
 }
 updateGameClock();
 document.getElementById("seed-label").textContent="WORLD "+String(world.seed).padStart(6,"0").slice(-6);camera.resize(canvas.clientWidth,canvas.clientHeight);camera.centerOnWorld(32*32,32*32);
