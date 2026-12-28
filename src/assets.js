@@ -302,8 +302,8 @@ export async function loadGameAssets() {
   const matCellWidth=sleepingMats.naturalWidth/4;
   const furnitureMats=Array.from({length:4},(_,index)=>keyedCrop(sleepingMats,Math.round(index*matCellWidth),0,Math.round((index+1)*matCellWidth)-Math.round(index*matCellWidth),sleepingMats.naturalHeight,true,true));
   const characters = {
-    male: { move: directionalFrames(maleMove), back: directionalFrames(maleBack, true)[1], carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating), sleep: directionalFrames(maleSleep, true, true) },
-    female: { move: directionalFrames(femaleMove), back: directionalFrames(femaleBack, true)[1], carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating), sleep: directionalFrames(femaleSleep, true, true) }
+    male: { move: directionalFrames(maleMove), back: directionalFrames(maleBack, true)[1], carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating), sleep: directionalFrames(maleSleep, true, false) },
+    female: { move: directionalFrames(femaleMove), back: directionalFrames(femaleBack, true)[1], carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating), sleep: directionalFrames(femaleSleep, true, false) }
   };
   return { ground, grassTiles, wallCells, resourceAtlases, storageItems, furnitureMats, doors: doorAtlases, people: legacyPeople, characters };
 }
