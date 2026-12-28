@@ -594,6 +594,7 @@ function assignJob(villager, world, villagers=[]) {
 }
 
 function updateJob(villager, world, dt, now) {
+  if(villager.job?.type==="sleep")return updateSleepJob(villager,world,dt,now);
   if(villager.job?.type==="eat")return updateEatJob(villager,world,dt,now);
   if(villager.job?.wallId)return updateWallJob(villager,world,dt,now);
   if(villager.job?.furnitureId)return updateFurnitureJob(villager,world,dt,now);
@@ -696,7 +697,10 @@ function reconcileWorkerReservations(villagers,world){
  const layer=ensureConstructionLayer(world);
  for(const tile of layer.foundations||[])if(tile.workerId&&!active(tile.workerId,job=>job.foundationId===tile.id))delete tile.workerId;
  for(const wall of layer.walls||[])if(wall.workerId&&!active(wall.workerId,job=>job.wallId===wall.id))delete wall.workerId;
- for(const furniture of layer.furniture||[])if(furniture.workerId&&!active(furniture.workerId,job=>job.furnitureId===furniture.id))delete furniture.workerId;
+ for(const furniture of layer.furniture||[]){
+  if(furniture.workerId&&!active(furniture.workerId,job=>job.furnitureId===furniture.id))delete furniture.workerId;
+  if(furniture.sleepingVillagerId&&!villagers.some(person=>person.id===furniture.sleepingVillagerId&&person.job?.type==="sleep"&&person.job.sleepingMatId===furniture.id))delete furniture.sleepingVillagerId;
+ }
  for(const room of layer.rooms||[])for(const slot of room.storageSlots||[])if(slot.workerId&&!active(slot.workerId,job=>job.storageRoomId===room.id&&job.slotX===slot.x&&job.slotY===slot.y))delete slot.workerId;
  for(const node of world.nodes||[]){
   if(node.stumpWorkerId&&!active(node.stumpWorkerId,job=>job.stumpNodeId===node.id))delete node.stumpWorkerId;
