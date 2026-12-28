@@ -263,6 +263,23 @@ function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=
   ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.restore();
  }
 }
+function drawSelectedVillagerRoute(ctx,camera,villagers){
+ const villager=villagers?.find(person=>person.selected);
+ const path=villager?.path;
+ if(!path?.length)return;
+ const point=(x,y)=>({x:(x*TILE_SIZE-camera.x)*camera.zoom,y:(y*TILE_SIZE-camera.y)*camera.zoom});
+ const points=[point(villager.x,villager.y),...path.map(step=>point(step.x+.5,step.y+.5))];
+ ctx.save();
+ ctx.lineCap="round";ctx.lineJoin="round";
+ // A quiet two-pass stroke keeps the route legible over both terrain and
+ // thatch without competing with construction previews or the selected unit.
+ ctx.globalAlpha=.32;ctx.strokeStyle="#17231c";ctx.lineWidth=Math.max(3,camera.zoom*5);
+ ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.stroke();
+ ctx.globalAlpha=.58;ctx.strokeStyle="#e6d39b";ctx.lineWidth=Math.max(1.25,camera.zoom*1.7);
+ ctx.setLineDash([Math.max(3,camera.zoom*5),Math.max(2,camera.zoom*3)]);
+ ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.stroke();
+ ctx.restore();
+}
 function drawSettlers(ctx,camera,villagers,assets,time){
  if(!assets?.characters||!villagers)return;
  for(const villager of villagers){
@@ -408,6 +425,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
  }
+ drawSelectedVillagerRoute(ctx,camera,villagers);
  drawSettlers(ctx,camera,villagers,assets,time);
  if(preview?.type==="wall"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
