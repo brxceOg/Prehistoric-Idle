@@ -102,7 +102,7 @@ function drawFoundationSurface(ctx,surface,x,y,size){
  ctx.restore();
 }
 function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
- const walls=world.construction?.walls||[];
+ const walls=[...(world.construction?.walls||[]),...(world.construction?.wallDrafts||[])];
  const neighbors=[
   {x:tile.x,y:tile.y-1,side:"south"},
   {x:tile.x+1,y:tile.y,side:"west"},
@@ -111,7 +111,7 @@ function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
  ];
  for(const neighbor of neighbors){
   const wall=walls.find(item=>item.x===neighbor.x&&item.y===neighbor.y&&
-   ["building","completed","demolition-planned"].includes(item.state));
+   ["planned","draft","building","completed","demolition-planned"].includes(item.state));
   if(!wall)continue;
   const wx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom);
   const wy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
@@ -200,7 +200,7 @@ function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1,time=0,v
  }
  ctx.restore();
 }
-function getWallConnectionSprite(wall,construction,assets){const all=[...(construction.walls||[]),...(construction.wallDrafts||[])];const has=(dx,dy)=>{const nx=wall.x+dx,ny=wall.y+dy;return all.some(other=>{if(other.id===wall.id||other.state==="demolition-planned")return false;if(other.type!=="door")return other.x===nx&&other.y===ny;const dw=other.width||1,dh=other.height||1;if(other.orientation==="horizontal")return ny===other.y&&nx>=other.x&&nx<other.x+dw;if(other.orientation==="vertical")return nx===other.x&&ny>=other.y&&ny<other.y+dh;return false;});};const n=has(0,-1),e=has(1,0),south=has(0,1),west=has(-1,0),row=n?(south?2:3):(south?1:0),col=e?(west?2:1):(west?3:0);return assets?.wallCells?.[row]?.[col]||null;}
+function getWallConnectionSprite(wall,construction,assets){const all=[...(construction.walls||[]),...(construction.wallDrafts||[])];const has=(dx,dy)=>{const nx=wall.x+dx,ny=wall.y+dy;return all.some(other=>{if((other.id!=null&&other.id===wall.id)||(other.x===wall.x&&other.y===wall.y&&other.type===wall.type)||other.state==="demolition-planned")return false;if(other.type!=="door")return other.x===nx&&other.y===ny;const dw=other.width||1,dh=other.height||1;if(other.orientation==="horizontal")return ny===other.y&&nx>=other.x&&nx<other.x+dw;if(other.orientation==="vertical")return nx===other.x&&ny>=other.y&&ny<other.y+dh;return false;});};const n=has(0,-1),e=has(1,0),south=has(0,1),west=has(-1,0),row=n?(south?2:3):(south?1:0),col=e?(west?2:1):(west?3:0);return assets?.wallCells?.[row]?.[col]||null;}
 function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=[]){
  const sx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
  if(wall.type==="door"&&(wall.state==="completed"||wall.state==="building"||wall.state==="demolition-planned")){
