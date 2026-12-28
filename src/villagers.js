@@ -668,8 +668,9 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     // food and rest faster. Rates use simulation time (pause/speed aware).
     villager.needs ||= {hunger:100,rest:100};
     const oldHunger=Math.ceil(villager.needs.hunger),oldRest=Math.ceil(villager.needs.rest);
-    const working=!!villager.job&&villager.job.type!=="eat";
-    const moving=!!villager.path?.length||villager.state==="move";
+    const workPhase=["harvest","build","demolish","deliver","clear-stump"].includes(villager.job?.phase);
+    const working=!!villager.job&&villager.job.type!=="eat"&&(villager.action==="work"||workPhase);
+    const moving=!working&&(!!villager.path?.length||villager.state==="move");
     const hungerRate=working?0.18:moving?0.09:0.06;
     const restRate=working?0.105:moving?0.055:0.035;
     villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*hungerRate);
