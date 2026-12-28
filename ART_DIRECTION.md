@@ -15,7 +15,7 @@ The selected cave person receives a restrained warm-gold ground ring that remain
 
 ## Eating animation sheets
 
-`IMG_1749.jpeg` (male) and `IMG_1750.jpeg` (female) are 1024 × 1024 JPEG atlases with a magenta matte and a 4 × 4 grid of 256 × 256 cells. Rows are south/front, north/back, west-facing profile, and east-facing profile. Columns are the four sequential eating poses: holding berries, raising them, taking a bite, and lowering the hand. Key the magenta matte per full cell but retain the full 256 × 256 cell bounds so the body anchor does not jump between frames. Render the four frames as a one-shot animation at a consistent cadence; hold the final lowered-hand frame briefly until the action completes. Do not stretch or independently recenter frames.
+`IMG_1749.jpeg` (male) and `IMG_1750.jpeg` (female) are 1152 × 864 JPEG atlases with a magenta matte and a 4 × 4 grid of 288 × 216 cells. Rows are south/front, north/back, west-facing profile, and east-facing profile. Columns are the four sequential eating poses: holding berries, raising them, taking a bite, and lowering the hand. Key the magenta matte per full cell but retain the full 288 × 216 cell bounds so the body anchor does not jump between frames. Render the four frames as a one-shot animation at a consistent cadence; hold the final lowered-hand frame briefly until the action completes. Do not stretch or independently recenter frames. Derive crop boundaries from the decoded sheet dimensions (288 × 216 for the current sheets); never use a hard-coded 256 × 256 crop for these atlases.
 
 ## 1. Visual identity
 
