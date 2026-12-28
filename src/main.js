@@ -1,21 +1,22 @@
 import{Camera}from"./camera.js";import{generateWorld,makeSeed,placeBuilding,placeFoundationDraft,confirmFoundationDrafts,removeBlueprintAt,removeFoundationOrMarkDemolitionAt,placeWallDraft,confirmWallDrafts,removeWallOrMarkDemolitionAt,placeDoorDraft,confirmDoorDrafts,removeDoorOrMarkDemolitionAt,designateStorageRoomAt,getRoomStatus}from"./world.js";import{BUILDINGS,renderWorld}from"./renderer.js";import{loadWorld,saveWorld}from"./storage.js";import{loadGameAssets}from"./assets.js";import{createVillagers,updateVillagers}from"./villagers.js";
-const canvas=document.getElementById("world"),ctx=canvas.getContext("2d",{alpha:false}),camera=new Camera();const loadedWorld=loadWorld();let world=loadedWorld||generateWorld(makeSeed()),assets=null,selectedType=null,selectedDoorType="timber-swing",destroyFoundationMode=false,destroyWallMode=false,destroyDoorMode=false,selectedRoomId=null,rotation=0,previewCell={x:31,y:31},toastStamp=0,dirty=false,renderQueued=false;const pointers=new Map();const villagers=createVillagers();let gesture=null,lastFrameTime=0,loopActive=false,simulationPaused=false,simulationSpeed=1,selectedVillagerId=null,followResumeAt=0;
+const canvas=document.getElementById("world"),ctx=canvas.getContext("2d",{alpha:false}),camera=new Camera();const loadedWorld=loadWorld();let world=loadedWorld||generateWorld(makeSeed()),assets=null,selectedType=null,selectedDoorType="timber-swing",destroyFoundationMode=false,destroyWallMode=false,destroyDoorMode=false,selectedRoomId=null,rotation=0,previewCell={x:31,y:31},toastStamp=0,dirty=false,renderQueued=false;const pointers=new Map();const villagers=createVillagers();let gesture=null,lastFrameTime=0,loopActive=false,simulationPaused=false,simulationSpeed=1,selectedVillagerId=null,followResumeAt=0,lastVillagerPanelState="";
 const toastEl=document.getElementById("toast"),panel=document.getElementById("build-panel"),placementHint=document.getElementById("placement-hint");
 document.getElementById("seed-label").textContent="WORLD "+String(world.seed).padStart(6,"0").slice(-6);camera.resize(canvas.clientWidth,canvas.clientHeight);camera.centerOnWorld(32*32,32*32);
 function toast(message){toastEl.textContent=message;toastEl.classList.add("show");const stamp=++toastStamp;window.setTimeout(()=>{if(stamp===toastStamp)toastEl.classList.remove("show");},1800);}
 function selectedVillager(){return villagers.find(villager=>villager.id===selectedVillagerId)||null;}
 function updateVillagerPanel(){
  const villager=selectedVillager();if(!villager)return;
- const needs=villager.needs||{hunger:100,rest:100};
- document.getElementById("villager-name").textContent=villager.name||("Cave Person "+String(villager.id).padStart(2,"0"));
- document.getElementById("villager-role").textContent=villager.species==="female"?"Tribe member · Female":"Tribe member · Male";
- for(const key of ["hunger","rest"]){
-  const value=Math.max(0,Math.min(100,Math.round(needs[key]??100))),fill=document.getElementById(key+"-fill"),number=document.getElementById(key+"-value");
+ const needs=villager.needs||{hunger:100,rest:100},hunger=Math.max(0,Math.min(100,Math.round(needs.hunger??100))),rest=Math.max(0,Math.min(100,Math.round(needs.rest??100)));
+ const name=villager.name||("Cave Person "+String(villager.id).padStart(2,"0")),role=villager.species==="female"?"Tribe member · Female":"Tribe member · Male";
+ const signature=[villager.id,name,role,hunger,rest].join("|");if(signature===lastVillagerPanelState)return;lastVillagerPanelState=signature;
+ document.getElementById("villager-name").textContent=name;document.getElementById("villager-role").textContent=role;
+ for(const [key,value] of [["hunger",hunger],["rest",rest]]){
+  const fill=document.getElementById(key+"-fill"),number=document.getElementById(key+"-value");
   fill.style.width=value+"%";fill.classList.toggle("low",value<=25);number.textContent=value+"%";
  }
 }
 function selectVillager(villager){
- selectedVillagerId=villager?.id??null;
+ selectedVillagerId=villager?.id??null;lastVillagerPanelState="";
  for(const person of villagers)person.selected=person.id===selectedVillagerId;
  const display=document.getElementById("villager-panel");display.hidden=!villager;
  if(villager){followResumeAt=0;updateVillagerPanel();}
