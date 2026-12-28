@@ -62,3 +62,7 @@
 .ground-item-panel .ground-item-details span:last-child{color:#9f9b87;font-size:8px;letter-spacing:1px}
 .ground-item-track{height:8px;margin-top:7px;overflow:hidden;border:1px solid #46503b;border-radius:5px;background:#10170f}
 .ground-item-track span{display:block;height:100%;background:#c59b5e;transition:width .18s linear}
+
+
+/* Keep browser double-tap gestures from scaling the game UI. The world canvas owns its gestures; scrollable panels retain their axis-specific touch rules. */
+html,body,#game{touch-action:manipulation}button{touch-action:manipulation}

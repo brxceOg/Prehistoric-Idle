@@ -38,6 +38,7 @@ The architecture must not assume the starting camp is the whole game. Future exp
 - Top-down orthographic view on a square grid.
 - World is the focus; UI is compact and context-sensitive.
 - One-finger drag pans; two-finger pinch zooms.
+- Disable native browser/page zoom (including iOS Safari pinch and double-tap zoom) while preserving the canvas-owned two-finger camera pinch; do not globally cancel touch movement or interfere with scrollable UI panels.
 - Tap selects villagers, buildings, resources, wildlife, and plans.
 - Selection and placement must remain accurate at every zoom level.
 - Prevent browser page scrolling, text selection, and native scrollbars from interfering with play.
