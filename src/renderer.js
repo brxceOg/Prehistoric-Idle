@@ -107,7 +107,7 @@ function drawFurniture(ctx,item,camera,size,assets){
  const x=(item.x*TILE_SIZE-camera.x)*camera.zoom,y=(item.y*TILE_SIZE-camera.y)*camera.zoom;
  const sprite=assets?.furnitureMats?.[item.variant??(vertical?0:2)];if(!sprite)return;
  const scale=vertical?spanH*.96/sprite.height:spanW*.96/sprite.width,w=sprite.width*scale,h=sprite.height*scale;
- ctx.save();if(item.state==="planned"||item.state==="building")ctx.globalAlpha=.62;
+ ctx.save();if(item.state==="planned"||item.state==="building")ctx.globalAlpha=.48;
  ctx.drawImage(sprite,x+(spanW-w)/2,y+(spanH-h)/2,w,h);
  if(item.state==="demolition-planned"){ctx.fillStyle="#b94f3c55";ctx.fillRect(x,y,spanW,spanH);ctx.strokeStyle="#ff9b86";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(x+spanW*.12,y+spanH*.12);ctx.lineTo(x+spanW*.88,y+spanH*.88);ctx.moveTo(x+spanW*.88,y+spanH*.12);ctx.lineTo(x+spanW*.12,y+spanH*.88);ctx.stroke();}
  ctx.restore();
@@ -159,7 +159,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
  }
  if(tile.state==="planned"){
   const choices=assets?.ground?.[1],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
-  ctx.save();ctx.globalAlpha=.68;
+  ctx.save();ctx.globalAlpha=.54;
   if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   ctx.restore();
   const delivered=tile.deliveredMaterials?.wood||0,required=tile.requiredMaterials?.wood||2,barW=size*.62,barH=Math.max(2,size*.07),barX=sx+(size-barW)/2,barY=sy+size*.82;
@@ -273,7 +273,7 @@ function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=
  }
  const sprite=wallConnectionSprite(wall,construction,assets);
  if(wall.state==="draft"||wall.state==="planned"){
-  ctx.save();ctx.globalAlpha=.62;
+  ctx.save();ctx.globalAlpha=.48;
   if(sprite)drawWallCell(ctx,sprite,sx,sy,size);
   else{ctx.fillStyle="#8a5c37";ctx.fillRect(sx,sy,size,size);}
   ctx.restore();
@@ -410,7 +410,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   const width=door.width||1,height=door.height||1;
   if(door.x+width<minX||door.x>maxX||door.y+height<minY||door.y>maxY)continue;
   const dx=(door.x*TILE_SIZE-camera.x)*camera.zoom,dy=(door.y*TILE_SIZE-camera.y)*camera.zoom,spanW=width*tileScreen,spanH=height*tileScreen;
-  drawDoorSprite(ctx,door,dx,dy,tileScreen,assets,construction,.58,time,villagers);
+  drawDoorSprite(ctx,door,dx,dy,tileScreen,assets,construction,.46,time,villagers);
  }
  for(const wall of construction.wallDrafts){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,{...wall,state:"draft"},camera,tileScreen,assets,construction,time,villagers);}
  for(const wall of construction.walls){const width=wall.type==="door"?(wall.width||1):1,height=wall.type==="door"?(wall.height||1):1;if(wall.x+width<minX||wall.x>maxX||wall.y+height<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction,time,villagers);}
@@ -461,7 +461,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   const check=validateWallPlacement(world,preview.x,preview.y,villagers);
   const ghost={id:"cursor-wall",x:preview.x,y:preview.y,state:"draft"};
   const sprite=wallConnectionSprite(ghost,world.construction||{walls:[],wallDrafts:[]},assets);
-  ctx.save();ctx.globalAlpha=.62;if(sprite)drawWallCell(ctx,sprite,px,py,tileScreen);else{ctx.fillStyle="#8a5c37";ctx.fillRect(px,py,tileScreen,tileScreen);}ctx.restore();
+  ctx.save();ctx.globalAlpha=.48;if(sprite)drawWallCell(ctx,sprite,px,py,tileScreen);else{ctx.fillStyle="#8a5c37";ctx.fillRect(px,py,tileScreen,tileScreen);}ctx.restore();
  }else if(preview?.type==="door"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateDoorPlacement(world,preview.x,preview.y,villagers,preview.doorType),valid=check.valid;
@@ -476,7 +476,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  }else if(preview?.type==="sleeping-mat"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateFurniturePlacement(world,preview.x,preview.y,villagers,preview.rotation),vertical=preview.rotation===1,spanW=(vertical?1:2)*tileScreen,spanH=(vertical?2:1)*tileScreen,variant=(vertical?0:2)+(((preview.x*7+preview.y*13+world.seed)>>>0)%2),sprite=assets?.furnitureMats?.[variant];
-  if(sprite){const scale=vertical?spanH*.96/sprite.height:spanW*.96/sprite.width,w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .64 : .3;ctx.drawImage(sprite,px+(spanW-w)/2,py+(spanH-h)/2,w,h);ctx.restore();}
+  if(sprite){const scale=vertical?spanH*.96/sprite.height:spanW*.96/sprite.width,w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .50 : .24;ctx.drawImage(sprite,px+(spanW-w)/2,py+(spanH-h)/2,w,h);ctx.restore();}
  }else if(preview?.type==="room-storage"){
   const enclosure=findEnclosedRoomAt(world,preview.x,preview.y);
   ctx.save();
