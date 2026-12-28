@@ -168,9 +168,9 @@ function findStoredResourceSlot(world,item){
  }
  return null;
 }
-function findBerryFoodNode(world){
+function findBerryFoodNode(world,x=0,y=0){
  return world.nodes.filter(node=>node.type==="berry"&&(node.foodRemaining??3)>0&&!node.foodWorkerId)
-  .sort((a,b)=>(Math.abs(a.x)+Math.abs(a.y))-(Math.abs(b.x)+Math.abs(b.y)))[0]||null;
+  .sort((a,b)=>(Math.abs(a.x-x)+Math.abs(a.y-y))-(Math.abs(b.x-x)+Math.abs(b.y-y)))[0]||null;
 }
 function findStoredFoodSlot(world){
  const layer=ensureConstructionLayer(world);
@@ -184,7 +184,7 @@ function findStoredFoodSlot(world){
 export function requestVillagerEat(villager,world){
  if(!villager)return false;
  if(villager.job?.type==="eat"||villager.eatRequested)return true;
- const loose=world.resources?.food||0,stored=findStoredFoodSlot(world),bush=findBerryFoodNode(world);
+ const loose=world.resources?.food||0,stored=findStoredFoodSlot(world),bush=findBerryFoodNode(world,villager.x,villager.y);
  if(loose<=0&&!stored&&!bush)return false;
  villager.eatRequested=true;return true;
 }
@@ -207,7 +207,7 @@ function assignEatJob(villager,world){
    return true;
   }
  }
- const bush=findBerryFoodNode(world);if(!bush)return false;
+ const bush=findBerryFoodNode(world,villager.x,villager.y);if(!bush)return false;
  const path=findPathToAdjacent(world,villager.x,villager.y,bush.x,bush.y);if(!path)return false;
  bush.foodWorkerId=villager.id;
  villager.job={type:"eat",phase:"to-berry",foodNodeId:bush.id,path,foodValue:32,workTime:0};
@@ -598,7 +598,7 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     // hunger is critical; finish an item already being carried before eating.
     const wantsFood=!!villager.eatRequested||villager.needs.hunger<=25;
     if(wantsFood&&villager.job?.type!=="eat"&&!villager.carryType&&now>=(villager.nextEatAttempt||0)){
-      const foodAvailable=(world.resources?.food||0)>0||!!findStoredFoodSlot(world)||!!findBerryFoodNode(world);
+      const foodAvailable=(world.resources?.food||0)>0||!!findStoredFoodSlot(world)||!!findBerryFoodNode(world,villager.x,villager.y);
       if(!foodAvailable){
         villager.eatRequested=false;villager.nextEatAttempt=now+5000;
       }else{
