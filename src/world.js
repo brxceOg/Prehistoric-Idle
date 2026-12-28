@@ -1,3 +1,4 @@
+import { START_TIME_TICKS } from "./time.js";
 export const WORLD_SIZE = 64;
 export const TILE_SIZE = 32;
 
@@ -82,7 +83,7 @@ export function generateWorld(seed) {
     }
   }
 
-  return { seed: seed >>> 0, width: WORLD_SIZE, height: WORLD_SIZE, cells, nodes, buildings: [], nextBuildingId: 1, resources: { wood: 0, food: 12, stone: 8 }, construction: createConstructionLayer() };
+  return { seed: seed >>> 0, width: WORLD_SIZE, height: WORLD_SIZE, cells, nodes, buildings: [], nextBuildingId: 1, gameTimeTicks: START_TIME_TICKS, resources: { wood: 0, food: 12, stone: 8 }, construction: createConstructionLayer() };
 }
 
 export function createConstructionLayer() {

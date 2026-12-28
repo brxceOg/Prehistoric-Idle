@@ -66,3 +66,7 @@
 
 /* Keep browser double-tap gestures from scaling the game UI. The world canvas owns its gestures; scrollable panels retain their axis-specific touch rules. */
 html,body,#game{touch-action:manipulation}button{touch-action:manipulation}
+
+
+/* Compact real-world Eastern clock; the settlement clock remains alongside the day count. */
+.eastern-clock{flex:none;white-space:nowrap;color:#aaa48d;font-size:9px;letter-spacing:.25px;font-variant-numeric:tabular-nums;margin-right:1px}.day-label{white-space:nowrap;font-variant-numeric:tabular-nums}.day-label span{color:#d8c79e;margin-left:3px;letter-spacing:.3px}@media(max-width:380px){.bottom-bar{gap:5px;padding:0 7px}.eastern-clock{font-size:8px}.nav-action{min-width:50px}.day-label{font-size:8px;margin-right:2px}}

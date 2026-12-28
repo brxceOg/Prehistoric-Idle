@@ -170,3 +170,13 @@ Construction plans and live placement previews must show translucent versions of
 
 
 Blueprint visual rule: the ghosted planned object is the blueprint. Do not layer large tile/footprint outlines or translucent grid rectangles over it. Keep the actual sprite/silhouette readable and translucent; invalid previews may tint or fade the ghost itself without adding a separate tile frame.
+
+
+## Simulation clock and day/night cycle
+
+- Settlement time is a persistent simulation clock, independent of render-frame count and advanced only while unpaused.
+- Use a RimWorld-style tick model: 60 simulation ticks per real second at 1×, 2,500 ticks per in-game hour, and 60,000 ticks per 24-hour day. Existing 1×/2×/3× controls scale simulation ticks.
+- New settlements begin at 06:00 on Day 01. Existing saves migrate without losing settlement data and initialize the clock at this starting time; subsequent saves persist elapsed game ticks.
+- The world lighting follows the settlement clock: dawn transitions from 05:00–07:00, daylight holds through the afternoon, and dusk transitions from 18:00–20:00 into a darker blue-toned night. Apply lighting as a final screen-space tint over the map only; HTML controls remain legible and interactive.
+- Show the settlement day and 24-hour game clock in the bottom bar. Show the player's real-world clock separately as a compact text-only Eastern Time (America/New_York) readout at the bottom left. The Eastern clock is not affected by pause or simulation speed.
+- Keep the clock update independent from rendering performance; persist elapsed game time periodically and on pause, page hide, and save events.

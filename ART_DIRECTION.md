@@ -147,3 +147,8 @@ Persistent plans and live placement previews render the finished object's actual
 
 
 Blueprint presentation refinement: persistent plans and live placement ghosts show only the translucent planned-object artwork. Do not add tile-sized cyan fills, dashed perimeter rectangles, or duplicate footprint outlines over the ghost sprite. Invalid placement may reduce ghost opacity or use a restrained red tint on the object itself, but must not draw a separate grid-cell frame.
+
+
+## Day and night lighting
+
+The world lighting is driven by the persistent settlement clock, not wall-clock time. Apply a restrained full-map screen-space tint after terrain, construction, resources, villagers, and placement previews have rendered. Daylight should retain the approved natural earthy palette and crisp pixel-art contrast. Dawn and dusk add a subtle warm amber cast while the overall scene transitions smoothly; night uses a muted deep blue-black darkening that preserves enough detail to read terrain, walls, doors, villagers, and construction plans. Do not add a separate opaque night layer, blur, gradients that obscure tile readability, or darken the HTML interface. Keep lighting inexpensive: one or two canvas fills per frame, with no per-tile lighting calculations. Future local light sources may be layered on top without replacing this global cycle.

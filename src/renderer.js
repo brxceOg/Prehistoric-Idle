@@ -1,3 +1,4 @@
+import{getDaylightLevel}from"./time.js";
 import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt,validateFurniturePlacement}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
@@ -501,4 +502,14 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    drawBuilding(ctx,{type:d.id,x:preview.x,y:preview.y,width:w/tileScreen,height:h/tileScreen,rotation:preview.rotation||0,state:"planned",requiredMaterials:{}},d,camera,tileScreen,assets);
   }
  }
+ // One screen-space tint provides a smooth dawn/day/dusk/night cycle over the map.
+ const lighting=getDaylightLevel(world.gameTimeTicks);
+ const darkness=(1-lighting.daylight)*.55;
+ if(darkness>.005||lighting.twilight>.01){
+  ctx.save();
+  if(darkness>.005){ctx.fillStyle="rgba(9,16,29,"+darkness.toFixed(3)+")";ctx.fillRect(0,0,width,height);}
+  if(lighting.twilight>.01){ctx.fillStyle="rgba(151,91,48,"+(lighting.twilight*.075).toFixed(3)+")";ctx.fillRect(0,0,width,height);}
+  ctx.restore();
+ }
+
 }
