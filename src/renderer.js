@@ -288,7 +288,9 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const action=villager.action==="eat"?"eat":villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
   const rows=character[action]||character.move;
   const row=Math.max(0,["south","north","west","east"].indexOf(villager.facing));
-  // The replacement rear-view sheets correct the north-facing walk/idle pose;\n  // action-specific atlases remain in use while carrying, working, or eating.\n  const frames=action==="move"&&row===1&&character.back?.length?character.back:rows?.[row];
+  // The replacement rear-view sheets correct the north-facing walk/idle pose.
+  // Action-specific atlases remain in use while carrying, working, or eating.
+  const frames=action==="move"&&row===1&&character.back?.length?character.back:rows?.[row];
   if(!frames?.length)continue;
   const moving=villager.state==="move";
   const actionFrames=action==="eat"?frames:action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;

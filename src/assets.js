@@ -198,10 +198,9 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   return result;
 }
 function directionalFrames(image, clearEnclosedMatte = false) {
-  // The supplied character atlases are 4 × 4, but their cells are not
-  // square: the source sheets are 1152 × 1024 (288 × 256 per frame).
-  // Derive the cell bounds from the decoded image so every column starts
-  // at its real boundary and future sheet-size changes cannot drift.
+  // Character atlases use a 4 × 4 layout with non-square cells. Derive
+  // both dimensions from the decoded image so each sheet keeps its own
+  // measured frame bounds and future size changes cannot drift.
   const columns = 4;
   const rows = 4;
   const cellWidth = image.naturalWidth / columns;
