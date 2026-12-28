@@ -316,17 +316,19 @@ function drawSettlers(ctx,camera,villagers,assets,time){
  for(const villager of villagers){
   const character=assets.characters[villager.species];
   if(!character)continue;
-  const action=villager.action==="sleep"?"sleep":villager.action==="eat"?"eat":villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
+  const sleeping=villager.action==="sleep";
+  const action=sleeping?"sleep":villager.action==="eat"?"eat":villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
+  const facing=sleeping?(villager.sleepingFacing||villager.facing):villager.facing;
+  const row=Math.max(0,["south","north","west","east"].indexOf(facing));
   const rows=character[action]||character.move;
-  const row=Math.max(0,["south","north","west","east"].indexOf(villager.facing));
   // The replacement rear-view sheets correct the north-facing walk/idle pose.
   // Action-specific atlases remain in use while carrying, working, or eating.
   const frames=action==="move"&&row===1&&character.back?.length?character.back:rows?.[row];
   if(!frames?.length)continue;
-  const moving=villager.state==="move",sleeping=action==="sleep";
+  const moving=villager.state==="move";
   const actionFrames=action==="eat"?frames:action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
-  const animating=moving||action==="work"||action==="eat";
-  const frameIndex=action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
+  const animating=moving||action==="work"||action==="eat"||sleeping;
+  const frameIndex=sleeping?Math.floor(time/560)%actionFrames.length:action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
   const frame=animating?actionFrames[frameIndex]:actionFrames[0];
   const size=52*camera.zoom;
   const bob=sleeping?0:Math.sin(time/430+villager.phase)*1.15*camera.zoom;
@@ -339,10 +341,12 @@ function drawSettlers(ctx,camera,villagers,assets,time){
    ctx.fill();ctx.stroke();ctx.restore();
   }
   if(sleeping){
-   ctx.save();ctx.translate(sx,sy);
-   if(villager.sleepingMatVertical)ctx.rotate(Math.PI/2);
-   ctx.drawImage(frame,-size*.39,-size*.19,size*.78,size*.38);
-   ctx.fillStyle="#f3dfae";ctx.globalAlpha=.78;ctx.font="bold "+Math.max(8,10*camera.zoom)+"px sans-serif";ctx.textAlign="center";ctx.fillText("z",size*.25,-size*.28);ctx.restore();
+   const vertical=!!villager.sleepingMatVertical,hasMat=!!villager.job?.sleepingMatId;
+   const maxWidth=(hasMat?(vertical?TILE_SIZE:TILE_SIZE*2):52)*camera.zoom*.9;
+   const maxHeight=(hasMat?(vertical?TILE_SIZE*2:TILE_SIZE):52)*camera.zoom*.9;
+   const scale=Math.min(maxWidth/frame.width,maxHeight/frame.height);
+   const drawWidth=frame.width*scale,drawHeight=frame.height*scale;
+   ctx.drawImage(frame,sx-drawWidth/2,sy-drawHeight/2,drawWidth,drawHeight);
   }else ctx.drawImage(frame,sx-size/2,sy-size/2+bob,size,size);
  }
 }
