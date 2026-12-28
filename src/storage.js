@@ -2,7 +2,7 @@ import { generateWorld, rebuildOccupancy, ensureConstructionLayer } from "./worl
 import { START_TIME_TICKS } from "./time.js";
 
 const SAVE_KEY = "prehistoric-idle-save";
-const SAVE_VERSION = 11;
+const SAVE_VERSION = 12;
 const BUILDING_COSTS = {
   "lean-to": { wood: 8 },
   storehouse: { wood: 10 },
@@ -35,7 +35,8 @@ export function saveWorld(world) {
     nextBuildingId: world.nextBuildingId,
     construction: ensureConstructionLayer(world),
     resources: world.resources,
-    nodes: world.nodes
+    nodes: world.nodes,
+    villagerRestTendencies: world.villagerRestTendencies || {}
   };
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
@@ -51,10 +52,11 @@ export function loadWorld() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
-    if (!data || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, SAVE_VERSION].includes(data.version) || !Number.isInteger(data.seed) || !Array.isArray(data.buildings)) return null;
+    if (!data || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, SAVE_VERSION].includes(data.version) || !Number.isInteger(data.seed) || !Array.isArray(data.buildings)) return null;
     const legacy = data.version < 3;
     const world = generateWorld(data.seed);
     world.buildings = data.buildings.map(building => normalizeBuilding(building, legacy)).filter(Boolean);
+    world.villagerRestTendencies = data.villagerRestTendencies && typeof data.villagerRestTendencies === "object" ? Object.fromEntries(Object.entries(data.villagerRestTendencies).filter(([id, tendency]) => /^\d+$/.test(id) && ["heavy", "light", "average"].includes(tendency))) : {};
     world.gameTimeTicks = Number.isFinite(data.gameTimeTicks) ? Math.max(0, data.gameTimeTicks) : START_TIME_TICKS;
     world.resources = data.resources && typeof data.resources === "object"
       ? {

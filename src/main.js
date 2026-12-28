@@ -5,7 +5,7 @@ function preventNativePageZoom(event){event.preventDefault();}
 for(const type of ["gesturestart","gesturechange","gestureend"])document.addEventListener(type,preventNativePageZoom,{passive:false});
 document.addEventListener("dblclick",preventNativePageZoom,{passive:false});
 document.addEventListener("wheel",event=>{if(event.ctrlKey||event.metaKey)event.preventDefault();},{passive:false});
-document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&(["+","=","-","_","0"].includes(event.key)||["NumpadAdd","NumpadSubtract","Numpad0"].includes(event.code)))event.preventDefault();});const loadedWorld=loadWorld();let world=loadedWorld||generateWorld(makeSeed()),assets=null,selectedType=null,selectedDoorType="timber-swing",destroyFoundationMode=false,destroyWallMode=false,destroyDoorMode=false,destroyFurnitureMode=false,selectedRoomId=null,foodSelectionMode=false,rotation=0,previewCell={x:31,y:31},toastStamp=0,dirty=false,renderQueued=false;const pointers=new Map();const villagers=createVillagers();let gesture=null,lastFrameTime=0,loopActive=false,simulationPaused=false,simulationSpeed=1,selectedVillagerId=null,selectedGroundItem=null,followResumeAt=0,lastVillagerPanelState="";
+document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&(["+","=","-","_","0"].includes(event.key)||["NumpadAdd","NumpadSubtract","Numpad0"].includes(event.code)))event.preventDefault();});const loadedWorld=loadWorld();let world=loadedWorld||generateWorld(makeSeed()),assets=null,selectedType=null,selectedDoorType="timber-swing",destroyFoundationMode=false,destroyWallMode=false,destroyDoorMode=false,destroyFurnitureMode=false,selectedRoomId=null,foodSelectionMode=false,rotation=0,previewCell={x:31,y:31},toastStamp=0,dirty=false,renderQueued=false;const pointers=new Map();const villagers=createVillagers(world);let gesture=null,lastFrameTime=0,loopActive=false,simulationPaused=false,simulationSpeed=1,selectedVillagerId=null,selectedGroundItem=null,followResumeAt=0,lastVillagerPanelState="";
 const toastEl=document.getElementById("toast"),panel=document.getElementById("build-panel"),placementHint=document.getElementById("placement-hint");
 function updateGameClock(){
  const {day,hour,minute}=getClockParts(world.gameTimeTicks);
@@ -22,8 +22,9 @@ function updateVillagerPanel(){
  const villager=selectedVillager();if(!villager)return;
  const needs=villager.needs||{hunger:100,rest:100},hunger=Math.max(0,Math.min(100,Math.round(needs.hunger??100))),rest=Math.max(0,Math.min(100,Math.round(needs.rest??100)));
  const name=villager.name||("Cave Person "+String(villager.id).padStart(2,"0")),role=villager.species==="female"?"Tribe member · Female":"Tribe member · Male";
- const signature=[villager.id,name,role,hunger,rest].join("|");if(signature===lastVillagerPanelState)return;lastVillagerPanelState=signature;
- document.getElementById("villager-name").textContent=name;document.getElementById("villager-role").textContent=role;
+ const restTrait=({heavy:"Heavy Sleeper",light:"Light Sleeper",average:"Average"})[villager.restTendency]||"Average";
+ const signature=[villager.id,name,role,restTrait,hunger,rest].join("|");if(signature===lastVillagerPanelState)return;lastVillagerPanelState=signature;
+ document.getElementById("villager-name").textContent=name;document.getElementById("villager-role").textContent=role+" · "+restTrait;
  for(const [key,value] of [["hunger",hunger],["rest",rest]]){
   const fill=document.getElementById(key+"-fill"),number=document.getElementById(key+"-value");
   fill.style.width=value+"%";fill.classList.toggle("low",value<=25);number.textContent=value+"%";

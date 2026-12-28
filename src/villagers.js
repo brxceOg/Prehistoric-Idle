@@ -27,16 +27,37 @@ function canOccupy(world, x, y) {
 
 function isNight(world) { const hour=getClockParts(world.gameTimeTicks).hour; return hour>=20||hour<6; }
 
-function makeVillager(id, species, x, y, phase) {
-  return { id, species, x, y, homeX: x, homeY: y, vx: 0, vy: 0, target: null,
-    path: [], job: null, state: "idle", action: null, carryType: null, facing: "south",
-    phase, nextDecision: 0, animationTime: 0, needs: { hunger: 100, rest: 100 }, selected: false };
+const REST_TENDENCIES = {
+  heavy: { label: "Heavy Sleeper", depletion: 1.3, recovery: 0.75 },
+  light: { label: "Light Sleeper", depletion: 0.75, recovery: 1.3 },
+  average: { label: "Average", depletion: 1, recovery: 1 }
+};
+
+function rollRestTendency() {
+  const roll = Math.random();
+  return roll < 0.25 ? "heavy" : roll < 0.5 ? "light" : "average";
 }
 
-export function createVillagers() {
+function makeVillager(id, species, x, y, phase, restTendency = "average") {
+  return { id, species, x, y, homeX: x, homeY: y, vx: 0, vy: 0, target: null,
+    path: [], job: null, state: "idle", action: null, carryType: null, facing: "south",
+    phase, restTendency, nextDecision: 0, animationTime: 0, needs: { hunger: 100, rest: 100 }, selected: false };
+}
+
+export function spawnVillager(world, id, species, x, y, phase = 0) {
+  world.villagerRestTendencies ||= {};
+  const key = String(id);
+  const tendency = REST_TENDENCIES[world.villagerRestTendencies[key]]
+    ? world.villagerRestTendencies[key]
+    : rollRestTendency();
+  world.villagerRestTendencies[key] = tendency;
+  return makeVillager(id, species, x, y, phase, tendency);
+}
+
+export function createVillagers(world = {}) {
   return [
-    makeVillager(1, "male", 31.15, 31.1, 0),
-    makeVillager(2, "female", 32.45, 31.5, 1.7)
+    spawnVillager(world, 1, "male", 31.15, 31.1, 0),
+    spawnVillager(world, 2, "female", 32.45, 31.5, 1.7)
   ];
 }
 
@@ -731,8 +752,11 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     const sleeping=villager.job?.type==="sleep"&&villager.job.phase==="sleeping";
     const hungerRate=sleeping?0.025:working?0.18:moving?0.09:0.06;
     const restRate=working?0.105:moving?0.055:0.035;
+    const restTendency=REST_TENDENCIES[villager.restTendency]||REST_TENDENCIES.average;
     villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*hungerRate);
-    villager.needs.rest=sleeping?Math.min(100,villager.needs.rest+dt*(villager.job.sleepingMatId?0.34:0.21)):Math.max(0,villager.needs.rest-dt*restRate);
+    villager.needs.rest=sleeping
+      ?Math.min(100,villager.needs.rest+dt*(villager.job.sleepingMatId?0.34:0.21)*restTendency.recovery)
+      :Math.max(0,villager.needs.rest-dt*restRate*restTendency.depletion);
     if(Math.ceil(villager.needs.hunger)!==oldHunger||Math.ceil(villager.needs.rest)!==oldRest)changed=true;
     // Food is an urgent survival priority. Interrupt non-carrying work when
     // hunger is critical; finish an item already being carried before eating.

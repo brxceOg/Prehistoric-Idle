@@ -62,7 +62,7 @@ Use a **hybrid control model**:
 - Every blocked, rejected, interrupted, or completed order should have an understandable status/reason.
 - When a direct order ends, the villager returns to normal priorities.
 
-Villagers have identity, health/condition, hunger, rest, skills, role/job, current task, destination, and later traits/relationships. Avoid opaque behavior: explain why someone is idle, delayed, unsafe, or unable to work.
+Villagers have identity, health/condition, hunger, rest, skills, role/job, current task, destination, and individual traits/relationships. Avoid opaque behavior: explain why someone is idle, delayed, unsafe, or unable to work.
 
 Tapping a cave person selects them, draws a clear world-space selection marker, smoothly centers and follows them with the camera, and opens a compact bottom-left inspection panel. While the selected cave person is following an active task path, show a faint route line from their current position through the remaining waypoints; hide it when unselected or when no route is active. Manual pan and pinch gestures temporarily suspend camera follow, then follow resumes. Tapping empty terrain deselects. The first Needs tab shows hunger and rest; Stats and Gear are reserved future tabs. Hunger and rest currently decline with simulation time (and respect pause/speed); recovery behaviors and survival consequences are future work.
 
