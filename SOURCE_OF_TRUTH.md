@@ -191,3 +191,6 @@ Blueprint visual rule: the ghosted planned object is the blueprint. Do not layer
 
 - Use the species-specific 4 × 4 directional sleeping atlases IMG_1755.jpeg (male) and IMG_1756.jpeg (female). Crop all four facing rows and animate their four sleep frames; remove the magenta matte with the existing connected-background cleanup and trim transparent bounds. Match the sprite's long axis to the sleeping mat footprint, preserve pixel sharpness, and keep the original JPEG sheets untouched.
 - When every cave person is fully asleep (not merely walking to a mat), automatically advance settlement time and sleep needs at 4× the selected game speed. The acceleration ends immediately if anyone wakes, eats, or otherwise stops sleeping; normal player-selected speed controls remain unchanged.
+
+
+Sleep animation frames preserve the full 288 × 216 atlas cell after matte removal. Do not trim individual sleep poses or derive per-frame draw dimensions from visible-pixel bounds. Every frame shares the same canvas dimensions, center anchor, and destination rectangle so the sleeping character cannot grow, shrink, or drift as the animation loops.
