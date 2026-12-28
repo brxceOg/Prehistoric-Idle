@@ -119,3 +119,8 @@ Keep animation loops economical for mobile. Do not animate every decorative elem
 - Wall connections and door openings align.
 - Selected/invalid/valid placement states are unmistakable.
 - Art supports gameplay readability rather than obscuring it.
+
+
+## Rear-facing movement atlases
+
+The replacement rear-view character sheets are `IMG_1751.jpeg` (male) and `IMG_1752.jpeg` (female). Both were visually inspected as 1152 × 864 JPEGs with a magenta matte and a regular 4 × 4 grid of 288 × 216 cells. Rows are south/front, north/back, west-facing profile, and east-facing profile; columns contain the four sequential movement poses. Use only row 2 (north/back) as the replacement back-facing walk/idle animation, with columns 1–4 played in order at the existing movement cadence. Preserve the complete 288 × 216 cell bounds and shared center anchor; do not trim or independently recenter frames. Run the tolerant JPEG matte key and clear enclosed magenta pockets for these sheets, while retaining dark outlines and character details. The original sheets remain unchanged in the repository. Existing carry, work, and eating atlases continue to supply their action-specific poses until matching rear-facing action art is provided.
