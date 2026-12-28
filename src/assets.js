@@ -16,7 +16,9 @@ const SHEET_URLS = {
   hideDoors: new URL("../IMG_1674.jpeg", import.meta.url),
   swingDoor: new URL("../IMG_1690.jpeg", import.meta.url),
   maleEating: new URL("../IMG_1749.jpeg", import.meta.url),
-  femaleEating: new URL("../IMG_1750.jpeg", import.meta.url)
+  femaleEating: new URL("../IMG_1750.jpeg", import.meta.url),
+  maleBack: new URL("../IMG_1751.jpeg", import.meta.url),
+  femaleBack: new URL("../IMG_1752.jpeg", import.meta.url)
 };
 
 function loadImage(url) {
@@ -195,7 +197,7 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   result.getContext("2d").drawImage(canvas, left, top, result.width, result.height, 0, 0, result.width, result.height);
   return result;
 }
-function directionalFrames(image) {
+function directionalFrames(image, clearEnclosedMatte = false) {
   // The supplied character atlases are 4 × 4, but their cells are not
   // square: the source sheets are 1152 × 1024 (288 × 256 per frame).
   // Derive the cell bounds from the decoded image so every column starts
@@ -211,19 +213,20 @@ function directionalFrames(image) {
       const top = Math.round(row * cellHeight);
       const right = Math.round((col + 1) * cellWidth);
       const bottom = Math.round((row + 1) * cellHeight);
-      return keyedCrop(image, left, top, right - left, bottom - top);
+      return keyedCrop(image, left, top, right - left, bottom - top, false, clearEnclosedMatte);
     })
   );
 }
 
 export async function loadGameAssets() {
-  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, maleEating, femaleEating] = await Promise.all([
+  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, maleEating, femaleEating, maleBack, femaleBack] = await Promise.all([
     loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
     loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
     loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
     loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries), loadImage(SHEET_URLS.items),
     loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor),
-    loadImage(SHEET_URLS.maleEating), loadImage(SHEET_URLS.femaleEating)
+    loadImage(SHEET_URLS.maleEating), loadImage(SHEET_URLS.femaleEating),
+    loadImage(SHEET_URLS.maleBack), loadImage(SHEET_URLS.femaleBack)
   ]);
 
   const floorStarts = [50, 291, 532, 772];
@@ -294,8 +297,8 @@ export async function loadGameAssets() {
     }));
   };
   const characters = {
-    male: { move: directionalFrames(maleMove), carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating) },
-    female: { move: directionalFrames(femaleMove), carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating) }
+    male: { move: directionalFrames(maleMove), back: directionalFrames(maleBack, true)[1], carry: directionalFrames(maleCarry), work: directionalFrames(maleWork), eat: eatingFrames(maleEating) },
+    female: { move: directionalFrames(femaleMove), back: directionalFrames(femaleBack, true)[1], carry: directionalFrames(femaleCarry), work: directionalFrames(femaleWork), eat: eatingFrames(femaleEating) }
   };
   return { ground, grassTiles, wallCells, resourceAtlases, storageItems, doors: doorAtlases, people: legacyPeople, characters };
 }
