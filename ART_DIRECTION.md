@@ -5,6 +5,10 @@
 **Palette:** Natural earth tones, muted greens, stone greys, warm wood, restrained highlights  
 **Camera:** Top-down orthographic square-grid world; never isometric.
 
+## Ground items and cave-person scale
+
+Cave-person sprites use a slightly reduced, consistent world scale to keep their silhouettes from visually bleeding into full-tile walls. Dropped/storage item sprites are smaller still and centered within their floor tile with proportional aspect ratio; never stretch or crop them. Do not print stack counts over ground sprites. Tapping an occupied storage tile selects that stack and opens a matching compact bottom-left inspection dock showing item type and count out of 50. Use a restrained tile highlight for the selected stack and keep all other stacks free of count labels.
+
 ## Manual food selection
 
 When the selected settler's Eat command is active, every occupied food stack in operational Storage Rooms receives a restrained warm-gold tile highlight. Keep the sprite and stack count visible above the highlight. The inspection dock changes its helper text to instruct the player to tap a food tile; the command button becomes a clear Cancel action until a tile is chosen. The selection overlay must remain legible at the smallest supported mobile zoom and must not resemble a construction blueprint.
