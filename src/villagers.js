@@ -663,12 +663,17 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
   reconcileWorkerReservations(villagers,world);
   const dt=Math.min(0.15,Math.max(0,deltaSeconds));let changed=false;
   for(const villager of villagers){
-    // Needs are expressed as remaining capacity: 100 is fully satisfied.
-    // Their rates use simulation time, so pause and speed controls apply.
+    // Needs are remaining capacity: 100 is fully satisfied. Active jobs
+    // are more strenuous than idle wandering, so sustained work consumes
+    // food and rest faster. Rates use simulation time (pause/speed aware).
     villager.needs ||= {hunger:100,rest:100};
     const oldHunger=Math.ceil(villager.needs.hunger),oldRest=Math.ceil(villager.needs.rest);
-    villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*0.06);
-    villager.needs.rest=Math.max(0,villager.needs.rest-dt*0.035);
+    const working=!!villager.job&&villager.job.type!=="eat";
+    const moving=!!villager.path?.length||villager.state==="move";
+    const hungerRate=working?0.18:moving?0.09:0.06;
+    const restRate=working?0.105:moving?0.055:0.035;
+    villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*hungerRate);
+    villager.needs.rest=Math.max(0,villager.needs.rest-dt*restRate);
     if(Math.ceil(villager.needs.hunger)!==oldHunger||Math.ceil(villager.needs.rest)!==oldRest)changed=true;
     // Food is an urgent survival priority. Interrupt non-carrying work when
     // hunger is critical; finish an item already being carried before eating.
