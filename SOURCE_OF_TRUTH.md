@@ -193,4 +193,4 @@ Blueprint visual rule: the ghosted planned object is the blueprint. Do not layer
 - When every cave person is fully asleep (not merely walking to a mat), automatically advance settlement time and sleep needs at 4× the selected game speed. The acceleration ends immediately if anyone wakes, eats, or otherwise stops sleeping; normal player-selected speed controls remain unchanged.
 
 
-Sleep animation frames preserve the full 288 × 216 atlas cell after matte removal. Do not trim individual sleep poses or derive per-frame draw dimensions from visible-pixel bounds. Every frame shares the same canvas dimensions, center anchor, and destination rectangle so the sleeping character cannot grow, shrink, or drift as the animation loops.
+Sleep animation poses are cropped to a shared visible-pixel union across all four frames in each directional row. Never trim each pose independently: every frame in a row must retain identical canvas dimensions and center anchor. This removes excess transparent atlas padding so the sleeping character fills the mat at a substantial, consistent scale without growing, shrinking, or drifting between frames.
