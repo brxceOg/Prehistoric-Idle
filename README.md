@@ -1,6 +1,6 @@
-# Prehistoric Idle
+# Craghold
 
-A mobile-first prehistoric settlement construction and survival-management game.
+A mobile-first prehistoric settlement construction and survival-management game. Formerly Prehistoric Idle.
 
 **Current milestone:** the construction foundation — seeded world generation, square-grid terrain, touch camera, building placement, and versioned local saves.
 
