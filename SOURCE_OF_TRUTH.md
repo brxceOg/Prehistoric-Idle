@@ -180,3 +180,11 @@ Blueprint visual rule: the ghosted planned object is the blueprint. Do not layer
 - The world lighting follows the settlement clock: dawn transitions from 05:00–07:00, daylight holds through the afternoon, and dusk transitions from 18:00–20:00 into a darker blue-toned night. Apply lighting as a final screen-space tint over the map only; HTML controls remain legible and interactive.
 - Show only the settlement day and its 12-hour game clock (with AM/PM) in the bottom bar. Do not show a separate real-world clock. The settlement clock advances at 60 simulation ticks per real second at 1×, scaled by the selected game speed and stopped by pause; it must use elapsed active time rather than render-frame count or an artificially capped render delta. Start the simulation loop independently of sprite-loading completion so a delayed or failed art asset cannot freeze settlement time.
 - Keep the clock update independent from rendering performance; persist elapsed game time periodically and on pause, page hide, and save events.
+
+
+## Ambient lighting and nighttime routine
+
+- Ambient world lighting is driven exclusively by the persistent settlement clock. Preserve the smooth dawn/day/dusk/night cycle and apply it as a final map-only screen-space pass; never darken the HTML interface or blur pixel art.
+- The ambient pass may add restrained warm light falloff around completed campfires. Keep it inexpensive and camera-aware, with a small cap on visible light sources; do not introduce per-tile lighting calculations.
+- Night begins at 8:00 PM and ends at 6:00 AM settlement time. At night, cave people finish any material they are already carrying, then stop ordinary work and seek an available completed sleeping mat. If no mat is available or reachable, they sleep where they are at a slower recovery rate.
+- Sleeping settlers visibly rest on the mat, recover rest, and consume hunger more slowly. Hunger remains a survival priority and can interrupt sleep when critical. At 6:00 AM they wake and resume autonomous work. Sleeping-mat reservations are transient and must be cleared on load; do not change save compatibility or persist villager runtime jobs.
