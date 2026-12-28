@@ -265,7 +265,7 @@ function updateEatJob(villager,world,dt,now){
    const slot=room?.storageSlots?.find(item=>item.x===job.slotX&&item.y===job.slotY);
    if(slot&&slot.workerId===villager.id&&slot.item==="food"&&slot.count>0){
     slot.count--;if(slot.count===0)slot.item=null;
-    job.phase="eating";job.workTime=0;villager.action="eat";villager.animationTime=0;villager.state="idle";return false;
+    job.phase="eating";job.workTime=0;villager.action="eat";villager.animationTime=0;villager.state="idle";return true;
    }
   }
   if(job.manualUntilFull){
