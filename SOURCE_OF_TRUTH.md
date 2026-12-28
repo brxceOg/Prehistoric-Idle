@@ -63,6 +63,8 @@ Use a **hybrid control model**:
 
 Villagers have identity, health/condition, hunger, rest, skills, role/job, current task, destination, and later traits/relationships. Avoid opaque behavior: explain why someone is idle, delayed, unsafe, or unable to work.
 
+Tapping a cave person selects them, draws a clear world-space selection marker, smoothly centers and follows them with the camera, and opens a compact bottom-left inspection panel. Manual pan and pinch gestures temporarily suspend camera follow, then follow resumes. Tapping empty terrain deselects. The first Needs tab shows hunger and rest; Stats and Gear are reserved future tabs. Hunger and rest currently decline with simulation time (and respect pause/speed); recovery behaviors and survival consequences are future work.
+
 ## 7. Construction
 
 Construction follows **designate → deliver materials → build → use**.
