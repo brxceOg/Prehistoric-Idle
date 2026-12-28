@@ -295,7 +295,7 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const animating=moving||action==="work"||action==="eat";
   const frameIndex=action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
   const frame=animating?actionFrames[frameIndex]:actionFrames[0];
-  const size=64*camera.zoom;
+  const size=52*camera.zoom;
   const bob=Math.sin(time/430+villager.phase)*1.15*camera.zoom;
   const sx=(villager.x*TILE_SIZE-camera.x)*camera.zoom;
   const sy=(villager.y*TILE_SIZE-camera.y)*camera.zoom;
@@ -329,7 +329,7 @@ function getTerrainCache(world, assets) {
  return cached;
 }
 
-export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villagers=[]){
+export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villagers=[],selectedGroundItem=null){
  const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;
  if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -399,25 +399,23 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
     const fx=(slot.x*TILE_SIZE-camera.x)*camera.zoom,fy=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
     ctx.save();ctx.fillStyle="#e9c66a35";ctx.fillRect(fx,fy,tileScreen,tileScreen);ctx.strokeStyle="#f4d58a";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.strokeRect(fx+2,fy+2,tileScreen-4,tileScreen-4);ctx.restore();
    }
+   if(selectedGroundItem?.roomId===room.id&&selectedGroundItem.x===slot.x&&selectedGroundItem.y===slot.y&&slot.count>0){
+    const sx=(slot.x*TILE_SIZE-camera.x)*camera.zoom,sy=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
+    ctx.save();ctx.fillStyle="#e9c66a24";ctx.fillRect(sx,sy,tileScreen,tileScreen);ctx.strokeStyle="#e6c879";ctx.lineWidth=Math.max(1.5,camera.zoom*1.6);ctx.strokeRect(sx+1.5,sy+1.5,tileScreen-3,tileScreen-3);ctx.restore();
+   }
    if(!slot.count||slot.x<minX||slot.x>maxX||slot.y<minY||slot.y>maxY)continue;
    const px=(slot.x*TILE_SIZE-camera.x)*camera.zoom,py=(slot.y*TILE_SIZE-camera.y)*camera.zoom;
    if(tileScreen<17)continue;
-   const label=(slot.item==="wood"?"W":slot.item==="stone"?"S":"F")+" "+slot.count;
    ctx.save();
-   // Draw the actual resource artwork above the count. Fit proportionally
-   // inside the tile so none of the item sprites are stretched or cropped.
+   // Ground item art is deliberately smaller than the tile so it reads as
+   // a loose stack rather than a wall-sized prop. Counts live in inspection.
    const itemSprite=assets?.storageItems?.[slot.item];
-   if(itemSprite&&tileScreen>=22){
-    const maxWidth=tileScreen*.68,maxHeight=tileScreen*.53;
+   if(itemSprite&&tileScreen>=18){
+    const maxWidth=tileScreen*.5,maxHeight=tileScreen*.39;
     const scale=Math.min(maxWidth/itemSprite.width,maxHeight/itemSprite.height);
     const spriteWidth=itemSprite.width*scale,spriteHeight=itemSprite.height*scale;
-    ctx.drawImage(itemSprite,px+(tileScreen-spriteWidth)/2,py+tileScreen*.035+(maxHeight-spriteHeight)/2,spriteWidth,spriteHeight);
+    ctx.drawImage(itemSprite,px+(tileScreen-spriteWidth)/2,py+tileScreen*.04+(tileScreen*.42-spriteHeight)/2,spriteWidth,spriteHeight);
    }
-   ctx.font="bold "+Math.max(8,Math.min(12,tileScreen*.29))+"px system-ui,sans-serif";
-   const labelWidth=Math.min(tileScreen-4,ctx.measureText(label).width+7),labelHeight=Math.max(12,tileScreen*.28);
-   ctx.fillStyle="#172019d9";ctx.fillRect(px+(tileScreen-labelWidth)/2,py+tileScreen*.63,labelWidth,labelHeight);
-   ctx.fillStyle="#f1dfb8";ctx.textAlign="center";ctx.textBaseline="middle";
-   ctx.fillText(label,px+tileScreen/2,py+tileScreen*.63+labelHeight/2);
    ctx.restore();
   }
  }
