@@ -70,13 +70,25 @@ function drawBlueprint(ctx,b,camera,size){
  ctx.restore();
 }
 function drawBuilding(ctx,b,d,camera,size,assets){
- const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size,planned=b.state!=="completed";
- ctx.save();if(planned)ctx.globalAlpha=b.state==="building"?.68:.48;
- if(b.type==="campfire"){const cx=sx+w/2,cy=sy+h/2,r=size*.34;ctx.fillStyle="#686957";for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(cx+Math.cos(a)*r-size*.07,cy+Math.sin(a)*r-size*.07,size*.14,size*.14);}ctx.fillStyle="#493528";ctx.fillRect(cx-size*.22,cy-size*.045,size*.44,size*.09);ctx.fillRect(cx-size*.045,cy-size*.22,size*.09,size*.44);ctx.fillStyle="#d58a42";ctx.fillRect(cx-size*.10,cy-size*.15,size*.20,size*.28);ctx.fillStyle="#f0c56c";ctx.fillRect(cx-size*.045,cy-size*.11,size*.09,size*.17);}
- else{const floor=b.type==="lean-to"?assets?.ground?.[1]?.[variation(b.x,b.y,0)%4]:assets?.ground?.[2]?.[variation(b.x,b.y,1)%4];if(floor)for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++)ctx.drawImage(floor,sx+x*size,sy+y*size,size,size);const wallH=assets?.wallCells?.[0]?.[2],wallV=assets?.wallCells?.[2]?.[0],tl=assets?.wallCells?.[1]?.[0],tr=assets?.wallCells?.[1]?.[3],bl=assets?.wallCells?.[3]?.[1],br=assets?.wallCells?.[3]?.[3];for(let x=0;x<b.width;x++){drawWallCell(ctx,x===0?tl:x===b.width-1?tr:wallH,sx+x*size,sy,size);if(!(b.rotation%2===0&&x===Math.floor(b.width/2))&&!(b.rotation%2===1&&x===b.width-1))drawWallCell(ctx,x===0?bl:x===b.width-1?br:wallH,sx+x*size,sy+(b.height-1)*size,size);}for(let y=1;y<b.height-1;y++){drawWallCell(ctx,wallV,sx,sy+y*size,size);if(!(b.rotation%2===1&&y===Math.floor(b.height/2)))drawWallCell(ctx,wallV,sx+(b.width-1)*size,sy+y*size,size);}}
- if(planned){const p=Math.max(0,Math.min(1,b.constructionProgress||0));ctx.fillStyle="#65d5c51c";ctx.fillRect(sx,sy,w,h);ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1.2,camera.zoom*1.35);ctx.setLineDash([Math.max(3,size*.13),Math.max(2,size*.08)]);ctx.strokeRect(sx+1,sy+1,w-2,h-2);ctx.setLineDash([]);if(b.state==="building"){ctx.fillStyle="#17241c55";ctx.fillRect(sx,sy,w,h*(1-p));ctx.fillStyle="#d8e7b2";ctx.fillRect(sx,sy+h*(1-p)-Math.max(1,size*.035),w,Math.max(1,size*.035));}}
- ctx.restore();
+ if(b.state!=="completed"){drawBlueprint(ctx,b,camera,size);return;}
+ const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
+ if(b.type==="campfire"){const cx=sx+w/2,cy=sy+h/2,r=size*.34;ctx.fillStyle="#686957";for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillRect(cx+Math.cos(a)*r-size*.07,cy+Math.sin(a)*r-size*.07,size*.14,size*.14);}ctx.fillStyle="#493528";ctx.fillRect(cx-size*.22,cy-size*.045,size*.44,size*.09);ctx.fillRect(cx-size*.045,cy-size*.22,size*.09,size*.44);ctx.fillStyle="#d58a42";ctx.fillRect(cx-size*.10,cy-size*.15,size*.20,size*.28);ctx.fillStyle="#f0c56c";ctx.fillRect(cx-size*.045,cy-size*.11,size*.09,size*.17);return;}
+ const floor=b.type==="lean-to"?assets?.ground?.[1]?.[variation(b.x,b.y,0)%4]:assets?.ground?.[2]?.[variation(b.x,b.y,1)%4];
+ if(floor)for(let y=0;y<b.height;y++)for(let x=0;x<b.width;x++)ctx.drawImage(floor,sx+x*size,sy+y*size,size,size);
+ const wallH=assets?.wallCells?.[0]?.[2],wallV=assets?.wallCells?.[2]?.[0];
+ const cornerTL=assets?.wallCells?.[1]?.[0],cornerTR=assets?.wallCells?.[1]?.[3];
+ const cornerBL=assets?.wallCells?.[3]?.[1],cornerBR=assets?.wallCells?.[3]?.[3];
+ for(let x=0;x<b.width;x++){
+  drawWallCell(ctx,x===0?cornerTL:x===b.width-1?cornerTR:wallH,sx+x*size,sy,size);
+  if(!(b.rotation%2===0&&x===Math.floor(b.width/2))&&!(b.rotation%2===1&&x===b.width-1))drawWallCell(ctx,x===0?cornerBL:x===b.width-1?cornerBR:wallH,sx+x*size,sy+(b.height-1)*size,size);
+ }
+ for(let y=1;y<b.height-1;y++){
+  drawWallCell(ctx,wallV,sx,sy+y*size,size);
+  if(!(b.rotation%2===1&&y===Math.floor(b.height/2)))drawWallCell(ctx,wallV,sx+(b.width-1)*size,sy+y*size,size);
+ }
+ ctx.strokeStyle="#e8d2a0aa";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,w-2,h-2);
 }
+
 
 function drawFurniture(ctx,item,camera,size,assets){
  const vertical=(item.height||1)>(item.width||2),spanW=(item.width||2)*size,spanH=(item.height||1)*size;
@@ -102,7 +114,7 @@ function drawFoundationSurface(ctx,surface,x,y,size){
  ctx.restore();
 }
 function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
- const walls=[...(world.construction?.walls||[]),...(world.construction?.wallDrafts||[])];
+ const walls=world.construction?.walls||[];
  const neighbors=[
   {x:tile.x,y:tile.y-1,side:"south"},
   {x:tile.x+1,y:tile.y,side:"west"},
@@ -111,7 +123,7 @@ function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world){
  ];
  for(const neighbor of neighbors){
   const wall=walls.find(item=>item.x===neighbor.x&&item.y===neighbor.y&&
-   ["planned","draft","building","completed","demolition-planned"].includes(item.state));
+   ["building","completed","demolition-planned"].includes(item.state));
   if(!wall)continue;
   const wx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom);
   const wy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
@@ -134,7 +146,12 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
   drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world);
   ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
  }
- if(tile.state==="planned"){ctx.save();ctx.globalAlpha=.48;if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}ctx.globalAlpha=1;drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world);ctx.fillStyle="#62d1c51b";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1.2,camera.zoom*1.35);ctx.setLineDash([Math.max(3,size*.14),Math.max(2,size*.08)]);ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.setLineDash([]);const delivered=tile.deliveredMaterials?.wood||0,required=tile.requiredMaterials?.wood||2,bw=size*.62,bh=Math.max(2,size*.055),bx=sx+(size-bw)/2,by=sy+size*.82;ctx.fillStyle="#17241dcc";ctx.fillRect(bx,by,bw,bh);ctx.fillStyle="#d7c18b";ctx.fillRect(bx,by,bw*Math.min(1,delivered/Math.max(1,required)),bh);ctx.restore();return;}
+ if(tile.state==="planned"){
+  ctx.save();ctx.fillStyle="#c9a45b33";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#e8c77f";ctx.lineWidth=Math.max(1.2,camera.zoom*1.4);ctx.setLineDash([Math.max(3,size*.18),Math.max(2,size*.1)]);ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.setLineDash([]);
+  const delivered=tile.deliveredMaterials?.wood||0,required=tile.requiredMaterials?.wood||2,barW=size*.62,barH=Math.max(2,size*.07),barX=sx+(size-barW)/2,barY=sy+size*.72;
+  ctx.fillStyle="#302a20cc";ctx.fillRect(barX,barY,barW,barH);ctx.fillStyle="#d7aa63";ctx.fillRect(barX,barY,barW*Math.min(1,delivered/required),barH);
+  ctx.fillStyle="#f0d49a";ctx.fillRect(sx+size*.42,sy+size*.35,size*.16,size*.16);ctx.restore();return;
+ }
  const choices=assets?.ground?.[1];
  const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(tile.state==="building"){
@@ -200,7 +217,6 @@ function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1,time=0,v
  }
  ctx.restore();
 }
-function getWallConnectionSprite(wall,construction,assets){const all=[...(construction.walls||[]),...(construction.wallDrafts||[])];const has=(dx,dy)=>{const nx=wall.x+dx,ny=wall.y+dy;return all.some(other=>{if((other.id!=null&&other.id===wall.id)||(other.x===wall.x&&other.y===wall.y&&other.type===wall.type)||other.state==="demolition-planned")return false;if(other.type!=="door")return other.x===nx&&other.y===ny;const dw=other.width||1,dh=other.height||1;if(other.orientation==="horizontal")return ny===other.y&&nx>=other.x&&nx<other.x+dw;if(other.orientation==="vertical")return nx===other.x&&ny>=other.y&&ny<other.y+dh;return false;});};const n=has(0,-1),e=has(1,0),south=has(0,1),west=has(-1,0),row=n?(south?2:3):(south?1:0),col=e?(west?2:1):(west?3:0);return assets?.wallCells?.[row]?.[col]||null;}
 function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=[]){
  const sx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
  if(wall.type==="door"&&(wall.state==="completed"||wall.state==="building"||wall.state==="demolition-planned")){
@@ -211,7 +227,18 @@ function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=
  }
  const footprintW=(wall.type==="door"?(wall.width||1):1)*size,footprintH=(wall.type==="door"?(wall.height||1):1)*size;
  if(wall.type==="door")drawDoorSprite(ctx,wall,sx,sy,size,assets,construction,.42,time,villagers);
- if(wall.state==="draft"||wall.state==="planned"){ctx.save();if(wall.type!=="door"){const ghost=getWallConnectionSprite(wall,construction,assets);if(ghost){ctx.globalAlpha=.52;drawWallCell(ctx,ghost,sx,sy,size);ctx.globalAlpha=1;}}ctx.fillStyle="#55cfc51b";ctx.fillRect(sx,sy,footprintW,footprintH);ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1.35,camera.zoom*1.5);ctx.setLineDash([Math.max(3,size*.14),Math.max(2,size*.08)]);ctx.strokeRect(sx+1,sy+1,footprintW-2,footprintH-2);ctx.setLineDash([]);if(wall.state==="planned"){const delivered=wall.deliveredMaterials?.wood||0,required=wall.requiredMaterials?.wood||4,by=sy+footprintH-size*.13,bh=Math.max(2,size*.055),bx=sx+size*.12,bw=Math.max(0,footprintW-size*.24);ctx.fillStyle="#17241dcc";ctx.fillRect(bx,by,bw,bh);ctx.fillStyle="#d7c18b";ctx.fillRect(bx,by,bw*Math.min(1,delivered/Math.max(1,required)),bh);}ctx.restore();return;}
+ if(wall.state==="draft"||wall.state==="planned"){
+  ctx.save();
+  ctx.fillStyle=wall.state==="draft"?"#6fc7c044":"#e8c77f33";ctx.fillRect(sx,sy,footprintW,footprintH);
+  ctx.strokeStyle=wall.state==="draft"?"#9ce8df":"#e8c77f";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);
+  ctx.setLineDash([Math.max(3,size*.16),Math.max(2,size*.09)]);ctx.strokeRect(sx+1,sy+1,footprintW-2,footprintH-2);ctx.setLineDash([]);
+  if(wall.state==="planned"){
+   const delivered=wall.deliveredMaterials?.wood||0,required=wall.requiredMaterials?.wood||4;
+   ctx.fillStyle="#302a20dd";ctx.fillRect(sx+size*.12,sy+footprintH-size*.16,footprintW-size*.24,Math.max(2,size*.07));
+   ctx.fillStyle="#d7aa63";ctx.fillRect(sx+size*.12,sy+footprintH-size*.16,(footprintW-size*.24)*Math.min(1,delivered/required),Math.max(2,size*.07));
+  }
+  ctx.restore();return;
+ }
  // The 4 × 4 wall atlas encodes every cardinal connection pattern:
  // rows = no vertical / south / north+south / north; columns = no horizontal / east / east+west / west.
  // Building and demolition-marked neighbors remain physically connected.
@@ -219,7 +246,24 @@ function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=
  // supports must see it as their wall-line neighbor. Only the two
  // opposing support positions count; perpendicular corner walls keep
  // their own independent atlas connections.
- const sprite=getWallConnectionSprite(wall,construction,assets);
+ const has=(dx,dy)=>{
+  const nx=wall.x+dx,ny=wall.y+dy;
+  return construction.walls.some(other=>{
+   if(other.id===wall.id||other.state==="planned"||other.state==="draft")return false;
+   if(other.type!=="door")return other.x===nx&&other.y===ny;
+   const doorWidth=other.width||1,doorHeight=other.height||1;
+   // The wall tile's adjacent grid cell must overlap the door footprint.
+   // This is important at room corners: either support wall can itself be
+   // a corner tile, but the door is still the neighbor across its opening.
+   if(other.orientation==="horizontal")return ny===other.y&&nx>=other.x&&nx<other.x+doorWidth;
+   if(other.orientation==="vertical")return nx===other.x&&ny>=other.y&&ny<other.y+doorHeight;
+   return false;
+  });
+ };
+ const n=has(0,-1),e=has(1,0),south=has(0,1),w=has(-1,0);
+ const row=n?(south?2:3):(south?1:0);
+ const col=e?(w?2:1):(w?3:0);
+ const sprite=assets?.wallCells?.[row]?.[col];
  if(sprite)drawWallCell(ctx,sprite,sx,sy,size);
  else{ctx.fillStyle="#8a5c37";ctx.fillRect(sx,sy,size,size);}
  if(wall.state==="building"){
@@ -341,7 +385,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  for(const tile of construction.foundationDrafts){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
   const px=(tile.x*TILE_SIZE-camera.x)*camera.zoom,py=(tile.y*TILE_SIZE-camera.y)*camera.zoom;
-  const choices=assets?.ground?.[1],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];ctx.save();ctx.globalAlpha=.48;if(surface)drawFoundationSurface(ctx,surface,px,py,tileScreen);ctx.globalAlpha=1;ctx.fillStyle="#62d1c51b";ctx.fillRect(px,py,tileScreen,tileScreen);ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1.2,camera.zoom*1.35);ctx.setLineDash([Math.max(3,tileScreen*.14),Math.max(2,tileScreen*.08)]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
+  ctx.save();ctx.fillStyle="#6fc7c044";ctx.fillRect(px,py,tileScreen,tileScreen);ctx.strokeStyle="#a7eee1";ctx.lineWidth=Math.max(1.2,camera.zoom*1.4);ctx.setLineDash([Math.max(3,tileScreen*.18),Math.max(2,tileScreen*.1)]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
  }
  for(const tile of construction.foundations){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
@@ -402,7 +446,8 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  if(preview?.type==="wall"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateWallPlacement(world,preview.x,preview.y,villagers);
-  drawWallTile(ctx,{id:"placement-preview",type:"wall",x:preview.x,y:preview.y,state:"draft"},camera,tileScreen,assets,world.construction||{walls:[],wallDrafts:[]},time,villagers);ctx.save();ctx.fillStyle=check.valid?"#d9e6a018":"#d85c4b44";ctx.fillRect(px,py,tileScreen,tileScreen);ctx.strokeStyle=check.valid?"#d9efad":"#ff9b86";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.restore();
+  ctx.save();ctx.fillStyle=check.valid?"#d9e6a055":"#d85c4b55";ctx.fillRect(px,py,tileScreen,tileScreen);
+  ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="door"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateDoorPlacement(world,preview.x,preview.y,villagers,preview.doorType),valid=check.valid;
@@ -415,7 +460,8 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  }else if(preview?.type==="foundation"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const cell=cellAt(world,preview.x,preview.y),valid=!!cell&&cell.buildable&&!cell.nodeId&&!cell.buildingId&&!foundationAt(world,preview.x,preview.y)&&!villagers.some(agent=>Math.floor(agent.x)===preview.x&&Math.floor(agent.y)===preview.y);
-  const choices=assets?.ground?.[1],surface=choices?.[((preview.x*7+preview.y*13)>>>0)%Math.max(1,choices.length)];ctx.save();ctx.globalAlpha=.5;if(surface)drawFoundationSurface(ctx,surface,px,py,tileScreen);ctx.globalAlpha=1;ctx.fillStyle=valid?"#d9e6a018":"#d85c4b44";ctx.fillRect(px,py,tileScreen,tileScreen);ctx.strokeStyle=valid?"#d9efad":"#ff9b86";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);ctx.setLineDash([Math.max(3,tileScreen*.14),Math.max(2,tileScreen*.08)]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);ctx.restore();
+  ctx.fillStyle=valid?"#d9e6a055":"#d85c4b55";ctx.fillRect(px,py,tileScreen,tileScreen);
+  ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,tileScreen-2,tileScreen-2);ctx.setLineDash([]);
  }else if(preview?.type==="sleeping-mat"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateFurniturePlacement(world,preview.x,preview.y,villagers,preview.rotation),vertical=preview.rotation===1,spanW=(vertical?1:2)*tileScreen,spanH=(vertical?2:1)*tileScreen,variant=(vertical?0:2)+(((preview.x*7+preview.y*13+world.seed)>>>0)%2),sprite=assets?.furnitureMats?.[variant];
@@ -442,7 +488,8 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    const check=validateFootprint(world,d,preview.x,preview.y,preview.rotation,villagers);
    const w=(preview.rotation%2?d.height:d.width)*tileScreen,h=(preview.rotation%2?d.width:d.height)*tileScreen;
    const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
-   drawBuilding(ctx,{type:preview.type,x:preview.x,y:preview.y,width:w/tileScreen,height:h/tileScreen,rotation:preview.rotation||0,state:"planned"},d,camera,tileScreen,assets);ctx.save();ctx.fillStyle=check.valid?"#d9e6a012":"#d85c4b40";ctx.fillRect(px,py,w,h);ctx.strokeStyle=check.valid?"#d9efad":"#ff9b86";ctx.lineWidth=Math.max(1.5,camera.zoom*1.5);ctx.setLineDash([Math.max(3,tileScreen*.14),Math.max(2,tileScreen*.08)]);ctx.strokeRect(px+1,py+1,w-2,h-2);ctx.setLineDash([]);ctx.restore();
+   ctx.fillStyle=check.valid?"#d9e6a044":"#d85c4b55";ctx.fillRect(px,py,w,h);
+   ctx.strokeStyle=check.valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,w-2,h-2);ctx.setLineDash([]);
   }
  }
 }
