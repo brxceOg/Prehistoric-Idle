@@ -1,4 +1,4 @@
-import { cellAt, ensureConstructionLayer, getRoomStatus } from "./world.js";
+import { cellAt, ensureConstructionLayer, getRoomStatus, isCompletedRoomAt } from "./world.js";
 import { getClockParts } from "./time.js";
 
 const DIRECTIONS = ["south", "north", "west", "east"];
@@ -32,6 +32,13 @@ const REST_TENDENCIES = {
   light: { label: "Light Sleeper", depletion: 0.75, recovery: 1.3 },
   average: { label: "Average", depletion: 1, recovery: 1 }
 };
+
+export function getHousingNeeds(world){
+ const mats=ensureConstructionLayer(world).furniture.filter(item=>item.type==="sleeping-mat"&&item.state==="completed");
+ const hasBed=mats.length>0;
+ const hasRoom=mats.some(mat=>isCompletedRoomAt(world,mat.x+Math.floor((mat.width||2)/2),mat.y+Math.floor((mat.height||1)/2)));
+ return {bed:hasBed,room:hasRoom};
+}
 
 function rollRestTendency() {
   const roll = Math.random();
@@ -754,8 +761,11 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     const restRate=working?0.105:moving?0.055:0.035;
     const restTendency=REST_TENDENCIES[villager.restTendency]||REST_TENDENCIES.average;
     villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*hungerRate);
+    const sleepingMat=sleeping&&villager.job.sleepingMatId?ensureConstructionLayer(world).furniture.find(item=>item.id===villager.job.sleepingMatId&&item.state==="completed"):null;
+    const sleepingInRoom=!!sleepingMat&&isCompletedRoomAt(world,sleepingMat.x+Math.floor((sleepingMat.width||2)/2),sleepingMat.y+Math.floor((sleepingMat.height||1)/2));
+    const sleepRecoveryRate=sleepingMat?(sleepingInRoom?0.48:0.34):0.21;
     villager.needs.rest=sleeping
-      ?Math.min(100,villager.needs.rest+dt*(villager.job.sleepingMatId?0.34:0.21)*restTendency.recovery)
+      ?Math.min(100,villager.needs.rest+dt*sleepRecoveryRate*restTendency.recovery)
       :Math.max(0,villager.needs.rest-dt*restRate*restTendency.depletion);
     if(Math.ceil(villager.needs.hunger)!==oldHunger||Math.ceil(villager.needs.rest)!==oldRest)changed=true;
     // Food is an urgent survival priority. Interrupt non-carrying work when

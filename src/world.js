@@ -161,6 +161,13 @@ export function findEnclosedRoomAt(world,x,y){
  return {cells,boundaryWalls:[...boundary.values()]};
 }
 
+export function isCompletedRoomAt(world,x,y){
+ const enclosure=findEnclosedRoomAt(world,x,y);
+ if(!enclosure)return false;
+ const boundary=enclosure.boundaryWalls||[];
+ return boundary.length>0&&boundary.every(wall=>wall.state==="completed")&&boundary.some(wall=>wall.type==="door"&&wall.state==="completed")&&enclosure.cells.every(point=>foundationAt(world,point.x,point.y)?.state==="completed");
+}
+
 export function getRoomStatus(world,room){
  const layer=ensureConstructionLayer(world),inside=new Set((room.cells||[]).map(point=>point.x+","+point.y)),perimeter=new Map();
  for(const point of room.cells||[])for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){

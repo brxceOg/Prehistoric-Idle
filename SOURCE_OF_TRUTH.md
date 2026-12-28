@@ -196,3 +196,8 @@ Blueprint visual rule: the ghosted planned object is the blueprint. Do not layer
 
 
 Sleep animation poses are cropped to a shared visible-pixel union across all four frames in each directional row. Never trim each pose independently: every frame in a row must retain identical canvas dimensions and center anchor. This removes excess transparent atlas padding so the sleeping character fills the mat at a substantial, consistent scale without growing, shrinking, or drifting between frames.
+
+
+## Sleeping comfort and housing needs
+
+Sleeping on open ground provides the baseline rest recovery. A completed sleeping mat improves recovery, and a completed sleeping mat inside a fully completed room provides the maximum base sleep-recovery rate. A qualifying room has completed perimeter walls, at least one completed doorway, and completed foundation tiles across its interior. The selected cave-person inspection panel shows red NEEDS A BED and/or NEEDS A ROOM warnings when the settlement lacks a completed mat or lacks a completed mat inside a qualifying room. Rest Tendency multipliers continue to apply to all three sleep-quality levels. These comfort requirements never prevent settlers from sleeping or recovering on the ground.

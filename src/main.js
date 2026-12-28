@@ -1,4 +1,4 @@
-import{TICKS_PER_SECOND,START_TIME_TICKS,getClockParts}from"./time.js";import{Camera}from"./camera.js";import{generateWorld,makeSeed,placeBuilding,placeFoundationDraft,confirmFoundationDrafts,removeBlueprintAt,removeFoundationOrMarkDemolitionAt,placeWallDraft,confirmWallDrafts,removeWallOrMarkDemolitionAt,placeDoorDraft,confirmDoorDrafts,removeDoorOrMarkDemolitionAt,placeFurniture,removeFurnitureOrMarkDemolitionAt,designateStorageRoomAt,getRoomStatus}from"./world.js";import{BUILDINGS,renderWorld}from"./renderer.js";import{loadWorld,saveWorld}from"./storage.js";import{loadGameAssets}from"./assets.js";import{createVillagers,updateVillagers,areAllVillagersSleeping,requestVillagerEatFromStorage}from"./villagers.js";
+import{TICKS_PER_SECOND,START_TIME_TICKS,getClockParts}from"./time.js";import{Camera}from"./camera.js";import{generateWorld,makeSeed,placeBuilding,placeFoundationDraft,confirmFoundationDrafts,removeBlueprintAt,removeFoundationOrMarkDemolitionAt,placeWallDraft,confirmWallDrafts,removeWallOrMarkDemolitionAt,placeDoorDraft,confirmDoorDrafts,removeDoorOrMarkDemolitionAt,placeFurniture,removeFurnitureOrMarkDemolitionAt,designateStorageRoomAt,getRoomStatus}from"./world.js";import{BUILDINGS,renderWorld}from"./renderer.js";import{loadWorld,saveWorld}from"./storage.js";import{loadGameAssets}from"./assets.js";import{createVillagers,updateVillagers,areAllVillagersSleeping,requestVillagerEatFromStorage,getHousingNeeds}from"./villagers.js";
 const canvas=document.getElementById("world"),ctx=canvas.getContext("2d",{alpha:false}),camera=new Camera();
 // iOS Safari exposes proprietary gesture events for page pinch zoom. Cancel those at the document level; the canvas pointer handlers below continue to own the in-game camera pinch and pan.
 function preventNativePageZoom(event){event.preventDefault();}
@@ -23,8 +23,12 @@ function updateVillagerPanel(){
  const needs=villager.needs||{hunger:100,rest:100},hunger=Math.max(0,Math.min(100,Math.round(needs.hunger??100))),rest=Math.max(0,Math.min(100,Math.round(needs.rest??100)));
  const name=villager.name||("Cave Person "+String(villager.id).padStart(2,"0")),role=villager.species==="female"?"Tribe member · Female":"Tribe member · Male";
  const restTrait=({heavy:"Heavy Sleeper",light:"Light Sleeper",average:"Average"})[villager.restTendency]||"Average";
- const signature=[villager.id,name,role,restTrait,hunger,rest].join("|");if(signature===lastVillagerPanelState)return;lastVillagerPanelState=signature;
+ const housing=getHousingNeeds(world),warnings=[];
+ if(!housing.bed)warnings.push("NEEDS A BED");
+ if(!housing.room)warnings.push("NEEDS A ROOM");
+ const signature=[villager.id,name,role,restTrait,hunger,rest,warnings.join(",")].join("|");if(signature===lastVillagerPanelState)return;lastVillagerPanelState=signature;
  document.getElementById("villager-name").textContent=name;document.getElementById("villager-role").textContent=role+" · "+restTrait;
+ const housingWarnings=document.getElementById("villager-housing-warnings");housingWarnings.innerHTML=warnings.map(warning=>"<span>"+warning+"</span>").join("");housingWarnings.hidden=warnings.length===0;
  for(const [key,value] of [["hunger",hunger],["rest",rest]]){
   const fill=document.getElementById(key+"-fill"),number=document.getElementById(key+"-value");
   fill.style.width=value+"%";fill.classList.toggle("low",value<=25);number.textContent=value+"%";
