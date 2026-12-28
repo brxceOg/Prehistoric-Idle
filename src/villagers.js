@@ -164,6 +164,63 @@ function findStoredResourceSlot(world,item){
  }
  return null;
 }
+function findStoredFoodSlot(world){
+ const layer=ensureConstructionLayer(world);
+ for(const room of layer.rooms.filter(entry=>entry.type==="storage")){
+  if(!getRoomStatus(world,room).active)continue;
+  const slot=(room.storageSlots||[]).find(entry=>entry.item==="food"&&entry.count>0&&!entry.workerId);
+  if(slot)return {room,slot};
+ }
+ return null;
+}
+export function requestVillagerEat(villager,world){
+ if(!villager||villager.job?.type==="eat"||villager.eatRequested)return false;
+ const loose=world.resources?.food||0,stored=findStoredFoodSlot(world);
+ if(loose<=0&&!stored)return false;
+ villager.eatRequested=true;return true;
+}
+function assignEatJob(villager,world){
+ const resources=world.resources||(world.resources={wood:0,food:0,stone:0});
+ if((resources.food||0)>0){
+  resources.food--;
+  villager.job={type:"eat",phase:"eating",workTime:0,foodValue:32};
+  villager.path=[];villager.target=null;villager.vx=0;villager.vy=0;
+  villager.state="idle";villager.action="eat";villager.animationTime=0;
+  return true;
+ }
+ const found=findStoredFoodSlot(world);if(!found)return false;
+ const path=findPathToTile(world,villager.x,villager.y,found.slot.x,found.slot.y);
+ if(!path)return false;
+ found.slot.workerId=villager.id;
+ villager.job={type:"eat",phase:"to-food-storage",storageRoomId:found.room.id,slotX:found.slot.x,slotY:found.slot.y,path,foodValue:32,workTime:0};
+ villager.path=path;villager.target=null;villager.action=null;villager.carryType=null;
+ return true;
+}
+function updateEatJob(villager,world,dt,now){
+ const job=villager.job;
+ if(job.phase==="to-food-storage"){
+  const room=ensureConstructionLayer(world).rooms.find(item=>item.id===job.storageRoomId);
+  const slot=room?.storageSlots?.find(item=>item.x===job.slotX&&item.y===job.slotY);
+  if(!slot||slot.workerId!==villager.id||slot.item!=="food"||slot.count<=0||!getRoomStatus(world,room).active){
+   releaseJob(villager,world);return true;
+  }
+  if(!moveAlongPath(villager,world,dt))return false;
+  slot.count--;if(slot.count===0)slot.item=null;delete slot.workerId;
+  job.phase="eating";job.workTime=0;villager.path=[];villager.action="eat";villager.state="idle";villager.animationTime=0;
+  return true;
+ }
+ if(job.phase==="eating"){
+  villager.action="eat";villager.state="idle";villager.animationTime+=dt;job.workTime+=dt;
+  if(job.workTime<1.25)return false;
+  villager.needs||={hunger:100,rest:100};
+  villager.needs.hunger=Math.min(100,(villager.needs.hunger??100)+(job.foodValue||32));
+  villager.job=null;villager.path=[];villager.action=null;villager.carryType=null;
+  villager.state="idle";villager.nextDecision=now+650;villager.nextEatAttempt=0;
+  return true;
+ }
+ releaseJob(villager,world);return true;
+}
+
 function assignStoredMaterial(villager,world,item,job){
  const found=findStoredResourceSlot(world,item);if(!found)return false;
  const path=findPathToTile(world,villager.x,villager.y,found.slot.x,found.slot.y);
@@ -396,6 +453,7 @@ function assignJob(villager, world, villagers=[]) {
 }
 
 function updateJob(villager, world, dt, now) {
+  if(villager.job?.type==="eat")return updateEatJob(villager,world,dt,now);
   if(villager.job?.wallId)return updateWallJob(villager,world,dt,now);
   if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);
   if(villager.job?.type==="store-resource")return updateStorageJob(villager,world,dt,now);
@@ -501,6 +559,14 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     villager.needs.hunger=Math.max(0,villager.needs.hunger-dt*0.06);
     villager.needs.rest=Math.max(0,villager.needs.rest-dt*0.035);
     if(Math.ceil(villager.needs.hunger)!==oldHunger||Math.ceil(villager.needs.rest)!==oldRest)changed=true;
+    // Food is an urgent survival priority. Interrupt non-carrying work when
+    // hunger is critical; finish an item already being carried before eating.
+    const wantsFood=!!villager.eatRequested||villager.needs.hunger<=25;
+    if(wantsFood&&villager.job?.type!=="eat"&&!villager.carryType&&now>=(villager.nextEatAttempt||0)){
+      if(villager.job)releaseJob(villager,world);
+      if(assignEatJob(villager,world)){villager.eatRequested=false;changed=true;}
+      else{villager.eatRequested=false;villager.nextEatAttempt=now+5000;}
+    }
     if(!villager.job)assignJob(villager,world,villagers);
     if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
     if(!villager.target&&now>=villager.nextDecision)chooseDestination(villager,world,now);
