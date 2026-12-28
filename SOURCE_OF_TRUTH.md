@@ -166,3 +166,6 @@ All placed construction plans preview the recognizable finished object in world 
 ## Blueprint ghost presentation acceptance
 
 Construction plans and live placement previews must show translucent versions of the actual planned objects, not generic tinted rectangles. Buildings use their floor/wall silhouette; walls use the 4 × 4 connection atlas with planned and draft neighbors included; doors use their real oriented gate artwork; foundations use the thatch surface; and furniture uses its full proportional sprite and footprint. The ghost layer must preserve terrain, villagers, completed structures, camera behavior, construction jobs, and existing saves. Keep completed-object rendering as the stable fallback and implement ghost presentation additively.
+
+
+Blueprint visual rule: the ghosted planned object is the blueprint. Do not layer large tile/footprint outlines or translucent grid rectangles over it. Keep the actual sprite/silhouette readable and translucent; invalid previews may tint or fade the ghost itself without adding a separate tile frame.
