@@ -77,7 +77,6 @@ function drawBuilding(ctx,b,d,camera,size,assets){
   ctx.restore();
   const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom;
   const w=b.width*size,h=b.height*size;
-  drawBlueprintGhostOverlay(ctx,sx,sy,w,h,size,.9);
   if(b.state==="building"){
    const progress=Math.max(0,Math.min(1,b.constructionProgress||0));
    ctx.save();ctx.fillStyle="#17231c88";ctx.fillRect(sx,sy,w,h*(1-progress));ctx.restore();
@@ -111,7 +110,6 @@ function drawFurniture(ctx,item,camera,size,assets){
  ctx.save();if(item.state==="planned"||item.state==="building")ctx.globalAlpha=.62;
  ctx.drawImage(sprite,x+(spanW-w)/2,y+(spanH-h)/2,w,h);
  if(item.state==="demolition-planned"){ctx.fillStyle="#b94f3c55";ctx.fillRect(x,y,spanW,spanH);ctx.strokeStyle="#ff9b86";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(x+spanW*.12,y+spanH*.12);ctx.lineTo(x+spanW*.88,y+spanH*.88);ctx.moveTo(x+spanW*.88,y+spanH*.12);ctx.lineTo(x+spanW*.12,y+spanH*.88);ctx.stroke();}
- else if(item.state!=="completed"){drawBlueprintGhostOverlay(ctx,x,y,spanW,spanH,size,.95);}
  ctx.restore();
 }
 
@@ -164,7 +162,6 @@ function drawFoundation(ctx,tile,camera,size,assets,world){
   ctx.save();ctx.globalAlpha=.68;
   if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   ctx.restore();
-  drawBlueprintGhostOverlay(ctx,sx,sy,size,size,size,.92);
   const delivered=tile.deliveredMaterials?.wood||0,required=tile.requiredMaterials?.wood||2,barW=size*.62,barH=Math.max(2,size*.07),barX=sx+(size-barW)/2,barY=sy+size*.82;
   ctx.save();ctx.fillStyle="#302a20cc";ctx.fillRect(barX,barY,barW,barH);ctx.fillStyle="#d7aa63";ctx.fillRect(barX,barY,barW*Math.min(1,delivered/required),barH);ctx.restore();return;
  }
@@ -254,25 +251,12 @@ function wallConnectionSprite(wall,construction,assets){
  const col=e?(w?2:1):(w?3:0);
  return assets?.wallCells?.[row]?.[col]||null;
 }
-function drawBlueprintGhostOverlay(ctx,x,y,w,h,size,alpha=1,invalid=false){
- ctx.save();
- ctx.globalAlpha=alpha;
- ctx.fillStyle=invalid?"#c95b4b30":"#67c9c12b";
- ctx.fillRect(x,y,w,h);
- ctx.strokeStyle=invalid?"#ff9b86":"#a7eee1";
- ctx.lineWidth=Math.max(1.25,size*.055);
- ctx.setLineDash([Math.max(3,size*.17),Math.max(2,size*.1)]);
- ctx.strokeRect(x+1,y+1,Math.max(0,w-2),Math.max(0,h-2));
- ctx.setLineDash([]);
- ctx.restore();
-}
 function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=[]){
  const sx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
  const footprintW=(wall.type==="door"?(wall.width||1):1)*size,footprintH=(wall.type==="door"?(wall.height||1):1)*size;
  if(wall.type==="door"){
   if(wall.state==="draft"||wall.state==="planned"){
    drawDoorSprite(ctx,wall,sx,sy,size,assets,construction,.68,time,villagers);
-   drawBlueprintGhostOverlay(ctx,sx,sy,footprintW,footprintH,size,.92);
    return;
   }
   if(wall.state==="completed"||wall.state==="building"||wall.state==="demolition-planned"){
@@ -293,7 +277,6 @@ function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=
   if(sprite)drawWallCell(ctx,sprite,sx,sy,size);
   else{ctx.fillStyle="#8a5c37";ctx.fillRect(sx,sy,size,size);}
   ctx.restore();
-  drawBlueprintGhostOverlay(ctx,sx,sy,size,size,size,.95);
   return;
  }
  if(wall.type==="door")drawDoorSprite(ctx,wall,sx,sy,size,assets,construction,.42,time,villagers);
@@ -428,8 +411,6 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   if(door.x+width<minX||door.x>maxX||door.y+height<minY||door.y>maxY)continue;
   const dx=(door.x*TILE_SIZE-camera.x)*camera.zoom,dy=(door.y*TILE_SIZE-camera.y)*camera.zoom,spanW=width*tileScreen,spanH=height*tileScreen;
   drawDoorSprite(ctx,door,dx,dy,tileScreen,assets,construction,.58,time,villagers);
-  ctx.save();ctx.fillStyle="#6fc7c033";ctx.fillRect(dx,dy,spanW,spanH);
-  ctx.strokeStyle="#9ce8df";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.strokeRect(dx+tileScreen*.08,dy+tileScreen*.08,spanW-tileScreen*.16,spanH-tileScreen*.16);ctx.restore();
  }
  for(const wall of construction.wallDrafts){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,{...wall,state:"draft"},camera,tileScreen,assets,construction,time,villagers);}
  for(const wall of construction.walls){const width=wall.type==="door"?(wall.width||1):1,height=wall.type==="door"?(wall.height||1):1;if(wall.x+width<minX||wall.x>maxX||wall.y+height<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction,time,villagers);}
@@ -481,7 +462,6 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   const ghost={id:"cursor-wall",x:preview.x,y:preview.y,state:"draft"};
   const sprite=wallConnectionSprite(ghost,world.construction||{walls:[],wallDrafts:[]},assets);
   ctx.save();ctx.globalAlpha=.62;if(sprite)drawWallCell(ctx,sprite,px,py,tileScreen);else{ctx.fillStyle="#8a5c37";ctx.fillRect(px,py,tileScreen,tileScreen);}ctx.restore();
-  drawBlueprintGhostOverlay(ctx,px,py,tileScreen,tileScreen,tileScreen,.95,!check.valid);
  }else if(preview?.type==="door"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateDoorPlacement(world,preview.x,preview.y,villagers,preview.doorType),valid=check.valid;
@@ -489,18 +469,14 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   const spanW=(curtain&&horizontal?2:1)*tileScreen,spanH=(curtain&&!horizontal?2:1)*tileScreen;
   const doorPreview={x:preview.x,y:preview.y,doorType:preview.doorType,orientation:check.orientation,width:curtain?(horizontal?2:1):1,height:curtain?(!horizontal?2:1):1};
   drawDoorSprite(ctx,doorPreview,px,py,tileScreen,assets,world.construction||{walls:[]},.58,time,villagers);
-  ctx.save();ctx.fillStyle=valid?"#d9e6a044":"#d85c4b66";ctx.fillRect(px,py,spanW,spanH);
-  ctx.strokeStyle=valid?"#e6efaa":"#ff9b86";ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(px+1,py+1,spanW-2,spanH-2);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="foundation"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const cell=cellAt(world,preview.x,preview.y),valid=!!cell&&cell.buildable&&!cell.nodeId&&!cell.buildingId&&!foundationAt(world,preview.x,preview.y)&&!villagers.some(agent=>Math.floor(agent.x)===preview.x&&Math.floor(agent.y)===preview.y);
   drawFoundation(ctx,{x:preview.x,y:preview.y,state:"planned",deliveredMaterials:{wood:0},requiredMaterials:{wood:2}},camera,tileScreen,assets,world);
-  if(!valid)drawBlueprintGhostOverlay(ctx,px,py,tileScreen,tileScreen,tileScreen,1,true);
  }else if(preview?.type==="sleeping-mat"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateFurniturePlacement(world,preview.x,preview.y,villagers,preview.rotation),vertical=preview.rotation===1,spanW=(vertical?1:2)*tileScreen,spanH=(vertical?2:1)*tileScreen,variant=(vertical?0:2)+(((preview.x*7+preview.y*13+world.seed)>>>0)%2),sprite=assets?.furnitureMats?.[variant];
   if(sprite){const scale=vertical?spanH*.96/sprite.height:spanW*.96/sprite.width,w=sprite.width*scale,h=sprite.height*scale;ctx.save();ctx.globalAlpha=check.valid ? .64 : .3;ctx.drawImage(sprite,px+(spanW-w)/2,py+(spanH-h)/2,w,h);ctx.restore();}
-  ctx.save();ctx.fillStyle=check.valid?"#55c9d52b":"#d85c4b44";ctx.fillRect(px,py,spanW,spanH);ctx.strokeStyle=check.valid?"#a7eee1":"#ff9b86";ctx.lineWidth=Math.max(2,camera.zoom*1.8);ctx.setLineDash([Math.max(5,tileScreen*.2),Math.max(3,tileScreen*.12)]);ctx.strokeRect(px+2,py+2,spanW-4,spanH-4);ctx.setLineDash([]);ctx.restore();
  }else if(preview?.type==="room-storage"){
   const enclosure=findEnclosedRoomAt(world,preview.x,preview.y);
   ctx.save();
@@ -523,7 +499,6 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    const w=(preview.rotation%2?d.height:d.width)*tileScreen,h=(preview.rotation%2?d.width:d.height)*tileScreen;
    const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
    drawBuilding(ctx,{type:d.id,x:preview.x,y:preview.y,width:w/tileScreen,height:h/tileScreen,rotation:preview.rotation||0,state:"planned",requiredMaterials:{}},d,camera,tileScreen,assets);
-   if(!check.valid)drawBlueprintGhostOverlay(ctx,px,py,w,h,tileScreen,1,true);
   }
  }
 }
