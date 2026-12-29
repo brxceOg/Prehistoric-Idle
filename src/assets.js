@@ -1,13 +1,6 @@
 const SHEET_URLS = {
-  people: new URL("../IMG_1654.jpeg", import.meta.url),
   maleBase: new URL("../IMG_1764.jpeg", import.meta.url),
   femaleBase: new URL("../IMG_1765.jpeg", import.meta.url),
-  maleMove: new URL("../IMG_1664.jpeg", import.meta.url),
-  maleCarry: new URL("../IMG_1665.jpeg", import.meta.url),
-  femaleCarry: new URL("../IMG_1666.jpeg", import.meta.url),
-  maleWork: new URL("../IMG_1667.jpeg", import.meta.url),
-  femaleWork: new URL("../IMG_1668.jpeg", import.meta.url),
-  femaleMove: new URL("../IMG_1669.jpeg", import.meta.url),
   walls: new URL("../IMG_1658.jpeg", import.meta.url),
   floors: new URL("../IMG_1659.jpeg", import.meta.url),
   grass: new URL("../IMG_1662.jpeg", import.meta.url),
@@ -17,13 +10,7 @@ const SHEET_URLS = {
   items: new URL("../IMG_1670.jpeg", import.meta.url),
   hideDoors: new URL("../IMG_1674.jpeg", import.meta.url),
   swingDoor: new URL("../IMG_1690.jpeg", import.meta.url),
-  maleEating: new URL("../IMG_1749.jpeg", import.meta.url),
-  femaleEating: new URL("../IMG_1750.jpeg", import.meta.url),
-  maleBack: new URL("../IMG_1751.jpeg", import.meta.url),
-  femaleBack: new URL("../IMG_1752.jpeg", import.meta.url),
   sleepingMats: new URL("../IMG_1753.jpeg", import.meta.url),
-  maleSleep: new URL("../IMG_1755.jpeg", import.meta.url),
-  femaleSleep: new URL("../IMG_1756.jpeg", import.meta.url)
 };
 
 function loadImage(url) {
@@ -246,15 +233,10 @@ function sharedVisibleFrameBounds(frames, padding = 4) {
 }
 
 export async function loadGameAssets() {
-  const [people, maleMove, maleCarry, femaleCarry, maleWork, femaleWork, femaleMove, walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, maleEating, femaleEating, maleBack, femaleBack, sleepingMats, maleSleep, femaleSleep, maleBase, femaleBase] = await Promise.all([
-    loadImage(SHEET_URLS.people), loadImage(SHEET_URLS.maleMove), loadImage(SHEET_URLS.maleCarry),
-    loadImage(SHEET_URLS.femaleCarry), loadImage(SHEET_URLS.maleWork), loadImage(SHEET_URLS.femaleWork),
-    loadImage(SHEET_URLS.femaleMove), loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
+  const [walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, sleepingMats, maleBase, femaleBase] = await Promise.all([
+    loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
     loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries), loadImage(SHEET_URLS.items),
-    loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor),
-    loadImage(SHEET_URLS.maleEating), loadImage(SHEET_URLS.femaleEating),
-    loadImage(SHEET_URLS.maleBack), loadImage(SHEET_URLS.femaleBack), loadImage(SHEET_URLS.sleepingMats),
-    loadImage(SHEET_URLS.maleSleep), loadImage(SHEET_URLS.femaleSleep),
+    loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor), loadImage(SHEET_URLS.sleepingMats),
     loadImage(SHEET_URLS.maleBase), loadImage(SHEET_URLS.femaleBase)
   ]);
 
@@ -306,27 +288,6 @@ export async function loadGameAssets() {
     )
   };
 
-  const legacyPeople = {
-    maleIdle: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 0, 288, 216, true)),
-    femaleIdle: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 216, 288, 216, true)),
-    maleWork: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 432, 288, 216, true)),
-    femaleWork: Array.from({ length: 4 }, (_, col) => keyedCrop(people, col * 288, 648, 288, 216, true))
-  };
-  // The eating sheets share the character-atlas canvas geometry: 1152 × 864,
-  // arranged as four 288 × 216 cells in each direction. Never assume square
-  // 256 px cells here: that cuts across neighboring frames and produces the
-  // visible sprite-sheet/gamebot glitches. Round each boundary independently
-  // so non-integer future atlas divisions cannot accumulate crop drift.
-  const eatingFrames = sheet => {
-    const columns=4,rows=4,cellWidth=sheet.naturalWidth/columns,cellHeight=sheet.naturalHeight/rows;
-    return Array.from({length:rows},(_,row)=>Array.from({length:columns},(_,col)=>{
-      const left=Math.round(col*cellWidth),right=Math.round((col+1)*cellWidth);
-      const top=Math.round(row*cellHeight),bottom=Math.round((row+1)*cellHeight);
-      return keyedCrop(sheet,left,top,right-left,bottom-top,false,true);
-    }));
-  };
-  const matCellWidth=sleepingMats.naturalWidth/4;
-  const furnitureMats=Array.from({length:4},(_,index)=>keyedCrop(sleepingMats,Math.round(index*matCellWidth),0,Math.round((index+1)*matCellWidth)-Math.round(index*matCellWidth),sleepingMats.naturalHeight,true,true));
   // New base-body atlases (IMG_1764/1765) are static 4-direction sheets.
   // The four columns repeat each directional pose; use the first complete
   // cell in each row and key its magenta matte without trimming the pivot.
