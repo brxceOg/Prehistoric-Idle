@@ -214,3 +214,7 @@ Grid pathfinding determines traversable corridors only. Villagers follow a conti
 ## 16. Stable continuous villager route following
 
 Grid pathfinding remains authoritative for walkability and route selection, but it must not dictate tile-by-tile physical movement. When a path is assigned, build one fixed rounded world-space route from the current position and its grid waypoints. Follow that immutable route with monotonic progress, a forward look-ahead target, continuous velocity, and small collision-safe integration steps. Do not regenerate the curve from the pawn's moving position each frame or snap the pawn to each tile center. Clear route state when the path completes or is replaced. The intended feel is RimWorld-like continuous pawn movement, not softened grid stepping.
+
+## 17. Replacement cave-person base sprites
+
+The male and female character visuals now use `IMG_1764.jpeg` and `IMG_1765.jpeg`. Each atlas has four cardinal-direction rows with repeated static columns. Load one keyed full-cell crop per direction, preserving the cell pivot and deriving crop dimensions from the decoded sheet. The replacement bodies are the only character artwork; do not load or render legacy movement, carry, work, eat, rear-view, or sleep animation atlases. Keep villager movement, work, carry, eat, and sleep simulation behavior intact, but represent those actions without the obsolete animated body sheets.
