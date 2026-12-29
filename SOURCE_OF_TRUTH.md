@@ -206,3 +206,7 @@ Sleeping on open ground provides the baseline rest recovery. A completed sleepin
 ## 14. Cave-person movement overhaul
 
 Villagers retain grid-based pathfinding and occupancy rules, but their visual travel is continuous world-space locomotion. Use velocity-driven acceleration, cruise and braking; a short path look-ahead to soften right-angle waypoint changes; and smooth settling at work, food, and sleeping destinations. Facing is derived from actual movement velocity. Idle wandering uses the same motion language at a slower speed. Collision checks remain authoritative and are sampled in small world-space increments to prevent tunneling. Keep all job phases, reservations, work/eating/sleeping transitions, route visualization, camera follow, selection, and save compatibility intact. Movement state is runtime-only and must not alter persistent world coordinates or save migration semantics.
+
+## 15. Continuous route locomotion refinement
+
+Grid pathfinding determines traversable corridors only. Villagers follow a continuous world-space route derived from the grid path, with rounded corner arcs and forward look-ahead steering; they must not visibly stop, pivot, and re-accelerate at each tile center. Movement is frame-rate independent, collision checked in small increments, and settles at the original job destination. Walking sprites remain grounded without a periodic vertical bob.

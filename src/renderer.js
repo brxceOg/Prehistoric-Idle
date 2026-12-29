@@ -331,7 +331,7 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const frameIndex=sleeping?Math.floor((time+villager.phase*310)/560)%actionFrames.length:action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
   const frame=animating?actionFrames[frameIndex]:actionFrames[0];
   const size=52*camera.zoom;
-  const bob=sleeping?0:Math.sin(time/430+villager.phase)*1.15*camera.zoom;
+  const bob=0;
   const renderX=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorX)?villager.sleepingAnchorX:villager.x;
   const renderY=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorY)?villager.sleepingAnchorY:villager.y;
   const sx=(renderX*TILE_SIZE-camera.x)*camera.zoom;

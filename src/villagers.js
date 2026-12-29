@@ -152,37 +152,81 @@ function steerMovement(villager, world, targetX, targetY, dt, maxSpeed=0.92) {
 }
 
 function moveAlongPath(villager, world, dt) {
-  if(!villager.path?.length){
-    const drag=1-Math.exp(-4.5*dt);
+  const raw=villager.path;
+  if(!raw?.length){
+    const drag=1-Math.exp(-3.2*dt);
     villager.vx+=(0-villager.vx)*drag;villager.vy+=(0-villager.vy)*drag;
-    if(Math.hypot(villager.vx,villager.vy)<0.035){villager.vx=0;villager.vy=0;villager.state="idle";return true;}
-    steerMovement(villager,world,villager.x+villager.vx*dt,villager.y+villager.vy*dt,dt,0.92);
+    if(Math.hypot(villager.vx,villager.vy)<0.025){villager.vx=0;villager.vy=0;villager.state="idle";return true;}
+    const nx=villager.x+villager.vx*dt,ny=villager.y+villager.vy*dt;
+    if(canOccupy(world,nx,ny)){villager.x=nx;villager.y=ny;}else{villager.vx=0;villager.vy=0;}
     return false;
   }
-  while(villager.path.length>1){
-    const first=villager.path[0],d=Math.hypot(first.x+0.5-villager.x,first.y+0.5-villager.y);
-    if(d>0.19)break;
-    villager.path.shift();
-  }
-  const points=[{x:villager.x,y:villager.y},...villager.path.map(step=>({x:step.x+0.5,y:step.y+0.5}))];
-  const end=points[points.length-1];
-  let remaining=0;
-  for(let i=1;i<points.length;i++)remaining+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
-  const lookAhead=Math.min(0.34,remaining);
-  let walked=0,aim=end;
-  for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i],length=Math.hypot(b.x-a.x,b.y-a.y);
-    if(walked+length>=lookAhead&&length>0){
-      const t=(lookAhead-walked)/length;
-      aim={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};break;
+
+  // Build a lightly rounded continuous route from the grid path. Each 90°
+  // corner is cut with a quadratic arc, so steering never aims at every tile
+  // center in sequence (the source of the old stop-turn-correct jitter).
+  const corners=[{x:villager.x,y:villager.y},...raw.map(p=>({x:p.x+0.5,y:p.y+0.5}))];
+  const curve=[corners[0]];
+  for(let i=1;i<corners.length-1;i++){
+    const prev=corners[i-1],corner=corners[i],next=corners[i+1];
+    const inLen=Math.hypot(corner.x-prev.x,corner.y-prev.y);
+    const outLen=Math.hypot(next.x-corner.x,next.y-corner.y);
+    if(inLen<0.001||outLen<0.001)continue;
+    const cut=Math.min(0.34,inLen*0.38,outLen*0.38);
+    const entry={x:corner.x+(prev.x-corner.x)/inLen*cut,y:corner.y+(prev.y-corner.y)/inLen*cut};
+    const exit={x:corner.x+(next.x-corner.x)/outLen*cut,y:corner.y+(next.y-corner.y)/outLen*cut};
+    curve.push(entry);
+    for(let sample=1;sample<=5;sample++){
+      const t=sample/5,u=1-t;
+      curve.push({x:u*u*entry.x+2*u*t*corner.x+t*t*exit.x,y:u*u*entry.y+2*u*t*corner.y+t*t*exit.y});
     }
-    walked+=length;
   }
-  if(!steerMovement(villager,world,aim.x,aim.y,dt)){villager.path=[];return false;}
-  const endDistance=Math.hypot(end.x-villager.x,end.y-villager.y);
-  if(villager.path.length===1&&endDistance<0.075&&Math.hypot(villager.vx,villager.vy)<0.16){
+  curve.push(corners[corners.length-1]);
+
+  // Select a point ahead on the smoothed route, not the next tile center.
+  // The generous look-ahead gives the body a steady drift through bends.
+  const lookAhead=Math.min(0.62,Math.max(0.22,Math.hypot(villager.vx,villager.vy)*0.7+0.38));
+  let distance=0,aim=curve[curve.length-1];
+  for(let i=1;i<curve.length;i++){
+    const p=curve[i-1],q=curve[i],length=Math.hypot(q.x-p.x,q.y-p.y);
+    if(distance+length>=lookAhead&&length>0){
+      const t=(lookAhead-distance)/length;
+      aim={x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t};break;
+    }
+    distance+=length;
+  }
+  // Avoid shortcutting a rounded corner through a wall or blocked cell.
+  const dx=aim.x-villager.x,dy=aim.y-villager.y,dist=Math.hypot(dx,dy);
+  const desiredSpeed=Math.min(1.05,Math.sqrt(Math.max(0,2*2.0*Math.max(0,dist-0.025))));
+  const desiredX=dist>0.0001?dx/dist*desiredSpeed:0,desiredY=dist>0.0001?dy/dist*desiredSpeed:0;
+  const response=1-Math.exp(-2.8*dt);
+  const vx=villager.vx+(desiredX-villager.vx)*response,vy=villager.vy+(desiredY-villager.vy)*response;
+  const travel=Math.hypot(vx*dt,vy*dt),steps=Math.max(1,Math.ceil(travel/0.045));
+  for(let i=0;i<steps;i++){
+    const nx=villager.x+vx*dt/steps,ny=villager.y+vy*dt/steps;
+    if(!canOccupy(world,nx,ny)){
+      // If the curve is blocked, fall back to the next safe grid waypoint.
+      const safe=raw[0],sx=safe.x+0.5,sy=safe.y+0.5;
+      const fallbackX=sx-villager.x,fallbackY=sy-villager.y,fd=Math.hypot(fallbackX,fallbackY);
+      if(fd>0.001){villager.vx=fallbackX/fd*Math.min(0.45,fd);villager.vy=fallbackY/fd*Math.min(0.45,fd);}
+      else{villager.vx=0;villager.vy=0;}
+      return false;
+    }
+    villager.x=nx;villager.y=ny;
+  }
+  villager.vx=vx;villager.vy=vy;
+  const speed=Math.hypot(vx,vy);
+  if(speed>0.025){
+    villager.state="move";
+    villager.facing=Math.abs(vx)>Math.abs(vy)?(vx<0?"west":"east"):(vy>0?"south":"north");
+  }else villager.state="idle";
+  villager.animationTime+=dt;
+  const end=corners[corners.length-1],endDistance=Math.hypot(end.x-villager.x,end.y-villager.y);
+  if(endDistance<0.07&&speed<0.13){
     villager.x=end.x;villager.y=end.y;villager.path=[];villager.vx=0;villager.vy=0;villager.state="idle";return true;
   }
+  // Drop only waypoints that are safely behind the continuous body position.
+  while(raw.length>1&&Math.hypot(raw[0].x+0.5-villager.x,raw[0].y+0.5-villager.y)<0.42)raw.shift();
   return false;
 }
 
