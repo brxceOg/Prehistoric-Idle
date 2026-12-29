@@ -173,3 +173,7 @@ Villager travel uses continuous world-space positions and velocity-driven accele
 ## Continuous villager glide refinement
 
 Do not steer cave people toward individual tile centers. Convert grid routes into continuous world-space curves with rounded corners and use a forward look-ahead target so characters glide through turns without stop/start corrections. Keep collision checks along every movement step and preserve the exact destination interaction points. Movement should be visually grounded: no sinusoidal body bob or hopping offset while walking.
+
+## Stable continuous pawn locomotion
+
+Villager movement must not rebuild a smoothed route from the pawn's changing position every simulation tick. Grid pathfinding supplies a route once; locomotion converts it into a fixed rounded world-space curve and follows that curve with monotonic route progress and a forward look-ahead target. Keep velocity continuous through bends, use small collision-safe integration steps, and avoid snapping to intermediate tile centers. The visual goal is the steady, natural pawn traversal of RimWorld: grid-aware navigation underneath, continuous movement on top.
