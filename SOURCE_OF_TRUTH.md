@@ -210,3 +210,7 @@ Villagers retain grid-based pathfinding and occupancy rules, but their visual tr
 ## 15. Continuous route locomotion refinement
 
 Grid pathfinding determines traversable corridors only. Villagers follow a continuous world-space route derived from the grid path, with rounded corner arcs and forward look-ahead steering; they must not visibly stop, pivot, and re-accelerate at each tile center. Movement is frame-rate independent, collision checked in small increments, and settles at the original job destination. Walking sprites remain grounded without a periodic vertical bob.
+
+## 16. Stable continuous villager route following
+
+Grid pathfinding remains authoritative for walkability and route selection, but it must not dictate tile-by-tile physical movement. When a path is assigned, build one fixed rounded world-space route from the current position and its grid waypoints. Follow that immutable route with monotonic progress, a forward look-ahead target, continuous velocity, and small collision-safe integration steps. Do not regenerate the curve from the pawn's moving position each frame or snap the pawn to each tile center. Clear route state when the path completes or is replaced. The intended feel is RimWorld-like continuous pawn movement, not softened grid stepping.
