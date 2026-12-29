@@ -122,19 +122,67 @@ function findPathToTile(world,startX,startY,targetX,targetY){
  path.reverse();return path;
 }
 
+// Continuous, velocity-driven locomotion. Grid paths remain authoritative for
+// navigation, while a short look-ahead point rounds each turn into a smooth arc.
+function steerMovement(villager, world, targetX, targetY, dt, maxSpeed=0.92) {
+  const dx=targetX-villager.x,dy=targetY-villager.y,distance=Math.hypot(dx,dy);
+  const brakingSpeed=Math.sqrt(Math.max(0,2*2.7*Math.max(0,distance-0.035)));
+  const speed=Math.min(maxSpeed,brakingSpeed);
+  const desiredX=distance>0.0001?dx/distance*speed:0;
+  const desiredY=distance>0.0001?dy/distance*speed:0;
+  const blend=1-Math.exp(-3.7*dt);
+  const vx=villager.vx+(desiredX-villager.vx)*blend;
+  const vy=villager.vy+(desiredY-villager.vy)*blend;
+  const travel=Math.hypot(vx*dt,vy*dt);
+  const steps=Math.max(1,Math.ceil(travel/0.075));
+  let moved=false;
+  for(let i=0;i<steps;i++){
+    const nx=villager.x+vx*dt/steps,ny=villager.y+vy*dt/steps;
+    if(!canOccupy(world,nx,ny)){villager.vx=0;villager.vy=0;return false;}
+    villager.x=nx;villager.y=ny;moved=true;
+  }
+  villager.vx=vx;villager.vy=vy;
+  const velocity=Math.hypot(vx,vy);
+  if(velocity>0.035){
+    villager.state="move";
+    villager.facing=Math.abs(vx)>Math.abs(vy)?(vx<0?"west":"east"):(vy>0?"south":"north");
+  }else villager.state="idle";
+  if(moved&&velocity>0.055)villager.animationTime+=dt;
+  return true;
+}
+
 function moveAlongPath(villager, world, dt) {
-  if(!villager.path?.length)return true;
-  const next=villager.path[0],tx=next.x+0.5,ty=next.y+0.5;
-  const dx=tx-villager.x,dy=ty-villager.y,distance=Math.hypot(dx,dy);
-  if(distance<0.13){villager.path.shift();if(!villager.path.length){villager.vx=0;villager.vy=0;villager.state="idle";return true;}return false;}
-  const speed=Math.min(1.05,Math.sqrt(distance)*1.35),desiredX=dx/distance*speed,desiredY=dy/distance*speed;
-  const blend=1-Math.exp(-5.5*dt),vx=villager.vx+(desiredX-villager.vx)*blend,vy=villager.vy+(desiredY-villager.vy)*blend;
-  const nx=villager.x+vx*dt,ny=villager.y+vy*dt;
-  if(canOccupy(world,nx,ny)){villager.x=nx;villager.y=ny;villager.vx=vx;villager.vy=vy;}
-  else{villager.vx=0;villager.vy=0;villager.path=[];return false;}
-  villager.state="move";
-  villager.facing=Math.abs(vx)>Math.abs(vy)?(vx<0?"west":"east"):(vy>0?"south":"north");
-  villager.animationTime+=dt;
+  if(!villager.path?.length){
+    const drag=1-Math.exp(-4.5*dt);
+    villager.vx+=(0-villager.vx)*drag;villager.vy+=(0-villager.vy)*drag;
+    if(Math.hypot(villager.vx,villager.vy)<0.035){villager.vx=0;villager.vy=0;villager.state="idle";return true;}
+    steerMovement(villager,world,villager.x+villager.vx*dt,villager.y+villager.vy*dt,dt,0.92);
+    return false;
+  }
+  while(villager.path.length>1){
+    const first=villager.path[0],d=Math.hypot(first.x+0.5-villager.x,first.y+0.5-villager.y);
+    if(d>0.19)break;
+    villager.path.shift();
+  }
+  const points=[{x:villager.x,y:villager.y},...villager.path.map(step=>({x:step.x+0.5,y:step.y+0.5}))];
+  const end=points[points.length-1];
+  let remaining=0;
+  for(let i=1;i<points.length;i++)remaining+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+  const lookAhead=Math.min(0.34,remaining);
+  let walked=0,aim=end;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],length=Math.hypot(b.x-a.x,b.y-a.y);
+    if(walked+length>=lookAhead&&length>0){
+      const t=(lookAhead-walked)/length;
+      aim={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};break;
+    }
+    walked+=length;
+  }
+  if(!steerMovement(villager,world,aim.x,aim.y,dt)){villager.path=[];return false;}
+  const endDistance=Math.hypot(end.x-villager.x,end.y-villager.y);
+  if(villager.path.length===1&&endDistance<0.075&&Math.hypot(villager.vx,villager.vy)<0.16){
+    villager.x=end.x;villager.y=end.y;villager.path=[];villager.vx=0;villager.vy=0;villager.state="idle";return true;
+  }
   return false;
 }
 
@@ -792,12 +840,26 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     if(villager.job){if(updateJob(villager,world,dt,now))changed=true;continue;}
     if(!villager.target&&now>=villager.nextDecision)chooseDestination(villager,world,now);
     if(!villager.target){
-      const driftX=villager.x+villager.vx*dt,driftY=villager.y+villager.vy*dt;
-      if(canOccupy(world,driftX,driftY)){villager.x=driftX;villager.y=driftY;}else{villager.vx=0;villager.vy=0;}
-      const drag=Math.exp(-8*dt);villager.vx*=drag;villager.vy*=drag;
-      villager.state=Math.hypot(villager.vx,villager.vy)>0.02?"move":"idle";
-      if(villager.state==="move")villager.facing=Math.abs(villager.vx)>Math.abs(villager.vy)?(villager.vx<0?"west":"east"):(villager.vy>0?"south":"north");
+      const drag=1-Math.exp(-3.8*dt);
+      villager.vx+=(0-villager.vx)*drag;villager.vy+=(0-villager.vy)*drag;
+      if(Math.hypot(villager.vx,villager.vy)>0.035){
+        const nx=villager.x+villager.vx*dt,ny=villager.y+villager.vy*dt;
+        if(canOccupy(world,nx,ny)){villager.x=nx;villager.y=ny;}
+        else{villager.vx=0;villager.vy=0;}
+        villager.state="move";
+        villager.facing=Math.abs(villager.vx)>Math.abs(villager.vy)?(villager.vx<0?"west":"east"):(villager.vy>0?"south":"north");
+      }else{villager.vx=0;villager.vy=0;villager.state="idle";}
       villager.animationTime+=dt;continue;
+    }
+    const distance=Math.hypot(villager.target.x-villager.x,villager.target.y-villager.y);
+    if(distance<0.075&&Math.hypot(villager.vx,villager.vy)<0.16){
+      villager.x=villager.target.x;villager.y=villager.target.y;villager.vx=0;villager.vy=0;
+      villager.target=null;villager.state="idle";villager.nextDecision=now+700+Math.random()*1500;continue;
+    }
+    if(!steerMovement(villager,world,villager.target.x,villager.target.y,dt,0.78)){
+      villager.target=null;villager.nextDecision=now+500;
+    }
+    villager.animationTime+=dt;continue;
     }
     const dx=villager.target.x-villager.x,dy=villager.target.y-villager.y,distance=Math.hypot(dx,dy);
     if(distance<0.11){villager.target=null;villager.nextDecision=now+700+Math.random()*1500;continue;}

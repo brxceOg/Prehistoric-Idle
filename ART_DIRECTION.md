@@ -164,3 +164,8 @@ At night (8:00 PM–6:00 AM settlement time), cave people finish any carried del
 ## Housing warnings in villager inspection
 
 Show concise red uppercase NEEDS A BED and NEEDS A ROOM warnings directly beneath the selected settler's needs bars when those comforts are missing. Use the established muted warm-red warning color and compact typography; do not add icons, badges, panels, or large alerts. Hide the warnings entirely once the settlement has a completed sleeping mat inside a fully completed room. Keep the existing needs, trait, and Eat command layout intact.
+
+
+## Cave-person drifting locomotion
+
+Villager travel uses continuous world-space positions and velocity-driven acceleration/deceleration while grid paths remain authoritative for collision and destination access. Movement should feel like a gentle, confident glide rather than stepping between tile centers: ease into motion, maintain a steady cruise, round path corners with a short look-ahead target, and brake smoothly at destinations. Facing follows actual velocity. Keep the existing directional walk sheets and action-specific work/carry/eat/sleep animations; do not add visible leg cycles or a separate footstep bob that fights the floaty drift. A very restrained body bob may remain, but it must not make the character appear to hop. Preserve the existing sprite scale, ground anchor, selection ring, route line, and wall-clearance behavior. Movement interpolation must be frame-rate independent and collision-checked in small world-space increments so high simulation speed or a long frame cannot tunnel through walls. Idle wander uses the same acceleration/deceleration language with a slower cruise speed.

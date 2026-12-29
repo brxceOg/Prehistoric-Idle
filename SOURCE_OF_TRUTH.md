@@ -201,3 +201,8 @@ Sleep animation poses are cropped to a shared visible-pixel union across all fou
 ## Sleeping comfort and housing needs
 
 Sleeping on open ground provides the baseline rest recovery. A completed sleeping mat improves recovery, and a completed sleeping mat inside a fully completed room provides the maximum base sleep-recovery rate. A qualifying room has completed perimeter walls, at least one completed doorway, and completed foundation tiles across its interior. The selected cave-person inspection panel shows red NEEDS A BED and/or NEEDS A ROOM warnings when the settlement lacks a completed mat or lacks a completed mat inside a qualifying room. Rest Tendency multipliers continue to apply to all three sleep-quality levels. These comfort requirements never prevent settlers from sleeping or recovering on the ground.
+
+
+## 14. Cave-person movement overhaul
+
+Villagers retain grid-based pathfinding and occupancy rules, but their visual travel is continuous world-space locomotion. Use velocity-driven acceleration, cruise and braking; a short path look-ahead to soften right-angle waypoint changes; and smooth settling at work, food, and sleeping destinations. Facing is derived from actual movement velocity. Idle wandering uses the same motion language at a slower speed. Collision checks remain authoritative and are sampled in small world-space increments to prevent tunneling. Keep all job phases, reservations, work/eating/sleeping transitions, route visualization, camera follow, selection, and save compatibility intact. Movement state is runtime-only and must not alter persistent world coordinates or save migration semantics.
