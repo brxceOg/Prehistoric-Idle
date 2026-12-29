@@ -177,3 +177,7 @@ Do not steer cave people toward individual tile centers. Convert grid routes int
 ## Stable continuous pawn locomotion
 
 Villager movement must not rebuild a smoothed route from the pawn's changing position every simulation tick. Grid pathfinding supplies a route once; locomotion converts it into a fixed rounded world-space curve and follows that curve with monotonic route progress and a forward look-ahead target. Keep velocity continuous through bends, use small collision-safe integration steps, and avoid snapping to intermediate tile centers. The visual goal is the steady, natural pawn traversal of RimWorld: grid-aware navigation underneath, continuous movement on top.
+
+## Replacement cave-person base sheets
+
+Use `IMG_1764.jpeg` for the male body and `IMG_1765.jpeg` for the female body. Each is a 4 × 4 sheet: the four rows are south/front, north/back, west-facing profile, and east-facing profile; the four columns repeat the same static pose. Crop one full first-column cell per row using dimensions derived from the decoded image. Remove the magenta matte, preserve the complete cell pivot, and render the resulting body sprite as the sole character artwork. These sprites intentionally have no hands/arms. Do not overlay, load, or animate the legacy walking, carrying, working, eating, or sleeping character sheets. Villager actions and needs remain gameplay states, not separate body-animation atlases.
