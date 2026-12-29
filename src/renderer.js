@@ -315,27 +315,20 @@ function drawSettlers(ctx,camera,villagers,assets,time){
  if(!assets?.characters||!villagers)return;
  for(const villager of villagers){
   const character=assets.characters[villager.species];
-  if(!character)continue;
-  const sleeping=villager.action==="sleep";
-  const action=sleeping?"sleep":villager.action==="eat"?"eat":villager.action==="carry"?"carry":villager.action==="work"?"work":"move";
-  const facing=sleeping?(villager.sleepingFacing||villager.facing):villager.facing;
+  if(!character?.base?.length)continue;
+  // These replacement sheets are deliberately static body portraits: there
+  // are no hand/arm animation atlases layered over them anymore. All gameplay
+  // actions remain simulation states, while the pawn keeps the matching
+  // cardinal body orientation.
+  const facing=villager.action==="sleep"?(villager.sleepingFacing||villager.facing):villager.facing;
   const row=Math.max(0,["south","north","west","east"].indexOf(facing));
-  const rows=character[action]||character.move;
-  // The replacement rear-view sheets correct the north-facing walk/idle pose.
-  // Action-specific atlases remain in use while carrying, working, or eating.
-  const frames=action==="move"&&row===1&&character.back?.length?character.back:rows?.[row];
-  if(!frames?.length)continue;
-  const moving=villager.state==="move";
-  const actionFrames=action==="eat"?frames:action==="carry"?(villager.carryType==="stone"?frames.slice(2,4):frames.slice(0,2)):frames;
-  const animating=moving||action==="work"||action==="eat"||sleeping;
-  const frameIndex=sleeping?Math.floor((time+villager.phase*310)/560)%actionFrames.length:action==="eat"?Math.min(actionFrames.length-1,Math.floor(villager.animationTime/0.3)):Math.floor(villager.animationTime/(action==="work"?0.19:0.15))%actionFrames.length;
-  const frame=animating?actionFrames[frameIndex]:actionFrames[0];
-  const size=52*camera.zoom;
-  const bob=0;
+  const frame=character.base[row]||character.base[0];
+  const sleeping=villager.action==="sleep";
   const renderX=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorX)?villager.sleepingAnchorX:villager.x;
   const renderY=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorY)?villager.sleepingAnchorY:villager.y;
   const sx=(renderX*TILE_SIZE-camera.x)*camera.zoom;
   const sy=(renderY*TILE_SIZE-camera.y)*camera.zoom;
+  const size=52*camera.zoom;
   if(villager.selected){
    ctx.save();ctx.strokeStyle="#f0c879";ctx.fillStyle="#f0c87922";
    ctx.lineWidth=Math.max(1.5,2*camera.zoom);ctx.beginPath();
@@ -346,14 +339,13 @@ function drawSettlers(ctx,camera,villagers,assets,time){
    const vertical=!!villager.sleepingMatVertical,hasMat=!!villager.job?.sleepingMatId;
    const maxWidth=(hasMat?(vertical?TILE_SIZE:TILE_SIZE*2):52)*camera.zoom*.9;
    const maxHeight=(hasMat?(vertical?TILE_SIZE*2:TILE_SIZE):52)*camera.zoom*.9;
-   // Each directional sleep row is cropped to one shared union of its
-   // visible pixels, so the character fills the mat while every pose keeps
-   // identical dimensions and a stable center anchor.
-   const frameCanvas=actionFrames[0];
-   const scale=Math.min(maxWidth/frameCanvas.width,maxHeight/frameCanvas.height);
-   const drawWidth=frameCanvas.width*scale,drawHeight=frameCanvas.height*scale;
+   const scale=Math.min(maxWidth/frame.width,maxHeight/frame.height);
+   const drawWidth=frame.width*scale,drawHeight=frame.height*scale;
    ctx.drawImage(frame,sx-drawWidth/2,sy-drawHeight/2,drawWidth,drawHeight);
-  }else ctx.drawImage(frame,sx-size/2,sy-size/2+bob,size,size);
+  }else{
+   const scale=size/frame.height,drawWidth=frame.width*scale,drawHeight=frame.height*scale;
+   ctx.drawImage(frame,sx-drawWidth/2,sy-drawHeight/2,drawWidth,drawHeight);
+  }
  }
 }
 const terrainCache = new WeakMap();
