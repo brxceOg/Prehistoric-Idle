@@ -859,17 +859,6 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     if(!steerMovement(villager,world,villager.target.x,villager.target.y,dt,0.78)){
       villager.target=null;villager.nextDecision=now+500;
     }
-    villager.animationTime+=dt;continue;
-    }
-    const dx=villager.target.x-villager.x,dy=villager.target.y-villager.y,distance=Math.hypot(dx,dy);
-    if(distance<0.11){villager.target=null;villager.nextDecision=now+700+Math.random()*1500;continue;}
-    const speed=Math.min(1.05,Math.sqrt(distance)*1.35),desiredX=dx/distance*speed,desiredY=dy/distance*speed;
-    const blend=1-Math.exp(-5.5*dt),nextVx=villager.vx+(desiredX-villager.vx)*blend,nextVy=villager.vy+(desiredY-villager.vy)*blend;
-    const nextX=villager.x+nextVx*dt,nextY=villager.y+nextVy*dt;
-    if(canOccupy(world,nextX,nextY)){villager.x=nextX;villager.y=nextY;villager.vx=nextVx;villager.vy=nextVy;}
-    else{villager.vx*=0.25;villager.vy*=0.25;villager.target=null;villager.nextDecision=now+500;}
-    if(Math.abs(villager.vx)>0.02||Math.abs(villager.vy)>0.02){villager.state="move";villager.facing=Math.abs(villager.vx)>Math.abs(villager.vy)?(villager.vx<0?"west":"east"):(villager.vy>0?"south":"north");}else villager.state="idle";
-    villager.animationTime+=dt;
   }
   return changed;
 }
