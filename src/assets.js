@@ -299,9 +299,13 @@ export async function loadGameAssets() {
       return keyedCrop(sheet,left,top,right-left,bottom-top,false,true);
     });
   };
+  const furnitureMats = Array.from({ length: 4 }, (_, variant) =>
+    keyedCrop(sleepingMats, variant * (sleepingMats.naturalWidth / 4), 0,
+      sleepingMats.naturalWidth / 4, sleepingMats.naturalHeight / 4, true, true)
+  );
   const characters = {
     male: { base: baseDirections(maleBase) },
     female: { base: baseDirections(femaleBase) }
   };
-  return { ground, grassTiles, wallCells, resourceAtlases, storageItems, furnitureMats, doors: doorAtlases, people: legacyPeople, characters };
+  return { ground, grassTiles, wallCells, resourceAtlases, storageItems, furnitureMats, doors: doorAtlases, characters };
 }
