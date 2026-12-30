@@ -27,7 +27,7 @@ The code-path audit found that the main loop was running villager AI/pathfinding
 This pass:
 - Moves villager simulation to a bounded 30 Hz fixed step while keeping camera follow and world rendering on requestAnimationFrame.
 - Limits selected-villager and selected-storage inspection DOM refreshes to 4 Hz; values still update when their displayed rounded values change.
-- Removes per-pixel sample-array allocation from object-shadow sampling.
+- Removes per-pixel sample-array and RGB-tint-array allocations from the lighting pass.
 - Reduces object-shadow ray oversampling while retaining three weighted parallel samples and the existing 1/5-resolution lighting surface.
 - Calculates sun direction, ambient light, and the dawn/dusk shadow envelope once per lighting refresh instead of once per output pixel.
 - Keeps the lighting overlay cached and independently refreshed; existing shadows, light sources, and visual systems remain enabled.
