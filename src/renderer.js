@@ -1,4 +1,5 @@
 import{renderDynamicLighting}from"./lighting.js";
+import{getClockParts}from"./time.js";
 import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt,validateFurniturePlacement}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
@@ -335,7 +336,13 @@ function drawSelectedVillagerRoute(ctx,camera,villagers){
  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.stroke();
  ctx.restore();
 }
-function drawSettlers(ctx,camera,villagers,assets,time){
+function drawSettlers(ctx,camera,villagers,assets,time,gameTimeTicks=0){
+ const {minuteOfDay}=getClockParts(gameTimeTicks),hour=minuteOfDay/60;
+ const sunAngle=((hour-6)/12)*Math.PI,sunX=Math.cos(sunAngle),sunY=Math.sin(sunAngle)*.72;
+ const dawnFade=Math.max(0,Math.min(1,(hour-4.5)/1.5));
+ const duskFade=Math.max(0,Math.min(1,(21-hour)/3));
+ const fadeIn=dawnFade*dawnFade*(3-2*dawnFade),fadeOut=duskFade*duskFade*(3-2*duskFade);
+ const castStrength=fadeIn*fadeOut;
  if(!assets?.characters||!villagers)return;
  for(const villager of villagers){
   const character=assets.characters[villager.species];
@@ -353,6 +360,22 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const sx=(renderX*TILE_SIZE-camera.x)*camera.zoom;
   const sy=(renderY*TILE_SIZE-camera.y)*camera.zoom;
   const size=48*camera.zoom;
+  // A compact ground shadow follows the pawn's live world position. Its
+  // subtle sunward stretch shifts through the day; the contact core remains
+  // visible at night while the directional component fades with twilight.
+  if(!(sleeping&&villager.job?.sleepingMatId)){
+   const shadowX=-sunX*size*.105,shadowY=-sunY*size*.085;
+   const shadowAngle=Math.atan2(-sunY,-sunX);
+   ctx.save();
+   ctx.translate(sx+shadowX,sy+size*.34+shadowY);
+   ctx.rotate(shadowAngle);
+   ctx.fillStyle="#11140f";
+   ctx.globalAlpha=.13+castStrength*.105;
+   ctx.beginPath();
+   ctx.ellipse(0,0,size*.29,size*.085,0,0,Math.PI*2);
+   ctx.fill();
+   ctx.restore();
+  }
   if(villager.selected){
    ctx.save();ctx.strokeStyle="#f0c879";ctx.fillStyle="#f0c87922";
    ctx.lineWidth=Math.max(1.5,2*camera.zoom);ctx.beginPath();
@@ -526,7 +549,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
  }
  drawSelectedVillagerRoute(ctx,camera,villagers);
- drawSettlers(ctx,camera,villagers,assets,time);
+ drawSettlers(ctx,camera,villagers,assets,time,world.gameTimeTicks);
  if(preview?.type==="wall"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateWallPlacement(world,preview.x,preview.y,villagers);
