@@ -98,11 +98,15 @@ function getSurface(canvas){
  }
  return cache;
 }
-export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[]){
+export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[],renderAlpha=1){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(!width||!height)return;
  const cache=getSurface(canvas),now=performance.now();
- const pawnKey=(villagers||[]).map(v=>v.action==="sleep"&&v.job?.sleepingMatId?"":`${Math.round((v.x||0)*20)},${Math.round((v.y||0)*20)}`).join(";");
+ const pawnKey=(villagers||[]).map(v=>{
+  const x=Number.isFinite(v.renderPrevX)?v.renderPrevX+(v.x-v.renderPrevX)*renderAlpha:v.x;
+  const y=Number.isFinite(v.renderPrevY)?v.renderPrevY+(v.y-v.renderPrevY)*renderAlpha:v.y;
+  return v.action==="sleep"&&v.job?.sleepingMatId?"":`${Math.round((x||0)*20)},${Math.round((y||0)*20)}`;
+ }).join(";");
  const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(now/100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length,pawnKey].join(":");
  if(cache.last===0||now-cache.last>95||cache.key!==key){
   const scale=5,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
@@ -114,9 +118,13 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
   const blocked=blockerGrid(world),lights=visibleLights(world,camera,width,height,time);
   const viewLeft=camera.x/TILE_SIZE-1.5,viewTop=camera.y/TILE_SIZE-1.5;
   const viewRight=(camera.x+width/camera.zoom)/TILE_SIZE+1.5,viewBottom=(camera.y+height/camera.zoom)/TILE_SIZE+1.5;
-  const pawnCasters=(villagers||[]).filter(v=>!(v.action==="sleep"&&v.job?.sleepingMatId)&&
-   v.x>=viewLeft&&v.x<=viewRight&&v.y>=viewTop&&v.y<=viewBottom)
-   .map(v=>({x:v.x,y:v.y+.435}));
+  const pawnCasters=[];
+  for(const v of villagers||[]){
+   if(v.action==="sleep"&&v.job?.sleepingMatId)continue;
+   const x=Number.isFinite(v.renderPrevX)?v.renderPrevX+(v.x-v.renderPrevX)*renderAlpha:v.x;
+   const y=Number.isFinite(v.renderPrevY)?v.renderPrevY+(v.y-v.renderPrevY)*renderAlpha:v.y;
+   if(x>=viewLeft&&x<=viewRight&&y>=viewTop&&y<=viewBottom)pawnCasters.push({x,y:y+.435});
+  }
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
   // Calculate frame-wide lighting constants once, not once per output pixel.
