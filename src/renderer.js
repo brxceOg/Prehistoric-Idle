@@ -441,7 +441,7 @@ function getTerrainCache(world, assets) {
  return cached;
 }
 
-export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villagers=[],selectedGroundItem=null,renderAlpha=1){
+export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villagers=[],selectedGroundItem=null,renderAlpha=1,selectedWorldNodeId=null){
  const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;
  if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -475,7 +475,12 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  // Dynamic objects are culled against the camera bounds.
  for(const node of world.nodes){
   if(node.x<minX||node.x>maxX||node.y<minY||node.y>maxY)continue;
-  drawNode(ctx,node,(node.x*TILE_SIZE-camera.x)*camera.zoom,(node.y*TILE_SIZE-camera.y)*camera.zoom,tileScreen,assets);
+  const nodeX=(node.x*TILE_SIZE-camera.x)*camera.zoom,nodeY=(node.y*TILE_SIZE-camera.y)*camera.zoom;
+  drawNode(ctx,node,nodeX,nodeY,tileScreen,assets);
+  if(node.id===selectedWorldNodeId){
+   ctx.save();ctx.strokeStyle="#f0c879";ctx.fillStyle="#f0c87920";ctx.lineWidth=Math.max(1.5,camera.zoom*1.8);
+   ctx.beginPath();ctx.ellipse(nodeX+tileScreen/2,nodeY+tileScreen*.92,Math.max(10,tileScreen*.46),Math.max(5,tileScreen*.19),0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+  }
  }
  const construction=ensureConstructionLayer(world);
  // Build one frame-local spatial index. Wall connectivity, door hinges, and
