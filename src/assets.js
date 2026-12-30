@@ -1,7 +1,7 @@
 const SHEET_URLS = {
   maleBase: new URL("../IMG_1766.jpeg", import.meta.url),
   femaleBase: new URL("../IMG_1767.jpeg", import.meta.url),
-  primitiveWalls: new URL("../Gemini_Generated_Image_93a1f89034d8d920.jpeg", import.meta.url),
+  primitiveWalls: new URL("../Gemini_Generated_Image_a4f131a61a586098.jpeg", import.meta.url),
   floors: new URL("../IMG_1659.jpeg", import.meta.url),
   grass: new URL("../IMG_1662.jpeg", import.meta.url),
   trees: new URL("../IMG_1671.jpeg", import.meta.url),
@@ -190,98 +190,113 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   return result;
 }
 function primitiveWallCell(image, col, row) {
-  const sx = image.naturalWidth * (30 + col * 105 + 6) / 1344;
-  const sy = image.naturalHeight * (165 + row * 105 + 6) / 768;
-  const sw = image.naturalWidth * 93 / 1344;
-  const sh = image.naturalHeight * 93 / 768;
+  // The current sheet is a labeled presentation board. The usable art is
+  // the 6 × 2 top-down wall grid in its upper-left quadrant; crop only the
+  // artwork band in each cell, never the captions beneath it.
+  const sx = image.naturalWidth * (40 + col * 102 + 5) / 1344;
+  const sy = image.naturalHeight * (168 + row * 126 + 5) / 768;
+  const sw = image.naturalWidth * 92 / 1344;
+  const sh = image.naturalHeight * 74 / 768;
   const crop = document.createElement("canvas");
   crop.width = Math.round(sw); crop.height = Math.round(sh);
   const ctx = crop.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(image, sx, sy, sw, sh, 0, 0, crop.width, crop.height);
   const frame = ctx.getImageData(0, 0, crop.width, crop.height), d = frame.data;
   const w = crop.width, h = crop.height, count = w * h;
-  const bg = [0, 1, 2].map(k => {
-    const pts = [0, w - 1, (h - 1) * w, h * w - 1];
-    return pts.reduce((sum, p) => sum + d[p * 4 + k], 0) / pts.length;
-  });
-  const seen = new Uint8Array(count), queue = new Int32Array(count);
-  let head = 0, tail = 0;
-  const isPaper = p => {
+  const cornerPixels = [0, w - 1, (h - 1) * w, h * w - 1];
+  const bg = [0, 1, 2].map(k => cornerPixels.reduce((sum, p) => sum + d[p * 4 + k], 0) / 4);
+  const isBoard = p => {
     const i = p * 4, r = d[i], g = d[i + 1], b = d[i + 2];
     const dr = r - bg[0], dg = g - bg[1], db = b - bg[2];
-    return Math.sqrt(dr*dr + dg*dg + db*db) < 54 &&
-      Math.max(r,g,b) - Math.min(r,g,b) < 72;
+    return Math.sqrt(dr * dr + dg * dg + db * db) < 46 &&
+      Math.max(r, g, b) - Math.min(r, g, b) < 58;
   };
-  const seed = p => { if (!seen[p] && isPaper(p)) { seen[p] = 1; queue[tail++] = p; } };
-  for (let x=0;x<w;x++){seed(x);seed((h-1)*w+x);}
-  for (let y=1;y<h-1;y++){seed(y*w);seed(y*w+w-1);}
-  while(head<tail){
-    const p=queue[head++],x=p%w,y=(p/w)|0;
-    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
-      if(!ox&&!oy)continue;
-      const nx=x+ox,ny=y+oy;
-      if(nx<0||ny<0||nx>=w||ny>=h)continue;
-      const n=ny*w+nx;
-      if(!seen[n]&&isPaper(n)){seen[n]=1;queue[tail++]=n;}
+  const matte = new Uint8Array(count), queue = new Int32Array(count);
+  let head = 0, tail = 0;
+  const seed = p => { if (!matte[p] && isBoard(p)) { matte[p] = 1; queue[tail++] = p; } };
+  for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+  for (let y = 1; y < h - 1; y++) { seed(y * w); seed(y * w + w - 1); }
+  while (head < tail) {
+    const p = queue[head++], x = p % w, y = (p / w) | 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nx = x + ox, ny = y + oy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const n = ny * w + nx;
+      if (!matte[n] && isBoard(n)) { matte[n] = 1; queue[tail++] = n; }
     }
   }
-  let left=w,top=h,right=-1,bottom=-1;
-  for(let p=0;p<count;p++){
-    const i=p*4;
-    if(seen[p]){d[i+3]=0;continue;}
-    if(d[i+3]===0)continue;
-    const x=p%w,y=(p/w)|0;
-    left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
+  let left = w, top = h, right = -1, bottom = -1;
+  for (let p = 0; p < count; p++) {
+    const i = p * 4;
+    if (matte[p]) { d[i + 3] = 0; continue; }
+    if (!d[i + 3]) continue;
+    const x = p % w, y = (p / w) | 0;
+    left = Math.min(left, x); top = Math.min(top, y);
+    right = Math.max(right, x); bottom = Math.max(bottom, y);
   }
-  if(right<left||bottom<top)return crop;
-  ctx.putImageData(frame,0,0);
-  const trimmed=document.createElement("canvas");
-  trimmed.width=right-left+1;trimmed.height=bottom-top+1;
-  trimmed.getContext("2d").drawImage(crop,left,top,trimmed.width,trimmed.height,0,0,trimmed.width,trimmed.height);
-  const tile=document.createElement("canvas");tile.width=256;tile.height=256;
-  const out=tile.getContext("2d");
-  const scale=256/Math.max(trimmed.width,trimmed.height);
-  const dw=trimmed.width*scale,dh=trimmed.height*scale;
-  out.imageSmoothingEnabled=true;out.imageSmoothingQuality="high";
-  out.drawImage(trimmed,(256-dw)/2,(256-dh)/2,dw,dh);
+  if (right < left || bottom < top) return crop;
+  ctx.putImageData(frame, 0, 0);
+  const trimmed = document.createElement("canvas");
+  trimmed.width = right - left + 1; trimmed.height = bottom - top + 1;
+  trimmed.getContext("2d").drawImage(crop, left, top, trimmed.width, trimmed.height, 0, 0, trimmed.width, trimmed.height);
+  const tile = document.createElement("canvas"); tile.width = 256; tile.height = 256;
+  const out = tile.getContext("2d");
+  const scale = 256 / Math.max(trimmed.width, trimmed.height);
+  const dw = trimmed.width * scale, dh = trimmed.height * scale;
+  out.imageSmoothingEnabled = true; out.imageSmoothingQuality = "high";
+  out.drawImage(trimmed, (256 - dw) / 2, (256 - dh) / 2, dw, dh);
   return tile;
 }
-function rotateWallCell(sprite, turns=0) {
-  if(!turns)return sprite;
-  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
-  const ctx=canvas.getContext("2d");
-  ctx.translate(128,128);ctx.rotate(turns*Math.PI/2);
-  ctx.drawImage(sprite,-128,-128,256,256);
+function rotateWallCell(sprite, turns = 0) {
+  if (!turns) return sprite;
+  const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.translate(128, 128); ctx.rotate(turns * Math.PI / 2);
+  ctx.drawImage(sprite, -128, -128, 256, 256);
   return canvas;
 }
 function buildPrimitiveWallAtlas(sheet) {
-  const cells=Array.from({length:2},(_,row)=>Array.from({length:4},(_,col)=>primitiveWallCell(sheet,col,row)));
-  const horizontal=cells[0][0], vertical=cells[0][1];
-  const corner=cells[0][2], cornerAlt=cells[0][3], cornerThird=cells[1][0];
-  const tee=cells[1][1], cross=cells[1][2];
-  const H=horizontal,V=vertical;
-const get=(n,e,s,w)=>{
-    const count=+n+ +e+ +s+ +w;
-    if(count===0)return V;
-    if(count===1)return n||s?V:H;
-    if(count===2){
-      if(n&&s)return V;if(e&&w)return H;
-      if(s&&e)return corner;
-      if(s&&w)return cornerAlt;
-      if(n&&e)return cornerThird;
-      return rotateWallCell(corner,2);
+  const cells = Array.from({ length: 2 }, (_, row) =>
+    Array.from({ length: 6 }, (_, col) => primitiveWallCell(sheet, col, row))
+  );
+  const horizontal = cells[0][0], vertical = cells[0][1];
+  // The four corner cells are authored in their named orientations.
+  const cornerNW = cells[0][2], cornerNE = cells[0][3];
+  const cornerSW = cells[0][4], cornerSE = cells[0][5];
+  const tee = cells[1][0], cross = cells[1][1];
+  const endCap = cells[1][2], pillar = cells[1][3];
+
+  const get = (n, e, s, w) => {
+    const count = +n + +e + +s + +w;
+    if (count === 0) return pillar;
+    if (count === 1) {
+      // The authored cap extends west from its exposed round end.
+      const turns = w ? 0 : n ? 1 : e ? 2 : 3;
+      return rotateWallCell(endCap, turns);
     }
-    if(count===3){
-      if(!n)return tee;
-      if(!e)return rotateWallCell(tee,1);
-      if(!s)return rotateWallCell(tee,2);
-      return rotateWallCell(tee,3);
+    if (count === 2) {
+      if (n && s) return vertical;
+      if (e && w) return horizontal;
+      if (n && w) return cornerNW;
+      if (n && e) return cornerNE;
+      if (s && w) return cornerSW;
+      return cornerSE;
+    }
+    if (count === 3) {
+      // The source T has north/east/west arms and its stem points south.
+      const turns = s ? 0 : w ? 1 : n ? 2 : 3;
+      return rotateWallCell(tee, turns);
     }
     return cross;
   };
-  return Array.from({length:4},(_,row)=>Array.from({length:4},(_,col)=>{
-    const n=row===2||row===3,e=col===1||col===2,s=row===1||row===2,w=col===2||col===3;
-    return get(n,e,s,w);
+
+  return Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
+    const n = row === 2 || row === 3;
+    const e = col === 1 || col === 2;
+    const s = row === 1 || row === 2;
+    const w = col === 2 || col === 3;
+    return get(n, e, s, w);
   }));
 }
 function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
