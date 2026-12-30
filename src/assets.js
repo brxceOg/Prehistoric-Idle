@@ -288,7 +288,7 @@ export async function loadGameAssets() {
     )
   };
 
-  // New base-body atlases (IMG_1764/1765) are static 4-direction sheets.
+  // Final base-body atlases (IMG_1766/1767) are static 4-direction sheets.
   // The four columns repeat each directional pose; use the first complete
   // cell in each row and key its magenta matte without trimming the pivot.
   const baseDirections = sheet => {
