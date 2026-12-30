@@ -1,4 +1,4 @@
-import{TICKS_PER_SECOND,START_TIME_TICKS,getClockParts}from"./time.js";import{Camera}from"./camera.js";import{generateWorld,makeSeed,placeBuilding,placeFoundationDraft,confirmFoundationDrafts,removeBlueprintAt,removeFoundationOrMarkDemolitionAt,placeWallDraft,confirmWallDrafts,removeWallOrMarkDemolitionAt,placeDoorDraft,confirmDoorDrafts,removeDoorOrMarkDemolitionAt,placeFurniture,removeFurnitureOrMarkDemolitionAt,destroyResourceNode,designateStorageRoomAt,getRoomStatus}from"./world.js";import{BUILDINGS,renderWorld}from"./renderer.js";import{loadWorld,saveWorld}from"./storage.js";import{loadGameAssets}from"./assets.js";import{createVillagers,updateVillagers,areAllVillagersSleeping,requestVillagerEatFromStorage,getHousingNeeds}from"./villagers.js";
+import{TICKS_PER_SECOND,START_TIME_TICKS,getClockParts}from"./time.js";import{Camera}from"./camera.js";import{generateWorld,makeSeed,placeBuilding,placeFoundationDraft,confirmFoundationDrafts,removeBlueprintAt,removeFoundationOrMarkDemolitionAt,placeWallDraft,confirmWallDrafts,removeWallOrMarkDemolitionAt,placeDoorDraft,confirmDoorDrafts,removeDoorOrMarkDemolitionAt,placeFurniture,removeFurnitureOrMarkDemolitionAt,designateResourceDemolition,designateStorageRoomAt,getRoomStatus}from"./world.js";import{BUILDINGS,renderWorld}from"./renderer.js";import{loadWorld,saveWorld}from"./storage.js";import{loadGameAssets}from"./assets.js";import{createVillagers,updateVillagers,areAllVillagersSleeping,requestVillagerEatFromStorage,getHousingNeeds}from"./villagers.js";
 const loadingVisualsReady=Promise.all([...document.querySelectorAll("#loading-screen img")].map(image=>{if(typeof image.decode==="function")return image.decode().catch(()=>undefined);if(image.complete)return Promise.resolve();return new Promise(resolve=>{image.addEventListener("load",resolve,{once:true});image.addEventListener("error",resolve,{once:true});});}));
 const canvas=document.getElementById("world"),ctx=canvas.getContext("2d",{alpha:false}),camera=new Camera();
 // iOS Safari exposes proprietary gesture events for page pinch zoom. Cancel those at the document level; the canvas pointer handlers below continue to own the in-game camera pinch and pan.
@@ -85,23 +85,27 @@ function selectWorldNode(node){
  const resource=node.type==="tree"?"Wood":node.type==="rock"?"Stone":"Berries";
  const amount=node.type==="tree"?Math.max(0,node.woodRemaining??3):node.type==="berry"?Math.max(0,node.foodRemaining??3):3;
  document.getElementById("world-object-name").textContent=type;
- document.getElementById("world-object-location").textContent="Wilderness resource";
+ document.getElementById("world-object-location").textContent=node.demolitionPlanned?"Designated · awaiting worker":"Wilderness resource";
  document.getElementById("world-object-yield").textContent=amount+" "+resource.toLowerCase();
  document.getElementById("world-object-destroy").disabled=amount<=0;
  document.getElementById("world-object-destroy").textContent=amount>0?"DESTROY OBJECT":"NO RESOURCES LEFT";
  panel.hidden=false;requestRender();
 }
 function destroySelectedWorldNode(){
+ const node=world.nodes.find(item=>item.id===selectedWorldNodeId);
+ if(!node){toast("That object is no longer there");selectWorldNode(null);return;}
  if(villagers.some(person=>person.job&&(person.job.nodeId===selectedWorldNodeId||person.job.foodNodeId===selectedWorldNodeId||person.job.stumpNodeId===selectedWorldNodeId))){
   toast("A cave person is already working on this resource");return;
  }
- const result=destroyResourceNode(world,selectedWorldNodeId);
- if(!result){toast("That object is no longer there");selectWorldNode(null);return;}
- if(result.blocked){toast(result.reason);return;}
- selectedWorldNodeId=null;document.getElementById("world-object-panel").hidden=true;
- dirty=true;save();updateResources();requestRender();
- toast(result.amount>0?result.amount+" "+result.resource+" recovered":"Object removed · no resources remaining");
+ const result=designateResourceDemolition(world,selectedWorldNodeId);
+ if(!result.valid){toast(result.reason);return;}
+ dirty=true;save();requestRender();
+ const button=document.getElementById("world-object-destroy");
+ button.textContent=node.demolitionPlanned?"CANCEL DESTRUCTION":"DESIGNATE DESTRUCTION";
+ document.getElementById("world-object-location").textContent=node.demolitionPlanned?"Designated · awaiting worker":"Wilderness resource";
+ toast(node.demolitionPlanned?"Destruction designated · awaiting a cave person":"Destruction designation cancelled");
 }
+
 function selectVillager(villager){
  selectedWorldNodeId=null;document.getElementById("world-object-panel").hidden=true;selectedVillagerId=villager?.id??null;selectedGroundItem=null;document.getElementById("ground-item-panel").hidden=true;lastVillagerPanelState="";foodSelectionMode=false;const eatButton=document.getElementById("villager-eat");if(eatButton){eatButton.textContent="✦ EAT";eatButton.setAttribute("aria-pressed","false");}
  for(const person of villagers)person.selected=person.id===selectedVillagerId;
