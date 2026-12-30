@@ -226,7 +226,7 @@ Storage/ground item sprites sit horizontally centered on a consistent lower-tile
 
 ## Gradual dawn/dusk cast-shadow fade
 
-Directional cast shadows should not disappear at the instant global daylight begins fading. Give them an independent smooth transition: full daytime definition maintained through early dusk, then a smooth fade beginning around 19:30 and reaching darkness by 21:00; gradual return through dawn from 04:30 to 06:00. Preserve the compact ray reach, subtle opacity, grounded origin, and existing restrained RimWorld-like shading. Do not alter the broader day/night color transition or campfire illumination.
+Directional cast shadows should not disappear at the instant global daylight begins fading. Give them an independent smooth transition: full daytime definition maintained through early dusk, then a smooth fade beginning at 19:00 and reaching darkness by 21:00; gradual return through dawn from 04:30 to 06:00. This cast-shadow schedule is independent of the broader daylight fade, which begins at 18:00. Preserve the compact ray reach, subtle opacity, grounded origin, and existing restrained RimWorld-like shading. Do not alter the broader day/night color transition or campfire illumination.
 
 
 ## Cave-person grounding shadows
