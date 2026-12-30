@@ -15,7 +15,9 @@ CRAGHOLD should feel immediate and consistently smooth. Performance is part of t
 - Keep dynamic lighting independent from simulation, cached, and bounded to its intended refresh cadence (about 10 Hz). Never run a full lighting pass from villager updates.
 - Avoid allocations inside per-pixel and other high-frequency loops. Precompute constants shared by an entire frame.
 - Bound raycasts, pathfinding, scans, and other work over world-sized collections. Reuse indexes/caches where practical.
-- Update DOM inspection panels only when displayed values change, and avoid repeated layout/style writes every animation frame.
+- Update DOM inspection panels and resource counters only when displayed values change; never serialize the full settlement synchronously from a simulation tick.
+- Avoid duplicate canvas renders: while the main animation loop is active, input/UI invalidations must not schedule a second full render in parallel.
+- Use frame-local spatial indexes for repeated world-object neighbor lookups instead of scanning all construction arrays for every wall, door, or floor tile.
 - Pause expensive work when the document is hidden. Resume without a catch-up spike.
 - Preserve approved art, shadows, construction, animations, controls, save compatibility, and gameplay behavior while optimizing implementation. Do not solve performance by silently removing features or lowering visual quality.
 - Consider CPU, memory, battery, device temperature, and garbage-collection pressure for every new feature.
@@ -44,3 +46,13 @@ This pass:
 ## Ongoing policy
 
 Every future CRAGHOLD task must treat performance as a first-class constraint. If a feature introduces lag, optimize it before adding more complexity. Revisit hot paths as the world, villager count, construction count, and visual effects grow.
+
+
+## Follow-up jitter optimization pass
+
+A second source audit found that:
+- Simulation changes triggered an immediate synchronous localStorage serialization of the entire settlement, potentially from inside a frame.
+- Pointer and UI invalidations could queue an extra full canvas render even though the always-running animation loop was already rendering.
+- Wall connections, door hinge selection, and foundation wall aprons repeatedly scanned construction arrays per rendered object, producing avoidable quadratic work in dense builds.
+
+This pass defers periodic autosaves to browser idle time (with a bounded timeout), throttles resource-counter DOM refreshes, prevents duplicate render scheduling while the main loop is active, and builds one frame-local wall/door spatial index for constant-time neighbor checks. Explicit player actions and page-hide saves remain immediate.
