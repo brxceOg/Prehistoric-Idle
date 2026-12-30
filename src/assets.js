@@ -1,7 +1,6 @@
 const SHEET_URLS = {
   maleBase: new URL("../IMG_1766.jpeg", import.meta.url),
   femaleBase: new URL("../IMG_1767.jpeg", import.meta.url),
-  walls: new URL("../IMG_1658.jpeg", import.meta.url),
   primitiveWalls: new URL("../Gemini_Generated_Image_93a1f89034d8d920.jpeg", import.meta.url),
   floors: new URL("../IMG_1659.jpeg", import.meta.url),
   grass: new URL("../IMG_1662.jpeg", import.meta.url),
@@ -190,43 +189,6 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   result.getContext("2d").drawImage(canvas, left, top, result.width, result.height, 0, 0, result.width, result.height);
   return result;
 }
-/**
- * Fit the complete visible wall drawing to one square tile, like a linked
- * wall-atlas cell: measure the keyed artwork bounds, then map that entire
- * rectangle to the complete destination cell. No alpha dilation, duplicate
- * layers, or tile-edge clipping. Every connection variant is fitted alone.
- */
-function fitWallCellToTile(sprite) {
-  const width = sprite.width, height = sprite.height;
-  const context = sprite.getContext("2d", { willReadFrequently: true });
-  const pixels = context.getImageData(0, 0, width, height).data;
-  let left = width, top = height, right = -1, bottom = -1;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    if (pixels[(y * width + x) * 4 + 3] <= 8) continue;
-    if (x < left) left = x;
-    if (x > right) right = x;
-    if (y < top) top = y;
-    if (y > bottom) bottom = y;
-  }
-  if (right < left || bottom < top) return sprite;
-  const fitted = document.createElement("canvas");
-  fitted.width = width;
-  fitted.height = height;
-  const target = fitted.getContext("2d");
-  target.imageSmoothingEnabled = true;
-  target.imageSmoothingQuality = "high";
-  target.drawImage(sprite, left, top, right - left + 1, bottom - top + 1,
-    0, 0, width, height);
-  return fitted;
-}
-
-/**
- * The uploaded primitive set is a labeled presentation sheet rather than a
- * conventional atlas. Extract only the eight top-down wall components from
- * its upper-left 4 × 2 grid, remove the paper backdrop, and normalize each
- * piece proportionally. The front-facing doors/fences and perspective props
- * are deliberately excluded.
- */
 function primitiveWallCell(image, col, row) {
   const sx = image.naturalWidth * (30 + col * 105 + 6) / 1344;
   const sy = image.naturalHeight * (165 + row * 105 + 6) / 768;
