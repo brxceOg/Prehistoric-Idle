@@ -8,6 +8,9 @@ document.addEventListener("dblclick",preventNativePageZoom,{passive:false});
 document.addEventListener("wheel",event=>{if(event.ctrlKey||event.metaKey)event.preventDefault();},{passive:false});
 document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&(["+","=","-","_","0"].includes(event.key)||["NumpadAdd","NumpadSubtract","Numpad0"].includes(event.code)))event.preventDefault();});const loadedWorld=loadWorld();let world=loadedWorld||generateWorld(makeSeed()),assets=null,selectedType=null,selectedDoorType="timber-swing",destroyFoundationMode=false,destroyWallMode=false,destroyDoorMode=false,destroyFurnitureMode=false,selectedRoomId=null,foodSelectionMode=false,rotation=0,previewCell={x:31,y:31},toastStamp=0,dirty=false,renderQueued=false;const pointers=new Map();const villagers=createVillagers(world);let gesture=null,lastFrameTime=0,loopActive=false,simulationPaused=false,simulationSpeed=1,selectedVillagerId=null,selectedGroundItem=null,followResumeAt=0,lastVillagerPanelState="";
 const toastEl=document.getElementById("toast"),panel=document.getElementById("build-panel"),placementHint=document.getElementById("placement-hint");
+const perfDiagnostics=new URLSearchParams(location.search).has("perf");
+if(perfDiagnostics)window.__cragholdPerfDiagnostics=true;
+const perfSamples=[];let lastPerfReport=0;
 function updateGameClock(){
  const {day,hour,minute}=getClockParts(world.gameTimeTicks);
  const dayNode=document.getElementById("game-day"),clockNode=document.getElementById("game-clock"),periodNode=document.getElementById("game-period");
@@ -123,7 +126,8 @@ const SIMULATION_STEP=1/30;
 let simulationAccumulator=0,lastClockSaveAt=0,lastGameClockDisplayAt=0,lastInspectionUpdateAt=0,lastResourceDisplayAt=0,resourcesDirty=false;
 function gameLoop(time){
  if(!loopActive||document.hidden)return;
- const elapsedDt=lastFrameTime?Math.max(0,Math.min(.15,(time-lastFrameTime)/1000)):0,frameDt=Math.min(.05,elapsedDt);
+ const rawFrameMs=lastFrameTime?Math.max(0,time-lastFrameTime):0;
+ const elapsedDt=Math.min(.15,rawFrameMs/1000),frameDt=Math.min(.05,elapsedDt);
  lastFrameTime=time;
  if(!simulationPaused){
   // Keep AI/pathfinding and needs updates on a bounded 30 Hz simulation clock.
@@ -135,7 +139,9 @@ function gameLoop(time){
    const sleepTimeMultiplier=areAllVillagersSleeping(villagers)?4:1;
    const simulationDt=SIMULATION_STEP*simulationSpeed*sleepTimeMultiplier;
    world.gameTimeTicks=(Number(world.gameTimeTicks)||START_TIME_TICKS)+simulationDt*TICKS_PER_SECOND;
+   const simulationStart=perfDiagnostics?performance.now():0;
    if(updateVillagers(villagers,world,simulationDt,time)){dirty=true;resourcesDirty=true;}
+   if(perfDiagnostics)window.__cragholdSimulationLastMs=performance.now()-simulationStart;
    simulationAccumulator-=SIMULATION_STEP;
   }
   if(time-lastClockSaveAt>=10000){
@@ -159,7 +165,25 @@ function gameLoop(time){
   if(selectedGroundItem)updateGroundItemPanel();
   lastInspectionUpdateAt=time;
  }
+ const renderStart=perfDiagnostics?performance.now():0;
  renderWorld(ctx,canvas,camera,world,currentPreview(),assets,time,villagers,selectedGroundItem,renderAlpha);
+ if(perfDiagnostics){
+  perfSamples.push({frame:rawFrameMs,render:performance.now()-renderStart,simulation:window.__cragholdSimulationLastMs||0});
+  if(perfSamples.length>600)perfSamples.shift();
+  if(!lastPerfReport)lastPerfReport=time;
+  if(time-lastPerfReport>=10000){
+   const percentile=(key,p)=>{const values=perfSamples.map(sample=>sample[key]).sort((a,b)=>a-b);return values[Math.min(values.length-1,Math.floor((values.length-1)*p))]||0;};
+   const max=(key)=>perfSamples.reduce((value,sample)=>Math.max(value,sample[key]),0);
+   console.info("[Craghold performance · 10s]",{
+    samples:perfSamples.length,frameP95:percentile("frame",.95),frameP99:percentile("frame",.99),
+    frameMax:max("frame"),renderP95:percentile("render",.95),renderP99:percentile("render",.99),
+    renderMax:max("render"),simulationP95:percentile("simulation",.95),
+    lightingRefreshMax:window.__cragholdLightingMaxMs||0,
+    heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null
+   });
+   perfSamples.length=0;window.__cragholdLightingMaxMs=0;lastPerfReport=time;
+  }
+ }
  requestAnimationFrame(gameLoop);
 }
 function startGameLoop(){if(loopActive)return;loopActive=true;lastFrameTime=0;simulationAccumulator=0;requestAnimationFrame(gameLoop);}
