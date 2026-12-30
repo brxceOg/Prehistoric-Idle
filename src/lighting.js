@@ -102,13 +102,11 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(!width||!height)return;
  const cache=getSurface(canvas),now=performance.now();
- const pawnKey=(villagers||[]).map(v=>{
-  const x=Number.isFinite(v.renderPrevX)?v.renderPrevX+(v.x-v.renderPrevX)*renderAlpha:v.x;
-  const y=Number.isFinite(v.renderPrevY)?v.renderPrevY+(v.y-v.renderPrevY)*renderAlpha:v.y;
-  return v.action==="sleep"&&v.job?.sleepingMatId?"":`${Math.round((x||0)*20)},${Math.round((y||0)*20)}`;
- }).join(";");
- const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(now/100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length,pawnKey].join(":");
- if(cache.last===0||now-cache.last>95||cache.key!==key){
+ // Lighting is deliberately a 10 Hz subsystem. Camera and pawn motion must
+ // not invalidate this expensive pixel pass on every display frame.
+ const structureKey=[world.nodes?.length||0,world.buildings?.length||0,world.construction?.walls?.length||0].join(":");
+ const resized=cache.width!==width||cache.height!==height||cache.pixelWidth!==canvas.width||cache.pixelHeight!==canvas.height;
+ if(cache.last===0||now-cache.last>=95||resized||cache.structureKey!==structureKey){
   const scale=5,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
   cache.sample.width=sw;cache.sample.height=sh;cache.output.width=sw;cache.output.height=sh;
   cache.ctx.imageSmoothingEnabled=true;
@@ -127,7 +125,6 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
   }
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
-  // Calculate frame-wide lighting constants once, not once per output pixel.
   const sunAngle=Math.PI/2+((hour-12)/6)*(Math.PI/6);
   const sunX=Math.cos(sunAngle),sunY=Math.sin(sunAngle);
   const shadowRayLength=Math.hypot(sunX,sunY*.72)||1;
@@ -141,15 +138,13 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    const p=y*sw+x,i=p*4;
    const left=luminance[y*sw+Math.max(0,x-1)],right=luminance[y*sw+Math.min(sw-1,x+1)];
    const up=luminance[Math.max(0,y-1)*sw+x],down=luminance[Math.min(sh-1,y+1)*sw+x];
-   let nx=clamp(-(right-left)*2.4,-.65,.65),ny=clamp(-(down-up)*2.4,-.65,.65);
+   const nx=clamp(-(right-left)*2.4,-.65,.65),ny=clamp(-(down-up)*2.4,-.65,.65);
    const nz=Math.sqrt(Math.max(.25,1-nx*nx-ny*ny));
    const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
-   let light=ambient,sunShadow=0;
    const objectShadow=shadowStrength>.003?objectShadowAt(blocked,world,wx,wy,shadowRayX,shadowRayY,5.5):0;
    const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,shadowRayX,shadowRayY,1.8):0;
    const shadowAmount=Math.max(objectShadow,pawnShadow);
-   sunShadow=shadowAmount*shadowStrength;
    if(daylight>.015){
     const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
     light+=daylight*(1-shadowAmount)*.30*(.52+diffuse*.48);
@@ -159,34 +154,38 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
     const dx=source.x-wx,dy=source.y-wy,distance=Math.hypot(dx,dy);
     if(distance>=source.radius)continue;
     const lx=dx/Math.max(.001,distance),ly=dy/Math.max(.001,distance);
-    const occluded=blockedOnRay(blocked,world,wx,wy,lx,ly,distance);
-    if(occluded)continue;
+    if(blockedOnRay(blocked,world,wx,wy,lx,ly,distance))continue;
     const falloff=1-smooth(distance/source.radius);
     const normal=Math.max(.35,nx*lx+ny*ly+nz*.78);
     warm=Math.max(warm,falloff*source.intensity*normal);
    }
-   light=clamp(light+warm*.30,.16,1.12);
-   // Preserve visible cast-shadow contrast in full daylight. The clock-based
-   // shadowStrength remains the only dawn/dusk fade; daylight must not wash
-   // either pawn or object shadows out during the afternoon.
+   const light=clamp(ambient+warm*.30,.16,1.12);
    const pawnShadowAlpha=pawnShadow*shadowStrength*(.34+daylight*.10);
    const objectShadowAlpha=objectShadow*shadowStrength*(.20+daylight*.10);
    const shadowAlpha=clamp((1-light)*.40+Math.max(objectShadowAlpha,pawnShadowAlpha),0,.50);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.40);
-   // Select tint channels directly; allocating a new RGB array per pixel
-   // creates avoidable garbage during every lighting refresh.
    if(warm>.04){data[i]=238;data[i+1]=170;data[i+2]=104;}
    else if(twilight>.01){data[i]=92;data[i+1]=67;data[i+2]=48;}
    else{data[i]=22;data[i+1]=27;data[i+2]=22;}
    data[i+3]=Math.round(alpha*255);
   }
   cache.out.putImageData(output,0,0);
-  cache.last=now;cache.key=key;
+  cache.last=now;cache.cameraX=camera.x;cache.cameraY=camera.y;cache.cameraZoom=camera.zoom;
+  cache.width=width;cache.height=height;cache.pixelWidth=canvas.width;cache.pixelHeight=canvas.height;cache.structureKey=structureKey;
  }
+ const zoomRatio=cache.cameraZoom?camera.zoom/cache.cameraZoom:1;
+ const offsetX=(cache.cameraX-camera.x)*camera.zoom,offsetY=(cache.cameraY-camera.y)*camera.zoom;
+ const drawWidth=width*zoomRatio,drawHeight=height*zoomRatio;
  ctx.save();
  ctx.imageSmoothingEnabled=true;
  ctx.globalCompositeOperation="source-over";
- ctx.drawImage(cache.output,0,0,width,height);
+ ctx.drawImage(cache.output,offsetX,offsetY,drawWidth,drawHeight);
+ // Extend only the exposed edge pixels while the cached layer is reprojected.
+ // This avoids transparent seams without rerunning the full lighting pass.
+ if(offsetX>0)ctx.drawImage(cache.output,0,0,1,cache.output.height,0,offsetY,offsetX,drawHeight);
+ else if(offsetX+drawWidth<width)ctx.drawImage(cache.output,cache.output.width-1,0,1,cache.output.height,offsetX+drawWidth,offsetY,width-offsetX-drawWidth,drawHeight);
+ if(offsetY>0)ctx.drawImage(cache.output,0,0,cache.output.width,1,offsetX,0,drawWidth,offsetY);
+ else if(offsetY+drawHeight<height)ctx.drawImage(cache.output,0,cache.output.height-1,cache.output.width,1,offsetX,offsetY+drawHeight,drawWidth,height-offsetY-drawHeight);
  ctx.restore();
 }
