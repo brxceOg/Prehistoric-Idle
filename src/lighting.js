@@ -18,7 +18,7 @@ function blockerGrid(world){
  return blocked;
 }
 function rayHitDistance(blocked,world,x,y,dx,dy,distance){
- const steps=Math.ceil(distance/.45);
+ const steps=Math.ceil(distance/.18);
  // A sample inside an object's own occupied tile is its surface, not its
  // shadow. Ignore that starting cell so the cast begins just beyond its base.
  const originX=Math.floor(x),originY=Math.floor(y);
@@ -45,7 +45,7 @@ function objectShadowAt(blocked,world,x,y,dx,dy,distance){
   if(!hit)continue;
   // The hit distance is the distance from the visible shadow sample back to
   // its caster: fade gently beside the object's base and dissolve the far tip.
-  const rootFade=smooth(hit/.18);
+  const rootFade=smooth(hit/.24);
   const tipFade=1-smooth((hit-(distance-1.15))/1.15);
   strength+=weight*rootFade*tipFade;
  }
