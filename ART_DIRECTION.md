@@ -97,7 +97,7 @@ Prototype portrait and landscape before committing to one primary orientation.
 
 ## 8. Lighting, effects, and animation
 
-Use consistent light direction and restrained atmospheric shading. Effects should communicate events without hiding gameplay. Character actions should be recognizable at small scale: idle, walk, gather, carry, build, flee, and later fight or handle animals.
+Use consistent light direction and restrained atmospheric shading. The dynamic world-lighting pass combines directional daylight, tile-raycast occlusion from trees, rocks, completed structures and walls, subtle screen-space form shading, and warm campfire light. Keep cast shadows clearly defined with a lightly softened edge: the cached lighting surface is rendered at 1/5 screen resolution and composited smoothly, avoiding the noticeably blurry 1/6-resolution pass. Directional occlusion should remain visible around structures without crushing the natural earth-tone palette. Rebuild the expensive pass at a throttled cadence; never couple lighting work to simulation updates or allow it to stall villager movement. Effects should communicate events without hiding gameplay. Character actions should be recognizable at small scale: idle, walk, gather, carry, build, flee, and later fight or handle animals.
 
 Keep animation loops economical for mobile. Do not animate every decorative element continuously if it harms performance. 
 ## 9. Asset pipeline and file hygiene
