@@ -1,0 +1,116 @@
+import{getDaylightLevel,getClockParts}from"./time.js";
+import{TILE_SIZE}from"./world.js";
+
+// Low-resolution screen-space normal and shadow pass. Normals are derived
+// from the rendered scene's luminance so existing approved sprites/materials
+// gain directional form without modifying source artwork or save data.
+const surfaces=new WeakMap();
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
+function blockerGrid(world){
+ const blocked=new Set(),put=(x,y)=>{if(Number.isFinite(x)&&Number.isFinite(y))blocked.add(y*world.width+x);};
+ for(const node of world.nodes||[])if(node.type==="tree"||node.type==="rock")put(node.x,node.y);
+ for(const building of world.buildings||[])if(building.state==="completed"&&building.type!=="campfire"){
+  for(let y=0;y<(building.height||1);y++)for(let x=0;x<(building.width||1);x++)put(building.x+x,building.y+y);
+ }
+ for(const wall of world.construction?.walls||[])if(["completed","building"].includes(wall.state)&&wall.type!=="door")put(wall.x,wall.y);
+ for(const wall of world.construction?.walls||[])if(wall.type==="door"&&wall.state==="completed")put(wall.x,wall.y);
+ return blocked;
+}
+function blockedOnRay(blocked,world,x,y,dx,dy,distance){
+ const steps=Math.ceil(distance/.55);
+ for(let i=1;i<steps;i++){
+  const t=i/steps,tx=Math.floor(x+dx*distance*t),ty=Math.floor(y+dy*distance*t);
+  if(tx<0||ty<0||tx>=world.width||ty>=world.height)continue;
+  if(blocked.has(ty*world.width+tx))return true;
+ }
+ return false;
+}
+function visibleLights(world,camera,width,height){
+ const lights=[];
+ for(const building of world.buildings||[]){
+  if(building.type!=="campfire"||building.state!=="completed")continue;
+  const x=building.x+(building.width||1)/2,y=building.y+(building.height||1)/2,radius=5.25;
+  if((x*TILE_SIZE-camera.x)*camera.zoom+radius*TILE_SIZE*camera.zoom<0||
+     (y*TILE_SIZE-camera.y)*camera.zoom+radius*TILE_SIZE*camera.zoom<0||
+     (x*TILE_SIZE-camera.x)*camera.zoom-radius*TILE_SIZE*camera.zoom>width||
+     (y*TILE_SIZE-camera.y)*camera.zoom-radius*TILE_SIZE*camera.zoom>height)continue;
+  lights.push({x,y,radius,intensity:.9,color:[236,157,83],phase:building.x*2.7+building.y});
+  if(lights.length===4)break;
+ }
+ return lights;
+}
+function getSurface(canvas){
+ let cache=surfaces.get(canvas);
+ if(!cache){
+  const sample=document.createElement("canvas");
+  const output=document.createElement("canvas");
+  cache={sample,output,ctx:sample.getContext("2d",{willReadFrequently:true}),out:output.getContext("2d"),last:0,key:""};
+  surfaces.set(canvas,cache);
+ }
+ return cache;
+}
+export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
+ const width=canvas.clientWidth,height=canvas.clientHeight;
+ if(!width||!height)return;
+ const cache=getSurface(canvas),now=performance.now();
+ const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length].join(":");
+ // Rebuild at ~10 Hz; the base world continues to render at full frame rate.
+ if(cache.last===0||now-cache.last>95||cache.key!==key){
+  const scale=6,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
+  cache.sample.width=sw;cache.sample.height=sh;cache.output.width=sw;cache.output.height=sh;
+  cache.ctx.imageSmoothingEnabled=true;
+  cache.ctx.clearRect(0,0,sw,sh);
+  cache.ctx.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,sw,sh);
+  const image=cache.ctx.getImageData(0,0,sw,sh),pixels=image.data;
+  const blocked=blockerGrid(world),lights=visibleLights(world,camera,width,height);
+  const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
+  const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
+  const sunAngle=((hour-6)/12)*Math.PI;
+  const sunX=Math.cos(sunAngle),sunY=Math.sin(sunAngle);
+  const ambient=.30+daylight*.58;
+  const output=cache.out.createImageData(sw,sh),data=output.data;
+  const luminance=new Float32Array(sw*sh);
+  for(let i=0,p=0;i<pixels.length;i+=4,p++)luminance[p]=(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+   const p=y*sw+x,i=p*4;
+   const left=luminance[y*sw+Math.max(0,x-1)],right=luminance[y*sw+Math.min(sw-1,x+1)];
+   const up=luminance[Math.max(0,y-1)*sw+x],down=luminance[Math.min(sh-1,y+1)*sw+x];
+   // A restrained height-gradient normal, with a strong front-facing Z term.
+   let nx=clamp(-(right-left)*2.4,-.65,.65),ny=clamp(-(down-up)*2.4,-.65,.65);
+   const nz=Math.sqrt(Math.max(.25,1-nx*nx-ny*ny));
+   const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
+   const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
+   let light=ambient;
+   if(daylight>.015){
+    const shadow=blockedOnRay(blocked,world,wx,wy,sunX,sunY,7);
+    const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
+    light+=daylight*(shadow?0:.30)*(.52+diffuse*.48);
+   }
+   let warm=0;
+   for(const source of lights){
+    const dx=source.x-wx,dy=source.y-wy,distance=Math.hypot(dx,dy);
+    if(distance>=source.radius)continue;
+    const lx=dx/Math.max(.001,distance),ly=dy/Math.max(.001,distance);
+    const occluded=blockedOnRay(blocked,world,wx,wy,lx,ly,distance);
+    if(occluded)continue;
+    const falloff=1-smooth(distance/source.radius);
+    const normal=Math.max(.35,nx*lx+ny*ly+nz*.78);
+    warm=Math.max(warm,falloff*source.intensity*normal);
+   }
+   light=clamp(light+warm*.30,.16,1.12);
+   const shadowAlpha=clamp((1-light)*.48,0,.42);
+   const edgeShade=clamp((1-nz)*.12,0,.075);
+   const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.48);
+   const tint=warm>.04?[238,170,104]:twilight>.01?[92,67,48]:[22,27,22];
+   data[i]=tint[0];data[i+1]=tint[1];data[i+2]=tint[2];data[i+3]=Math.round(alpha*255);
+  }
+  cache.out.putImageData(output,0,0);
+  cache.last=now;cache.key=key;
+ }
+ ctx.save();
+ ctx.imageSmoothingEnabled=true;
+ ctx.globalCompositeOperation="source-over";
+ ctx.drawImage(cache.output,0,0,width,height);
+ ctx.restore();
+}
