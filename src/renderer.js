@@ -335,12 +335,26 @@ function drawSettlers(ctx,camera,villagers,assets,time){
    ctx.ellipse(sx,sy+size*.29,Math.max(9,size*.31),Math.max(4,size*.115),0,0,Math.PI*2);
    ctx.fill();ctx.stroke();ctx.restore();
   }
-  if(sleeping){
-   const vertical=!!villager.sleepingMatVertical,hasMat=!!villager.job?.sleepingMatId;
-   const maxWidth=(hasMat?(vertical?TILE_SIZE:TILE_SIZE*2):52)*camera.zoom*.9;
-   const maxHeight=(hasMat?(vertical?TILE_SIZE*2:TILE_SIZE):52)*camera.zoom*.9;
-   const scale=Math.min(maxWidth/frame.width,maxHeight/frame.height);
-   const drawWidth=frame.width*scale,drawHeight=frame.height*scale;
+  if(sleeping&&villager.job?.sleepingMatId){
+   // The body is tucked beneath the bedding. Only its directional head
+   // cutout peeks out from the end of the mat, after furniture is drawn.
+   const head=character.head?.[row]||character.head?.[0];
+   if(head){
+    const vertical=!!villager.sleepingMatVertical;
+    const direction=villager.sleepingFacing||facing;
+    const sign=(direction==="east"||direction==="south")?1:-1;
+    const headX=renderX+(vertical?0:sign*.70);
+    const headY=renderY+(vertical?sign*.70:0);
+    const headScreenX=(headX*TILE_SIZE-camera.x)*camera.zoom;
+    const headScreenY=(headY*TILE_SIZE-camera.y)*camera.zoom;
+    const maxHeadSize=TILE_SIZE*camera.zoom*.56;
+    const headScale=Math.min(maxHeadSize/head.width,maxHeadSize/head.height);
+    const headWidth=head.width*headScale,headHeight=head.height*headScale;
+    ctx.drawImage(head,headScreenX-headWidth/2,headScreenY-headHeight/2,headWidth,headHeight);
+   }
+  }else if(sleeping){
+   // Floor sleepers retain a compact static-body resting presentation.
+   const scale=size/frame.height,drawWidth=frame.width*scale,drawHeight=frame.height*scale;
    ctx.drawImage(frame,sx-drawWidth/2,sy-drawHeight/2,drawWidth,drawHeight);
   }else{
    const scale=size/frame.height,drawWidth=frame.width*scale,drawHeight=frame.height*scale;
