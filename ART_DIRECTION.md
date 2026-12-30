@@ -236,3 +236,8 @@ Cave people cast compact directional shadows through the same low-resolution, ca
 ## Construction category navigation
 
 Keep every construction category directly reachable on desktop and mobile. Build tabs wrap onto additional rows when the panel is narrow; do not rely on a hidden horizontal scrollbar or horizontal-wheel gesture to expose categories. The build panel itself remains vertically scrollable when the wrapped categories and catalog exceed its available height.
+
+
+## Performance is part of the art direction
+
+Visual quality must never come at the cost of a sluggish or unresponsive game. Preserve the approved lighting, shadows, sprite scale, materials, and animation while keeping rendering work bounded: cache static layers, cull off-screen objects, avoid per-pixel/per-frame allocations, throttle expensive lighting and decorative effects, and keep simulation work separate from presentation. Prefer efficient compositing and cached surfaces over repeatedly rebuilding visual layers. Validate dense scenes and camera movement on iPhone Safari; do not simplify or remove approved visual features as a shortcut without explicit approval.
