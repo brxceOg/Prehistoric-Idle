@@ -81,9 +81,10 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
    const nz=Math.sqrt(Math.max(.25,1-nx*nx-ny*ny));
    const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
-   let light=ambient;
+   let light=ambient,sunShadow=0;
    if(daylight>.015){
     const shadow=blockedOnRay(blocked,world,wx,wy,sunX,sunY,7);
+    sunShadow=shadow?daylight:0;
     const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
     light+=daylight*(shadow?0:.30)*(.52+diffuse*.48);
    }
@@ -99,7 +100,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
     warm=Math.max(warm,falloff*source.intensity*normal);
    }
    light=clamp(light+warm*.30,.16,1.12);
-   const shadowAlpha=clamp((1-light)*.48,0,.42);
+   const shadowAlpha=clamp((1-light)*.48+sunShadow*.14,0,.48);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.48);
    const tint=warm>.04?[238,170,104]:twilight>.01?[92,67,48]:[22,27,22];
