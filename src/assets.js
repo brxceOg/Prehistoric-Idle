@@ -189,6 +189,30 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   result.getContext("2d").drawImage(canvas, left, top, result.width, result.height, 0, 0, result.width, result.height);
   return result;
 }
+/**
+ * Build a slightly expanded timber silhouette behind each wall cell.
+ * The original keyed sprite is still drawn on top at its exact 256 × 256
+ * coordinates, so its grain, knots, and connection alignment stay intact.
+ */
+function buildWallBacking(sprite) {
+  const backing = document.createElement("canvas");
+  backing.width = sprite.width;
+  backing.height = sprite.height;
+  const context = backing.getContext("2d");
+  context.imageSmoothingEnabled = false;
+  context.globalCompositeOperation = "destination-over";
+  const offsets = [-22, -11, 0, 11, 22];
+  const ordered = [];
+  for (const y of offsets) for (const x of offsets) {
+    if (x === 0 && y === 0) continue;
+    ordered.push([x, y]);
+  }
+  ordered.sort((a, b) => (b[0] * b[0] + b[1] * b[1]) - (a[0] * a[0] + a[1] * a[1]));
+  for (const [x, y] of ordered) context.drawImage(sprite, x, y);
+  context.globalCompositeOperation = "source-over";
+  return backing;
+}
+
 function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
   // Character atlases use a 4 × 4 layout with non-square cells. Derive
   // both dimensions from the decoded image so each sheet keeps its own
@@ -247,10 +271,12 @@ export async function loadGameAssets() {
   const grassStarts = [40, 286, 532, 778];
   const grassTiles = grassStarts.flatMap(y => grassStarts.map(x => keyedCrop(grass, x, y, 206, 206)));
   const wallCells = Array.from({ length: 4 }, (_, row) =>
-    // Keep the complete 256 × 256 cell after removing its magenta matte.
-    // The artwork's transparent spacing is intentional: it positions each
-    // beam/post precisely inside its grid tile, especially at L-shaped corners.
-    Array.from({ length: 4 }, (_, col) => keyedCrop(walls, col * 256, row * 256, 256, 256, false))
+    Array.from({ length: 4 }, (_, col) => {
+      const cell = keyedCrop(walls, col * 256, row * 256, 256, 256, false);
+      // Expand only a backing silhouette; preserve the original atlas cell.
+      cell.wallBacking = buildWallBacking(cell);
+      return cell;
+    })
   );
   // The natural-resource sheets are 4 × 4 atlases: rows are visual
   // varieties and columns are intact → worked → depleted/fallen → cleared.
