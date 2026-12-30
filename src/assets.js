@@ -1,6 +1,6 @@
 const SHEET_URLS = {
-  maleBase: new URL("../IMG_1764.jpeg", import.meta.url),
-  femaleBase: new URL("../IMG_1765.jpeg", import.meta.url),
+  maleBase: new URL("../IMG_1766.jpeg", import.meta.url),
+  femaleBase: new URL("../IMG_1767.jpeg", import.meta.url),
   walls: new URL("../IMG_1658.jpeg", import.meta.url),
   floors: new URL("../IMG_1659.jpeg", import.meta.url),
   grass: new URL("../IMG_1662.jpeg", import.meta.url),
