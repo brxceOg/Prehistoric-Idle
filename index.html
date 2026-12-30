@@ -24,6 +24,12 @@
  <div class="ground-item-track"><span id="ground-item-fill"></span></div>
  <p class="villager-panel-note">This stack occupies one storage floor tile.</p>
 </section>
+<section id="world-object-panel" class="villager-panel world-object-panel" aria-label="Selected world object" hidden>
+ <header class="villager-panel-heading"><div><span class="eyebrow">SELECTED OBJECT</span><h2 id="world-object-name">Tree</h2><small id="world-object-location">Wilderness resource</small></div><button id="world-object-deselect" class="close-button" type="button" aria-label="Deselect object">×</button></header>
+ <div class="world-object-yield"><span>RECOVERABLE RESOURCE</span><strong id="world-object-yield">3 wood</strong></div>
+ <button id="world-object-destroy" class="world-object-destroy" type="button">DESTROY OBJECT</button>
+ <p class="villager-panel-note">Destroying this object removes it from the world and adds its remaining resources to the settlement.</p>
+</section>
 <div id="blueprint-controls" class="blueprint-controls" hidden><button id="confirm-blueprint" class="confirm-blueprint-button" type="button" hidden>✓ CONFIRM PLAN</button></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="placement-hint" class="placement-hint" hidden>MOVE TO POSITION · TAP TO PLACE</div><button id="rotate-build" class="rotate-button" type="button" hidden>↻ ROTATE</button></section>
 <nav class="bottom-bar" aria-label="Game actions"><button class="nav-action active" id="build-toggle" type="button"><span class="nav-icon">⌂</span><span>BUILD</span></button>
 <button class="nav-action" id="cancel-build" type="button" disabled><span class="nav-icon">×</span><span>CANCEL</span></button><div class="nav-spacer"></div><span class="day-label">DAY <b id="game-day">01</b> <span id="game-clock">6:00</span> <span id="game-period">AM</span></span><button class="nav-action menu-action" id="save-status" type="button"><span class="nav-icon">◈</span><span>SAVED</span></button></nav>
