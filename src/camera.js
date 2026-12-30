@@ -6,5 +6,5 @@ export class Camera{
  screenToWorld(screenX,screenY){return{x:this.x+screenX/this.zoom,y:this.y+screenY/this.zoom};}
  screenToGrid(screenX,screenY){const p=this.screenToWorld(screenX,screenY);return{x:Math.floor(p.x/TILE_SIZE),y:Math.floor(p.y/TILE_SIZE)};}
  panScreen(dx,dy){this.x-=dx/this.zoom;this.y-=dy/this.zoom;}
- zoomAt(nextZoom,screenX,screenY){const before=this.screenToWorld(screenX,screenY);this.zoom=Math.max(.55,Math.min(2.2,nextZoom));this.x=before.x-screenX/this.zoom;this.y=before.y-screenY/this.zoom;}
+ zoomAt(nextZoom,screenX,screenY){const before=this.screenToWorld(screenX,screenY);this.zoom=Math.max(.45,Math.min(2.8,nextZoom));this.x=before.x-screenX/this.zoom;this.y=before.y-screenY/this.zoom;}
 }
