@@ -47,7 +47,7 @@ function pawnShadowAt(pawns,x,y,dx,dy,distance){
   // Keep the root fade short and preserve a strong central body before the
   // final tapered section dissolves into the terrain.
   const rootFade=smooth((along-.015)/.16);
-  const tipFade=1-smooth((along-(distance-.72))/.72);
+  const tipFade=1-smooth((along-(distance-1.15))/1.15);
   strength=Math.max(strength,sideFade*rootFade*tipFade);
  }
  return strength;
@@ -119,7 +119,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    // Cast shadows have their own dawn/dusk envelope rather than sharing the
    // daylight cutoff. They soften from 18:00 through 21:00 and return from
    // 04:30 through 06:00, avoiding a hard disappearance at the daylight edge.
-   const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/3);
+   const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/1.5);
    const objectShadow=shadowStrength>.003&&blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
    const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,sunX,sunY*.72,1.8):0;
    const shadowAmount=Math.max(objectShadow?1:0,pawnShadow);
