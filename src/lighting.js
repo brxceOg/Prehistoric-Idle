@@ -59,7 +59,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
  const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(now/100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length].join(":");
  // Rebuild at ~10 Hz; the base world continues to render at full frame rate.
  if(cache.last===0||now-cache.last>95||cache.key!==key){
-  const scale=6,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
+  const scale=5,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
   cache.sample.width=sw;cache.sample.height=sh;cache.output.width=sw;cache.output.height=sh;
   cache.ctx.imageSmoothingEnabled=true;
   cache.ctx.clearRect(0,0,sw,sh);
@@ -102,7 +102,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
     warm=Math.max(warm,falloff*source.intensity*normal);
    }
    light=clamp(light+warm*.30,.16,1.12);
-   const shadowAlpha=clamp((1-light)*.48+sunShadow*.14,0,.48);
+   const shadowAlpha=clamp((1-light)*.48+sunShadow*.22,0,.52);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.48);
    const tint=warm>.04?[238,170,104]:twilight>.01?[92,67,48]:[22,27,22];
