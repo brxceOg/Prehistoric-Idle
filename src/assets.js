@@ -299,13 +299,34 @@ export async function loadGameAssets() {
       return keyedCrop(sheet,left,top,right-left,bottom-top,false,true);
     });
   };
+  // IMG_1753 is a four-column, single-row atlas. Each mat cell spans
+  // the complete decoded sheet height; dividing height by four truncates
+  // the bedding and was the cause of the invisible/near-zero-height mats.
+  const matCellWidth = sleepingMats.naturalWidth / 4;
   const furnitureMats = Array.from({ length: 4 }, (_, variant) =>
-    keyedCrop(sleepingMats, variant * (sleepingMats.naturalWidth / 4), 0,
-      sleepingMats.naturalWidth / 4, sleepingMats.naturalHeight / 4, true, true)
+    keyedCrop(sleepingMats, Math.round(variant * matCellWidth), 0,
+      Math.round((variant + 1) * matCellWidth) - Math.round(variant * matCellWidth),
+      sleepingMats.naturalHeight, true, true)
   );
+
+  // Sleeping uses only a keyed head cutout from the matching static body
+  // direction. Keep the same source sheet/species mapping as the base body.
+  // A centered upper-cell crop excludes the torso while retaining hair,
+  // face, and (where present) beard details for each cardinal direction.
+  const directionalHeads = sheet => {
+    const cellWidth = sheet.naturalWidth / 4;
+    const cellHeight = sheet.naturalHeight / 4;
+    return Array.from({ length: 4 }, (_, row) => {
+      const left = Math.round(cellWidth * .28);
+      const right = Math.round(cellWidth * .72);
+      const top = Math.round(row * cellHeight);
+      const bottom = Math.round((row + .62) * cellHeight);
+      return keyedCrop(sheet, left, top, right - left, bottom - top, true, true);
+    });
+  };
   const characters = {
-    male: { base: baseDirections(maleBase) },
-    female: { base: baseDirections(femaleBase) }
+    male: { base: baseDirections(maleBase), head: directionalHeads(maleBase) },
+    female: { base: baseDirections(femaleBase), head: directionalHeads(femaleBase) }
   };
   return { ground, grassTiles, wallCells, resourceAtlases, storageItems, furnitureMats, doors: doorAtlases, characters };
 }
