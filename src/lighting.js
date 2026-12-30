@@ -17,19 +17,39 @@ function blockerGrid(world){
  for(const wall of world.construction?.walls||[])if(wall.type==="door"&&wall.state==="completed")put(wall.x,wall.y);
  return blocked;
 }
-function blockedOnRay(blocked,world,x,y,dx,dy,distance){
- const steps=Math.ceil(distance/.55);
+function rayHitDistance(blocked,world,x,y,dx,dy,distance){
+ const steps=Math.ceil(distance/.45);
  // A sample inside an object's own occupied tile is its surface, not its
- // shadow. Ignore that starting cell so the cast begins at the object's base
- // and continues immediately beyond its footprint.
+ // shadow. Ignore that starting cell so the cast begins just beyond its base.
  const originX=Math.floor(x),originY=Math.floor(y);
- for(let i=1;i<steps;i++){
+ for(let i=1;i<=steps;i++){
   const t=i/steps,tx=Math.floor(x+dx*distance*t),ty=Math.floor(y+dy*distance*t);
   if(tx<0||ty<0||tx>=world.width||ty>=world.height)continue;
   if(tx===originX&&ty===originY)continue;
-  if(blocked.has(ty*world.width+tx))return true;
+  if(blocked.has(ty*world.width+tx))return distance*t;
  }
- return false;
+ return 0;
+}
+function blockedOnRay(blocked,world,x,y,dx,dy,distance){
+ return rayHitDistance(blocked,world,x,y,dx,dy,distance)>0;
+}
+function objectShadowAt(blocked,world,x,y,dx,dy,distance){
+ // Keep an object's own occupied footprint unshaded. Three parallel samples
+ // across the ray create a broad penumbra in the 1/5-resolution buffer.
+ if(blocked.has(Math.floor(y)*world.width+Math.floor(x)))return 0;
+ const length=Math.hypot(dx,dy)||1,rayX=dx/length,rayY=dy/length;
+ const sideX=-rayY,sideY=rayX,offset=.24;
+ let strength=0;
+ for(const [side,weight] of [[-offset,.25],[0,.5],[offset,.25]]){
+  const hit=rayHitDistance(blocked,world,x+sideX*side,y+sideY*side,rayX,rayY,distance);
+  if(!hit)continue;
+  // The hit distance is the distance from the visible shadow sample back to
+  // its caster: fade gently beside the object's base and dissolve the far tip.
+  const rootFade=smooth(hit/.18);
+  const tipFade=1-smooth((hit-(distance-1.15))/1.15);
+  strength+=weight*rootFade*tipFade;
+ }
+ return strength;
 }
 function pawnShadowAt(pawns,x,y,dx,dy,distance){
  const length=Math.hypot(dx,dy)||1,rayX=dx/length,rayY=dy/length;
@@ -41,11 +61,7 @@ function pawnShadowAt(pawns,x,y,dx,dy,distance){
   // narrow fades collapse to one pixel and read as hard cutouts after scaling.
   if(along<.02||along>distance)continue;
   const across=Math.abs(offsetX*rayY-offsetY*rayX);
-  // A Gaussian cross-section gives the shadow a soft penumbra without
-  // collapsing to a thin, sub-pixel line in the 1/5-resolution buffer.
   const sideFade=Math.exp(-.5*(across/.25)*(across/.25));
-  // Keep the root fade short and preserve a strong central body before the
-  // final tapered section dissolves into the terrain.
   const rootFade=smooth((along-.015)/.16);
   const tipFade=1-smooth((along-(distance-1.15))/1.15);
   strength=Math.max(strength,sideFade*rootFade*tipFade);
@@ -84,7 +100,6 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
  const cache=getSurface(canvas),now=performance.now();
  const pawnKey=(villagers||[]).map(v=>v.action==="sleep"&&v.job?.sleepingMatId?"":`${Math.round((v.x||0)*20)},${Math.round((v.y||0)*20)}`).join(";");
  const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(now/100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length,pawnKey].join(":");
- // Rebuild at ~10 Hz; the base world continues to render at full frame rate.
  if(cache.last===0||now-cache.last>95||cache.key!==key){
   const scale=5,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
   cache.sample.width=sw;cache.sample.height=sh;cache.output.width=sw;cache.output.height=sh;
@@ -110,23 +125,19 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    const p=y*sw+x,i=p*4;
    const left=luminance[y*sw+Math.max(0,x-1)],right=luminance[y*sw+Math.min(sw-1,x+1)];
    const up=luminance[Math.max(0,y-1)*sw+x],down=luminance[Math.min(sh-1,y+1)*sw+x];
-   // A restrained height-gradient normal, with a strong front-facing Z term.
    let nx=clamp(-(right-left)*2.4,-.65,.65),ny=clamp(-(down-up)*2.4,-.65,.65);
    const nz=Math.sqrt(Math.max(.25,1-nx*nx-ny*ny));
    const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
    let light=ambient,sunShadow=0;
-   // Cast shadows have their own dawn/dusk envelope rather than sharing the
-   // daylight cutoff. They soften from 18:00 through 21:00 and return from
-   // 04:30 through 06:00, avoiding a hard disappearance at the daylight edge.
+   // Independent cast-shadow dawn/dusk envelope; preserve the established
+   // 19:30–21:00 fade and 04:30–06:00 return.
    const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/1.5);
-   const objectShadow=shadowStrength>.003&&blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
+   const objectShadow=shadowStrength>.003?objectShadowAt(blocked,world,wx,wy,sunX,sunY*.72,5.5):0;
    const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,sunX,sunY*.72,1.8):0;
-   const shadowAmount=Math.max(objectShadow?1:0,pawnShadow);
+   const shadowAmount=Math.max(objectShadow,pawnShadow);
    sunShadow=shadowAmount*shadowStrength;
    if(daylight>.015){
-    // Compress the cast-shadow reach vertically while preserving its horizontal reach.
-    // Pawn rays blend smoothly across their sides and dissolve at the far tip.
     const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
     light+=daylight*(1-shadowAmount)*.30*(.52+diffuse*.48);
    }
@@ -143,7 +154,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    }
    light=clamp(light+warm*.30,.16,1.12);
    const pawnShadowAlpha=pawnShadow*shadowStrength*.34;
-   const objectShadowAlpha=objectShadow?shadowStrength*.17:0;
+   const objectShadowAlpha=objectShadow*shadowStrength*.20;
    const shadowAlpha=clamp((1-light)*.40+Math.max(objectShadowAlpha,pawnShadowAlpha),0,.50);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.40);
