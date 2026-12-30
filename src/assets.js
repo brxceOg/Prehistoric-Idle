@@ -189,78 +189,61 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   result.getContext("2d").drawImage(canvas, left, top, result.width, result.height, 0, 0, result.width, result.height);
   return result;
 }
-function primitiveWallCell(image, rect, mirrorX = false) {
-  // Preserve the source alpha and align each component's longest connection
-  // axis to the exact tile edge rather than leaving an arbitrary 8px inset.
-  const [sx, sy, sw, sh] = rect;
-  const crop = document.createElement("canvas"); crop.width = sw; crop.height = sh;
-  const ctx = crop.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
-  const pixels = ctx.getImageData(0, 0, sw, sh).data;
-  let left = sw, top = sh, right = -1, bottom = -1;
-  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-    if (pixels[(y * sw + x) * 4 + 3] <= 8) continue;
-    left = Math.min(left, x); top = Math.min(top, y);
-    right = Math.max(right, x); bottom = Math.max(bottom, y);
-  }
-  const tile = document.createElement("canvas"); tile.width = 256; tile.height = 256;
-  if (right < left || bottom < top) return tile;
-  const pad = 2;
-  left = Math.max(0, left - pad); top = Math.max(0, top - pad);
-  right = Math.min(sw - 1, right + pad); bottom = Math.min(sh - 1, bottom + pad);
-  const width = right - left + 1, height = bottom - top + 1;
-  const scale = 256 / Math.max(width, height);
-  const dw = width * scale, dh = height * scale, dx = (256 - dw) / 2, dy = (256 - dh) / 2;
-  const out = tile.getContext("2d");
-  out.imageSmoothingEnabled = true; out.imageSmoothingQuality = "high";
-  if (mirrorX) {
-    out.save(); out.translate(256, 0); out.scale(-1, 1);
-    out.drawImage(crop, left, top, width, height, dx, dy, dw, dh); out.restore();
-  } else out.drawImage(crop, left, top, width, height, dx, dy, dw, dh);
-  return tile;
-}
 function buildPrimitiveWallAtlas(sheet) {
-  // Each source crop is one actual connection component. The longest
-  // connection axis reaches the tile boundary; all variants share a center.
-  const rects = {
-    vertical: [337, 17, 119, 280], post: [1409, 93, 61, 206],
-    cornerNW: [534, 94, 198, 203], cornerNE: [793, 94, 197, 202],
-    horizontal: [13, 97, 255, 196], teeEast: [716, 373, 153, 265],
-    cross: [1218, 373, 284, 268], teeNorth: [13, 374, 283, 190],
-    teeSouth: [343, 448, 294, 188], cornerSE: [806, 755, 178, 175],
-    cornerSW: [551, 756, 185, 173], endVertical: [344, 737, 99, 193],
-    endHorizontal: [18, 763, 229, 106]
+  // Build every wall cell from two cap-free, edge-to-edge wall strips and
+  // one shared central joint. The source's complete straight/junction
+  // sprites have terminal posts on their connection ends; tiling those
+  // complete pieces creates a double-post seam at every neighboring cell.
+  const horizontal = document.createElement("canvas");
+  horizontal.width = 256; horizontal.height = 112;
+  const hctx = horizontal.getContext("2d");
+  hctx.imageSmoothingEnabled = true;
+  hctx.imageSmoothingQuality = "high";
+  // Remove the two terminal posts from the horizontal source piece.
+  hctx.drawImage(sheet, 53, 97, 162, 196, 0, 0, 256, 112);
+
+  const vertical = document.createElement("canvas");
+  vertical.width = 112; vertical.height = 256;
+  const vctx = vertical.getContext("2d");
+  vctx.imageSmoothingEnabled = true;
+  vctx.imageSmoothingQuality = "high";
+  // Remove the top and bottom terminal caps from the vertical source piece.
+  vctx.drawImage(sheet, 337, 72, 119, 170, 0, 0, 112, 256);
+
+  const joint = document.createElement("canvas");
+  joint.width = 112; joint.height = 112;
+  const jctx = joint.getContext("2d");
+  jctx.imageSmoothingEnabled = true;
+  jctx.imageSmoothingQuality = "high";
+  // Reuse the central timber intersection from the authored cross junction.
+  jctx.drawImage(sheet, 1312, 461, 96, 96, 0, 0, 112, 112);
+
+  const makeCell = (n, e, south, w) => {
+    const cell = document.createElement("canvas");
+    cell.width = 256; cell.height = 256;
+    const ctx = cell.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const center = 128, thickness = 112, offset = (256 - thickness) / 2;
+    // Each connected arm reaches exactly to the tile edge. Adjacent cells
+    // therefore meet with a continuous beam rather than two capped ends.
+    if (w) ctx.drawImage(horizontal, 0, 0, 128, 112, 0, offset, 128, thickness);
+    if (e) ctx.drawImage(horizontal, 128, 0, 128, 112, 128, offset, 128, thickness);
+    if (n) ctx.drawImage(vertical, 0, 0, 112, 128, offset, 0, thickness, 128);
+    if (south) ctx.drawImage(vertical, 0, 128, 112, 128, offset, 128, thickness, 128);
+    const count = Number(n) + Number(e) + Number(south) + Number(w);
+    // A single post closes dead ends and reinforces corners/T/cross joints.
+    // Opposing straight runs deliberately have no center post.
+    const straight = (n && south && !e && !w) || (e && w && !n && !south);
+    if (!straight) ctx.drawImage(joint, offset, offset, thickness, thickness);
+    return cell;
   };
-  const part = Object.fromEntries(Object.entries(rects).map(([name, rect]) =>
-    [name, primitiveWallCell(sheet, rect)]
-  ));
-  // Bake the missing west-facing vertical T during extraction, not rendering.
-  const teeWest = primitiveWallCell(sheet, rects.teeEast, true);
-  const get = (n, e, s, w) => {
-    const count = Number(n) + Number(e) + Number(s) + Number(w);
-    if (count === 0) return part.post;
-    if (count === 1) return n || s ? part.endVertical : part.endHorizontal;
-    if (count === 2) {
-      if (n && s) return part.vertical;
-      if (e && w) return part.horizontal;
-      if (n && e) return part.cornerNE;
-      if (n && w) return part.cornerNW;
-      if (s && e) return part.cornerSE;
-      return part.cornerSW;
-    }
-    if (count === 3) {
-      if (!s) return part.teeNorth;
-      if (!n) return part.teeSouth;
-      if (!w) return part.teeEast;
-      return teeWest;
-    }
-    return part.cross;
-  };
-  // Row bits = N/S; column bits = E/W, matching renderer lookup exactly.
+
+  // Row bits = N/S; column bits = E/W, matching wallConnectionSprite().
   return Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
-    const n = row === 2 || row === 3, s = row === 1 || row === 2;
+    const n = row === 2 || row === 3, south = row === 1 || row === 2;
     const e = col === 1 || col === 2, w = col === 2 || col === 3;
-    return get(n, e, s, w);
+    return makeCell(n, e, south, w);
   }));
 }
 function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
