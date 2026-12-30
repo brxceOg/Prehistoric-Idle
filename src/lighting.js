@@ -18,7 +18,7 @@ function blockerGrid(world){
  return blocked;
 }
 function rayHitDistance(blocked,world,x,y,dx,dy,distance){
- const steps=Math.ceil(distance/.18);
+ const steps=Math.ceil(distance/.32);
  // A sample inside an object's own occupied tile is its surface, not its
  // shadow. Ignore that starting cell so the cast begins just beyond its base.
  const originX=Math.floor(x),originY=Math.floor(y);
@@ -45,30 +45,26 @@ function objectShadowAt(blocked,world,x,y,dx,dy,distance){
  // Keep an object's own occupied footprint unshaded. Three parallel samples
  // across the ray create a broad penumbra in the 1/5-resolution buffer.
  if(blocked.has(Math.floor(y)*world.width+Math.floor(x)))return 0;
- const length=Math.hypot(dx,dy)||1,rayX=dx/length,rayY=dy/length;
- const sideX=-rayY,sideY=rayX,offset=.24;
+ const sideX=-dy,sideY=dx,offset=.24;
  let strength=0;
- for(const [side,weight] of [[-offset,.25],[0,.5],[offset,.25]]){
-  const hit=rayHitDistance(blocked,world,x+sideX*side,y+sideY*side,rayX,rayY,distance);
-  if(!hit)continue;
-  // The hit distance is the distance from the visible shadow sample back to
-  // its caster: fade gently beside the object's base and dissolve the far tip.
-  const rootFade=smooth(hit/.24);
-  const tipFade=1-smooth((hit-(distance-1.15))/1.15);
-  strength+=weight*rootFade*tipFade;
- }
+ // Avoid allocating a three-entry sample array for every lighting pixel.
+ let hit=rayHitDistance(blocked,world,x-sideX*offset,y-sideY*offset,dx,dy,distance);
+ if(hit)strength+=.25*smooth(hit/.24)*(1-smooth((hit-(distance-1.15))/1.15));
+ hit=rayHitDistance(blocked,world,x,y,dx,dy,distance);
+ if(hit)strength+=.5*smooth(hit/.24)*(1-smooth((hit-(distance-1.15))/1.15));
+ hit=rayHitDistance(blocked,world,x+sideX*offset,y+sideY*offset,dx,dy,distance);
+ if(hit)strength+=.25*smooth(hit/.24)*(1-smooth((hit-(distance-1.15))/1.15));
  return strength;
 }
 function pawnShadowAt(pawns,x,y,dx,dy,distance){
- const length=Math.hypot(dx,dy)||1,rayX=dx/length,rayY=dy/length;
  let strength=0;
  for(const pawn of pawns){
   const offsetX=pawn.x-x,offsetY=pawn.y-y;
-  const along=offsetX*rayX+offsetY*rayY;
+  const along=offsetX*dx+offsetY*dy;
   // The low-resolution lighting buffer needs broad world-space feather zones:
   // narrow fades collapse to one pixel and read as hard cutouts after scaling.
   if(along<.02||along>distance)continue;
-  const across=Math.abs(offsetX*rayY-offsetY*rayX);
+  const across=Math.abs(offsetX*dy-offsetY*dx);
   const sideFade=Math.exp(-.5*(across/.25)*(across/.25));
   const rootFade=smooth((along-.015)/.16);
   const tipFade=1-smooth((along-(distance-1.15))/1.15);
@@ -123,13 +119,11 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    .map(v=>({x:v.x,y:v.y+.435}));
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
-  // Keep the sun on a shallow southern arc instead of sweeping to a
-  // perfectly horizontal east/west ray at 6 PM. Axis-aligned rays made the
-  // tile-based blocker pass lose much of its readable penumbra late in day.
-  // The direction still shifts through the day, but retains a diagonal cast.
+  // Calculate frame-wide lighting constants once, not once per output pixel.
   const sunAngle=Math.PI/2+((hour-12)/6)*(Math.PI/6);
   const sunX=Math.cos(sunAngle),sunY=Math.sin(sunAngle);
   const ambient=.30+daylight*.58;
+  const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/1.5);
   const output=cache.out.createImageData(sw,sh),data=output.data;
   const luminance=new Float32Array(sw*sh);
   for(let i=0,p=0;i<pixels.length;i+=4,p++)luminance[p]=(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;
@@ -142,9 +136,6 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
    let light=ambient,sunShadow=0;
-   // Independent cast-shadow dawn/dusk envelope; preserve the established
-   // 19:30–21:00 fade and 04:30–06:00 return.
-   const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/1.5);
    const objectShadow=shadowStrength>.003?objectShadowAt(blocked,world,wx,wy,sunX,sunY*.72,5.5):0;
    const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,sunX,sunY*.72,1.8):0;
    const shadowAmount=Math.max(objectShadow,pawnShadow);
