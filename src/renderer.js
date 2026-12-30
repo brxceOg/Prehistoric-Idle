@@ -306,12 +306,14 @@ function drawWallTile(ctx,wall,camera,size,assets,construction,time=0,villagers=
   ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.restore();
  }
 }
-function drawSelectedVillagerRoute(ctx,camera,villagers){
+function drawSelectedVillagerRoute(ctx,camera,villagers,renderAlpha=1){
  const villager=villagers?.find(person=>person.selected);
  const path=villager?.path;
  if(!path?.length)return;
+ const worldX=Number.isFinite(villager.renderPrevX)?villager.renderPrevX+(villager.x-villager.renderPrevX)*renderAlpha:villager.x;
+ const worldY=Number.isFinite(villager.renderPrevY)?villager.renderPrevY+(villager.y-villager.renderPrevY)*renderAlpha:villager.y;
  const point=(x,y)=>({x:(x*TILE_SIZE-camera.x)*camera.zoom,y:(y*TILE_SIZE-camera.y)*camera.zoom});
- const points=[point(villager.x,villager.y),...path.map(step=>point(step.x+.5,step.y+.5))];
+ const points=[point(worldX,worldY),...path.map(step=>point(step.x+.5,step.y+.5))];
  ctx.save();
  ctx.lineCap="round";ctx.lineJoin="round";
  // A quiet two-pass stroke keeps the route legible over both terrain and
@@ -323,7 +325,7 @@ function drawSelectedVillagerRoute(ctx,camera,villagers){
  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.stroke();
  ctx.restore();
 }
-function drawSettlers(ctx,camera,villagers,assets,time,gameTimeTicks=0){
+function drawSettlers(ctx,camera,villagers,assets,time,gameTimeTicks=0,renderAlpha=1){
  if(!assets?.characters||!villagers)return;
  for(const villager of villagers){
   const character=assets.characters[villager.species];
@@ -336,8 +338,10 @@ function drawSettlers(ctx,camera,villagers,assets,time,gameTimeTicks=0){
   const row=Math.max(0,["south","north","west","east"].indexOf(facing));
   const frame=character.base[row]||character.base[0];
   const sleeping=villager.action==="sleep";
-  const renderX=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorX)?villager.sleepingAnchorX:villager.x;
-  const renderY=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorY)?villager.sleepingAnchorY:villager.y;
+  const worldX=Number.isFinite(villager.renderPrevX)?villager.renderPrevX+(villager.x-villager.renderPrevX)*renderAlpha:villager.x;
+  const worldY=Number.isFinite(villager.renderPrevY)?villager.renderPrevY+(villager.y-villager.renderPrevY)*renderAlpha:villager.y;
+  const renderX=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorX)?villager.sleepingAnchorX:worldX;
+  const renderY=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorY)?villager.sleepingAnchorY:worldY;
   const sx=(renderX*TILE_SIZE-camera.x)*camera.zoom;
   const sy=(renderY*TILE_SIZE-camera.y)*camera.zoom;
   const size=48*camera.zoom;
@@ -415,7 +419,7 @@ function getTerrainCache(world, assets) {
  return cached;
 }
 
-export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villagers=[],selectedGroundItem=null){
+export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villagers=[],selectedGroundItem=null,renderAlpha=1){
  const dpr=Math.min(window.devicePixelRatio||1,2),width=canvas.clientWidth,height=canvas.clientHeight;
  if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -531,8 +535,8 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   if(b.x+b.width<minX||b.x>maxX||b.y+b.height<minY||b.y>maxY)continue;
   drawBuilding(ctx,b,BUILDINGS.find(d=>d.id===b.type),camera,tileScreen,assets);
  }
- drawSelectedVillagerRoute(ctx,camera,villagers);
- drawSettlers(ctx,camera,villagers,assets,time,world.gameTimeTicks);
+ drawSelectedVillagerRoute(ctx,camera,villagers,renderAlpha);
+ drawSettlers(ctx,camera,villagers,assets,time,world.gameTimeTicks,renderAlpha);
  if(preview?.type==="wall"){
   const px=(preview.x*TILE_SIZE-camera.x)*camera.zoom,py=(preview.y*TILE_SIZE-camera.y)*camera.zoom;
   const check=validateWallPlacement(world,preview.x,preview.y,villagers);
@@ -581,6 +585,6 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
 
  // Apply atmospheric shading to the completed world pass, before the DOM-based HUD.
  // The lighting module throttles its cached raycast/normal pass independently of simulation.
- renderDynamicLighting(ctx,canvas,camera,world,time,villagers);
+ renderDynamicLighting(ctx,canvas,camera,world,time,villagers,renderAlpha);
 
 }
