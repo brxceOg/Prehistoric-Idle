@@ -291,7 +291,7 @@ function releaseJob(villager, world) {
     const tile=ensureConstructionLayer(world).foundations.find(item=>item.id===villager.job.foundationId);
     if(tile?.workerId===villager.id)delete tile.workerId;
   }
-  if(villager.job?.stumpNodeId){
+  if(villager.job?.type==="resource-demolish"){\n    const node=world.nodes.find(item=>item.id===villager.job.nodeId);\n    if(node?.demolitionWorkerId===villager.id)delete node.demolitionWorkerId;\n  }\n  if(villager.job?.stumpNodeId){
     const node=world.nodes.find(item=>item.id===villager.job.stumpNodeId);
     if(node?.stumpWorkerId===villager.id)delete node.stumpWorkerId;
   }
@@ -729,6 +729,46 @@ function updateFurnitureJob(villager,world,dt,now){
  return false;
 }
 
+function assignResourceDemolitionJob(villager,world){
+ const candidates=(world.nodes||[]).filter(node=>node.demolitionPlanned&&!node.demolitionWorkerId)
+  .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
+ for(const node of candidates){
+  const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);
+  if(!path)continue;
+  node.demolitionWorkerId=villager.id;
+  villager.job={type:"resource-demolish",nodeId:node.id,phase:"to-resource",path,workTime:0};
+  villager.path=path;villager.target=null;return true;
+ }
+ return false;
+}
+function updateResourceDemolitionJob(villager,world,dt,now){
+ const job=villager.job,node=(world.nodes||[]).find(item=>item.id===job.nodeId);
+ if(!node||!node.demolitionPlanned||node.demolitionWorkerId!==villager.id){
+  releaseJob(villager,world);return true;
+ }
+ if(job.phase==="to-resource"){
+  if(!moveAlongPath(villager,world,dt))return false;
+  job.phase="demolish";job.workTime=0;villager.action="work";villager.state="idle";return true;
+ }
+ if(job.phase==="demolish"){
+  villager.action="work";villager.state="idle";villager.animationTime+=dt;job.workTime+=dt;
+  const required=node.type==="tree"?5.2:node.type==="rock"?4.2:2.8;
+  if(job.workTime<required)return false;
+  const resource=node.type==="tree"?"wood":node.type==="rock"?"stone":"food";
+  const amount=node.type==="tree"?Math.max(0,node.woodRemaining??3):node.type==="berry"?Math.max(0,node.foodRemaining??3):3;
+  world.resources=world.resources||{wood:0,food:12,stone:8};
+  world.resources[resource]=(world.resources[resource]||0)+amount;
+  const index=world.nodes.findIndex(item=>item.id===node.id);
+  if(index>=0)world.nodes.splice(index,1);
+  const cell=cellAt(world,node.x,node.y);
+  if(cell&&cell.nodeId===node.id){cell.nodeId=null;cell.buildable=["grass","clearing","dirt"].includes(cell.terrain);cell.movementCost=cell.terrain==="mud"?1.7:1;}
+  villager.job=null;villager.path=[];villager.action=null;villager.carryType=null;
+  villager.state="idle";villager.vx=0;villager.vy=0;villager.nextDecision=now+700;
+  return true;
+ }
+ releaseJob(villager,world);return true;
+}
+
 function assignJob(villager, world, villagers=[]) {
   if(assignWallJob(villager,world))return true;
   if(assignFurnitureJob(villager,world))return true;
@@ -768,7 +808,7 @@ function updateJob(villager, world, dt, now) {
   if(villager.job?.type==="eat")return updateEatJob(villager,world,dt,now);
   if(villager.job?.wallId)return updateWallJob(villager,world,dt,now);
   if(villager.job?.furnitureId)return updateFurnitureJob(villager,world,dt,now);
-  if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);
+  if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);\n  if(villager.job?.type==="resource-demolish")return updateResourceDemolitionJob(villager,world,dt,now);
   if(villager.job?.type==="store-resource")return updateStorageJob(villager,world,dt,now);
   const layer=ensureConstructionLayer(world),job=villager.job;
   const tile=layer.foundations.find(item=>item.id===job.foundationId);
@@ -906,7 +946,7 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
     // food and rest faster. Rates use simulation time (pause/speed aware).
     villager.needs ||= {hunger:100,rest:100};
     const oldHunger=Math.ceil(villager.needs.hunger),oldRest=Math.ceil(villager.needs.rest);
-    const workPhase=["harvest","build","demolish","deliver","clear-stump"].includes(villager.job?.phase);
+    const workPhase=["harvest","build","demolish","deliver","clear-stump","demolish"].includes(villager.job?.phase);
     const working=!!villager.job&&villager.job.type!=="eat"&&(villager.action==="work"||workPhase);
     const moving=!working&&(!!villager.path?.length||villager.state==="move");
     const sleeping=villager.job?.type==="sleep"&&villager.job.phase==="sleeping";
