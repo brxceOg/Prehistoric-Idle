@@ -217,3 +217,8 @@ Timber wall atlas cells retain their existing auto-connection selection and rota
 ## Cast-shadow proportion and grounding refinement
 
 Directional cast shadows use a shorter ray reach and reduced opacity so they remain secondary to the objects that create them. Compress the vertical ray component slightly more than before while preserving horizontal reach. When testing a ray, ignore the sample's own occupied tile: the object itself is not part of its cast shadow, and the shadow should begin directly beyond the object's footprint/base. Keep this tile-aware origin behavior consistent for trees, rocks, completed buildings, walls, and closed doors.
+
+
+## Ground and carried item grounding
+
+Storage/ground item sprites sit horizontally centered on a consistent lower-tile baseline, with their bottom edge close to the tile's lower edge so they read as resting on the terrain. Apply a thin, restrained near-black outline by drawing the sprite's actual alpha silhouette at small cardinal offsets before its original pixels; never add a rectangular tile border. Wood bundles retain their established size, while berry clusters and stones are slightly smaller and remain proportionally scaled. Carried items reuse these same outlined sprites near the facing-side hand position, with no ground-baseline offset; keep them visibly floating beside the body and smaller than the pawn. Preserve crisp rendering and the existing item art.

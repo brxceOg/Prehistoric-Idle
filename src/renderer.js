@@ -71,6 +71,20 @@ function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  ctx.drawImage(sprite,-drawSize/2,-drawSize/2,drawSize,drawSize);
  ctx.restore();
 }
+// Draw a restrained near-black silhouette just outside a sprite's alpha.
+// The four small offsets follow the real cutout shape; no tile-sized frame is added.
+function drawOutlinedItem(ctx,sprite,x,y,width,height,zoom){
+ if(!sprite)return;
+ const outline=Math.max(.65,Math.min(1.35,zoom*1.15));
+ ctx.save();
+ ctx.filter="brightness(0)";
+ ctx.globalAlpha=.78;
+ for(const [ox,oy] of [[-outline,0],[outline,0],[0,-outline],[0,outline]]){
+  ctx.drawImage(sprite,x+ox,y+oy,width,height);
+ }
+ ctx.restore();
+ ctx.drawImage(sprite,x,y,width,height);
+}
 function drawBlueprint(ctx,b,camera,size){
  const sx=(b.x*TILE_SIZE-camera.x)*camera.zoom,sy=(b.y*TILE_SIZE-camera.y)*camera.zoom,w=b.width*size,h=b.height*size;
  ctx.save();ctx.fillStyle="#5fc6d455";ctx.fillRect(sx,sy,w,h);
@@ -382,15 +396,13 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   // This is presentation only; carry jobs and resource accounting stay intact.
   const heldItem=villager.action==="carry"?assets.storageItems?.[villager.carryType]:null;
   if(heldItem){
-   const itemMax=16*camera.zoom;
+   const compactItem=villager.carryType==="stone"||villager.carryType==="food";
+   const itemMax=(compactItem?13.5:16)*camera.zoom;
    const itemScale=Math.min(itemMax/heldItem.width,itemMax/heldItem.height);
    const itemWidth=heldItem.width*itemScale,itemHeight=heldItem.height*itemScale;
    const handOffsets={south:[size*.22,size*.02],north:[size*.22,-size*.13],west:[-size*.27,size*.02],east:[size*.27,size*.02]};
    const [offsetX,offsetY]=handOffsets[facing]||handOffsets.south;
-   ctx.save();
-   ctx.shadowColor="#17130d99";ctx.shadowBlur=Math.max(1,camera.zoom*2);
-   ctx.drawImage(heldItem,sx+offsetX-itemWidth/2,sy+offsetY-itemHeight/2,itemWidth,itemHeight);
-   ctx.restore();
+   drawOutlinedItem(ctx,heldItem,sx+offsetX-itemWidth/2,sy+offsetY-itemHeight/2,itemWidth,itemHeight,camera.zoom);
   }
  }
 }
@@ -496,10 +508,15 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    // a loose stack rather than a wall-sized prop. Counts live in inspection.
    const itemSprite=assets?.storageItems?.[slot.item];
    if(itemSprite&&tileScreen>=18){
-    const maxWidth=tileScreen*.5,maxHeight=tileScreen*.39;
+    // Berries and stones are smaller than bundled wood; every stack rests
+    // on the same lower-tile baseline instead of floating near tile center.
+    const compactItem=slot.item==="food"||slot.item==="stone";
+    const maxWidth=tileScreen*(compactItem?.42:.5),maxHeight=tileScreen*(compactItem?.32:.39);
     const scale=Math.min(maxWidth/itemSprite.width,maxHeight/itemSprite.height);
     const spriteWidth=itemSprite.width*scale,spriteHeight=itemSprite.height*scale;
-    ctx.drawImage(itemSprite,px+(tileScreen-spriteWidth)/2,py+tileScreen*.04+(tileScreen*.42-spriteHeight)/2,spriteWidth,spriteHeight);
+    const spriteX=px+(tileScreen-spriteWidth)/2;
+    const spriteY=py+tileScreen*.90-spriteHeight;
+    drawOutlinedItem(ctx,itemSprite,spriteX,spriteY,spriteWidth,spriteHeight,camera.zoom);
    }
    ctx.restore();
   }

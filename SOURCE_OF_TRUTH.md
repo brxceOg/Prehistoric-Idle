@@ -253,3 +253,8 @@ The dynamic-lighting renderer is active in the live world renderer as a cached o
 ## Wall outline rendering
 
 The renderer adds a thin near-black silhouette around each timber wall atlas cell using the cell alpha, before drawing the original sprite. This is a presentation-only pass: it must not alter wall connectivity, placement, collision, door gaps, or save data. The atlas-selected corner/end/junction shape remains authoritative.
+
+
+## Ground and carried item presentation
+
+Loose/storage item sprites use a shared thin near-black silhouette outline generated from their keyed alpha, matching the wall-outline treatment without drawing rectangular tile borders. Ground stacks are horizontally centered and share a lower-tile baseline so they visually rest on the floor. Berry/food and stone sprites use a modestly smaller proportional fit than wood bundles. Carried items reuse the same ground/storage sprite assets and silhouette outline, remain offset toward the villager's hand according to facing, and are sized independently from ground stacks. These are rendering-only adjustments: storage counts, resource quantities, carry jobs, movement, saves, and collision are unchanged.
