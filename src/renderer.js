@@ -328,7 +328,7 @@ function drawSettlers(ctx,camera,villagers,assets,time){
   const renderY=sleeping&&villager.job?.sleepingMatId&&Number.isFinite(villager.sleepingAnchorY)?villager.sleepingAnchorY:villager.y;
   const sx=(renderX*TILE_SIZE-camera.x)*camera.zoom;
   const sy=(renderY*TILE_SIZE-camera.y)*camera.zoom;
-  const size=52*camera.zoom;
+  const size=48*camera.zoom;
   if(villager.selected){
    ctx.save();ctx.strokeStyle="#f0c879";ctx.fillStyle="#f0c87922";
    ctx.lineWidth=Math.max(1.5,2*camera.zoom);ctx.beginPath();
