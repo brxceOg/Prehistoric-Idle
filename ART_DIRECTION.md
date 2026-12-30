@@ -246,3 +246,8 @@ Visual quality must never come at the cost of a sluggish or unresponsive game. P
 ## Connected foundation surface generation
 
 A connected floor/foundation component builds a component-sized canvas from its selected 202 × 202 thatch source tile, stretching that source across the component bounds and sampling each member tile's corresponding subsection. Never divide the original single-tile source into per-member source rectangles. The construction render-index cache must include the loaded asset object in its validity check because the first render may run before asynchronous art loading completes; otherwise a cached null surface persists after assets become available and the renderer displays its brown fallback.
+
+
+## Wall atlas cell sizing
+
+Draw every wall from its complete keyed 256 × 256 atlas cell into exactly one square grid tile. Do not use 2× enlargement, tile-boundary clipping, cropping, trimming, or per-piece recentering. Preserve the source cell's transparent margins and coordinate frame; the existing four-cardinal-neighbor lookup continues to select all 16 auto-connection variants. Every pixel of the source cell must remain visible in its tile.
