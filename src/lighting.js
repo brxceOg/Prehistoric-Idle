@@ -31,20 +31,25 @@ function blockedOnRay(blocked,world,x,y,dx,dy,distance){
  }
  return false;
 }
-function pawnBlocksRay(pawns,x,y,dx,dy,distance){
+function pawnShadowAt(pawns,x,y,dx,dy,distance){
  const length=Math.hypot(dx,dy)||1,rayX=dx/length,rayY=dy/length;
+ let strength=0;
  for(const pawn of pawns){
   const offsetX=pawn.x-x,offsetY=pawn.y-y;
   const along=offsetX*rayX+offsetY*rayY;
-  // Begin just beyond the pawn's ground footprint, then project its shadow
-  // a short distance away from the sun. The continuous coordinates prevent
-  // the shadow from snapping to whole grid cells while the pawn walks.
-  if(along<.17||along>distance)continue;
+  // Keep the root grounded at the pawn, then feather the silhouette across
+  // its sides and progressively dissolve the far tip instead of ending it
+  // with a hard capsule edge.
+  if(along<.08||along>distance)continue;
   const across=Math.abs(offsetX*rayY-offsetY*rayX);
-  const width=.19*(1-.12*along/distance);
-  if(across<=width)return true;
+  const width=.22*(1-.10*along/distance);
+  const sideFade=1-smooth((across-(width-.105))/.105);
+  const tipFade=1-smooth((along-(distance-.62))/.62);
+  const rootFade=smooth((along-.06)/.16);
+  strength=Math.max(strength,sideFade*tipFade*rootFade);
+  if(strength>.995)return 1;
  }
- return false;
+ return strength;
 }
 function visibleLights(world,camera,width,height,time=0){
  const lights=[];
@@ -115,14 +120,14 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    // 04:30 through 06:00, avoiding a hard disappearance at the daylight edge.
    const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/3);
    const objectShadow=shadowStrength>.003&&blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
-   const pawnShadow=shadowStrength>.003&&pawnBlocksRay(pawnCasters,wx,wy,sunX,sunY*.72,1.8);
-   const shadow=objectShadow||pawnShadow;
-   sunShadow=shadow?shadowStrength:0;
+   const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,sunX,sunY*.72,1.8):0;
+   const shadowAmount=Math.max(objectShadow?1:0,pawnShadow);
+   sunShadow=shadowAmount*shadowStrength;
    if(daylight>.015){
     // Compress the cast-shadow reach vertically while preserving its horizontal reach.
-    // This keeps large tree/building shadows from dominating the top-down view.
+    // Pawn rays blend smoothly across their sides and dissolve at the far tip.
     const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
-    light+=daylight*(shadow?0:.30)*(.52+diffuse*.48);
+    light+=daylight*(1-shadowAmount)*.30*(.52+diffuse*.48);
    }
    let warm=0;
    for(const source of lights){
