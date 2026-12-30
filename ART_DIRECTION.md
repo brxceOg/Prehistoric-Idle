@@ -181,3 +181,8 @@ Villager movement must not rebuild a smoothed route from the pawn's changing pos
 ## Replacement cave-person base sheets
 
 Use the final `IMG_1766.jpeg` sheet for the male body and `IMG_1767.jpeg` for the female body; these supersede the earlier draft sheets. Each is a 4 × 4 sheet: the four rows are south/front, north/back, west-facing profile, and east-facing profile; the four columns repeat the same static pose. Crop one full first-column cell per row using dimensions derived from the decoded image. Remove the magenta matte, preserve the complete cell pivot, and render the resulting body sprite as the sole character artwork. These sprites intentionally have no hands/arms. Do not overlay, load, or animate the legacy walking, carrying, working, eating, or sleeping character sheets. Villager actions and needs remain gameplay states, not separate body-animation atlases.
+
+
+## Physical carried-item presentation
+
+When a cave person has an active `carry` action and a `carryType`, render the matching keyed item sprite from the existing ground/storage item atlas (`assets.storageItems`) as a small, proportional floating object close to the hand side of the body. Offset it by facing direction so it reads as being held while walking or waiting to deliver. Reuse the same wood, stone, and food art as ground stacks; do not load or animate legacy carrying character sheets, invent separate held-item artwork, or change carry simulation. Keep the item clearly smaller than the pawn and crisp at mobile zoom levels.
