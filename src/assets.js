@@ -189,59 +189,48 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   result.getContext("2d").drawImage(canvas, left, top, result.width, result.height, 0, 0, result.width, result.height);
   return result;
 }
-function primitiveWallCell(image, centerX, centerY) {
-  // The dedicated wall sheet is a labeled presentation board. Each usable
-  // component is an individually authored 128 × 128 square block. Crop by
-  // its measured center, remove only the connected gray board, then fit the
-  // complete silhouette proportionally into a fixed 256 × 256 tile canvas.
-  const sourceSize = 128;
-  const sx = Math.round(centerX - sourceSize / 2);
-  const sy = Math.round(centerY - sourceSize / 2);
+function primitiveWallCell(image, rect) {
+  // Crop only the framed artwork: captions and headings sit outside these
+  // rectangles and are never included in a runtime sprite.
+  const [sx, sy, sw, sh] = rect;
   const crop = document.createElement("canvas");
-  crop.width = sourceSize;
-  crop.height = sourceSize;
+  crop.width = sw; crop.height = sh;
   const ctx = crop.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(image, sx, sy, sourceSize, sourceSize, 0, 0, sourceSize, sourceSize);
-  const frame = ctx.getImageData(0, 0, sourceSize, sourceSize), d = frame.data;
-  const count = sourceSize * sourceSize;
-  const corners = [0, sourceSize - 1, (sourceSize - 1) * sourceSize, count - 1];
-  const board = [0, 1, 2].map(k => corners.reduce((sum, p) => sum + d[p * 4 + k], 0) / 4);
-  const isBoard = p => {
+  ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+  const frame = ctx.getImageData(0, 0, sw, sh), d = frame.data;
+
+  // The presentation board and tile-card borders are neutral gray. Remove
+  // neutral mid/light pixels across the whole crop (not just edge-connected
+  // pixels), while retaining dark outlines and saturated brown timber.
+  let left = sw, top = sh, right = -1, bottom = -1;
+  for (let p = 0; p < sw * sh; p++) {
     const i = p * 4, r = d[i], g = d[i + 1], b = d[i + 2];
-    const dr = r - board[0], dg = g - board[1], db = b - board[2];
-    return Math.sqrt(dr * dr + dg * dg + db * db) < 52 &&
-      Math.max(r, g, b) - Math.min(r, g, b) < 64;
-  };
-  const matte = new Uint8Array(count), queue = new Int32Array(count);
-  let head = 0, tail = 0;
-  const seed = p => { if (!matte[p] && isBoard(p)) { matte[p] = 1; queue[tail++] = p; } };
-  for (let x = 0; x < sourceSize; x++) { seed(x); seed((sourceSize - 1) * sourceSize + x); }
-  for (let y = 1; y < sourceSize - 1; y++) { seed(y * sourceSize); seed(y * sourceSize + sourceSize - 1); }
-  while (head < tail) {
-    const p = queue[head++], x = p % sourceSize, y = (p / sourceSize) | 0;
-    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-      if (!ox && !oy) continue;
-      const nx = x + ox, ny = y + oy;
-      if (nx < 0 || ny < 0 || nx >= sourceSize || ny >= sourceSize) continue;
-      const n = ny * sourceSize + nx;
-      if (!matte[n] && isBoard(n)) { matte[n] = 1; queue[tail++] = n; }
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+    const neutral = hi - lo < 34;
+    const boardTone = neutral && hi > 62 && hi < 205;
+    if (boardTone) {
+      d[i + 3] = 0;
+      continue;
     }
-  }
-  let left = sourceSize, top = sourceSize, right = -1, bottom = -1;
-  for (let p = 0; p < count; p++) {
-    const i = p * 4;
-    if (matte[p]) { d[i + 3] = 0; continue; }
-    const x = p % sourceSize, y = (p / sourceSize) | 0;
-    left = Math.min(left, x); top = Math.min(top, y);
-    right = Math.max(right, x); bottom = Math.max(bottom, y);
+    const x = p % sw, y = (p / sw) | 0;
+    if (d[i + 3] > 8) {
+      left = Math.min(left, x); top = Math.min(top, y);
+      right = Math.max(right, x); bottom = Math.max(bottom, y);
+    }
   }
   ctx.putImageData(frame, 0, 0);
   const tile = document.createElement("canvas");
   tile.width = 256; tile.height = 256;
   if (right < left || bottom < top) return tile;
+
   const trimmed = document.createElement("canvas");
-  trimmed.width = right - left + 1; trimmed.height = bottom - top + 1;
-  trimmed.getContext("2d").drawImage(crop, left, top, trimmed.width, trimmed.height, 0, 0, trimmed.width, trimmed.height);
+  trimmed.width = right - left + 1;
+  trimmed.height = bottom - top + 1;
+  trimmed.getContext("2d").drawImage(crop, left, top, trimmed.width, trimmed.height,
+    0, 0, trimmed.width, trimmed.height);
+
+  // Every extracted piece shares the same square world-tile canvas and center
+  // anchor. Preserve the source silhouette's aspect ratio; never stretch.
   const scale = 256 / Math.max(trimmed.width, trimmed.height);
   const dw = trimmed.width * scale, dh = trimmed.height * scale;
   const out = tile.getContext("2d");
@@ -251,29 +240,28 @@ function primitiveWallCell(image, centerX, centerY) {
   return tile;
 }
 function buildPrimitiveWallAtlas(sheet) {
-  // Component centers measured from the dedicated 1344 × 768 wall sheet.
-  // The sheet supplies four authored corner blocks, all four T orientations,
-  // a cross, and all four directional end caps. No finished sprite is rotated.
-  const cell = (x, y) => primitiveWallCell(sheet, x, y);
-  const horizontal = cell(111, 189);
-  const vertical = cell(271, 189);
-  const pillar = cell(425, 189);
-  const cornerNW = cell(770, 189);
-  const cornerNE = cell(935, 189);
-  const cornerSW = cell(1090, 189);
-  const cornerSE = cell(1245, 189);
+  // Rectangles enclose only each framed art block, excluding its caption.
+  // Source dimensions: 1344 × 768. All orientations are authored in the sheet.
+  const cell = (x, y, w = 138, h = 96) => primitiveWallCell(sheet, [x, y, w, h]);
+  const horizontal = cell(50, 126);
+  const vertical = cell(210, 126);
+  const pillar = cell(367, 126);
+  const cornerNW = cell(713, 126);
+  const cornerNE = cell(870, 126);
+  const cornerSW = cell(1028, 126);
+  const cornerSE = cell(1186, 126);
 
-  // T cells are square full-tile blocks, labeled by the direction of their stem.
-  const teeStemNorth = cell(111, 350);
-  const teeStemSouth = cell(271, 350);
-  const teeStemEast = cell(425, 350);
-  const teeStemWest = cell(585, 350);
-  const cross = cell(111, 510);
-  // Labels describe the exposed/end-cap side, not the connected neighbor.
-  const capNorth = cell(271, 510);
-  const capSouth = cell(425, 510);
-  const capEast = cell(585, 510);
-  const capWest = cell(745, 510);
+  // Four distinct authored T-junction stem directions in the right-hand row.
+  const teeStemNorth = cell(678, 285);
+  const teeStemSouth = cell(836, 285);
+  const teeStemEast = cell(994, 285);
+  const teeStemWest = cell(1152, 285);
+
+  const cross = cell(50, 444);
+  const capNorth = cell(210, 444);
+  const capSouth = cell(367, 444);
+  const capEast = cell(526, 444);
+  const capWest = cell(678, 444);
 
   const get = (n, e, s, w) => {
     const count = +n + +e + +s + +w;
@@ -304,9 +292,9 @@ function buildPrimitiveWallAtlas(sheet) {
   return Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
     const n = row === 2 || row === 3;
     const e = col === 1 || col === 2;
-    const s = row === 1 || row === 2;
-    const w = col === 2 || col === 3;
-    return get(n, e, s, w);
+    const south = row === 1 || row === 2;
+    const west = col === 2 || col === 3;
+    return get(n, e, south, west);
   }));
 }
 function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
