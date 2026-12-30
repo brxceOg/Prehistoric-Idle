@@ -248,3 +248,8 @@ The world renderer owns a separate, throttled lighting pass. The first implement
 ## Runtime stability note — dynamic lighting temporarily disconnected
 
 The experimental dynamic-lighting renderer is currently not invoked by the live world renderer. Its image readback and per-pixel raycast pass shared the main thread with the simulation/render loop and coincided with villagers appearing but remaining stationary. Keep the core simulation independent of lighting; any reintroduction must be bounded, failure-isolated, and performance-tested before it is enabled by default. The lighting module remains in the repository for later optimization.
+
+
+## Wall outline rendering
+
+The renderer adds a thin near-black silhouette around each timber wall atlas cell using the cell alpha, before drawing the original sprite. This is a presentation-only pass: it must not alter wall connectivity, placement, collision, door gaps, or save data. The atlas-selected corner/end/junction shape remains authoritative.
