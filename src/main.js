@@ -110,8 +110,15 @@ function updateRoomPanel(roomId=selectedRoomId){
  host.innerHTML='<div class="room-status-heading"><strong>Storage Room</strong><span class="room-state '+(status.active?'ready':'pending')+'">'+(status.active?'OPERATIONAL':'REQUIREMENTS')+'</span></div><ul class="room-requirements">'+status.requirements.map(item=>'<li class="'+(item.met?'met':'missing')+'"><span>'+(item.met?'✓':'○')+'</span><span><strong>'+item.label+'</strong><small>'+item.detail+'</small></span></li>').join('')+'</ul><div class="room-capacity">'+(status.active?used+' / '+capacity+' storage capacity · '+status.storageSlots.length+' floor slots':'Storage activates when all requirements are met')+'</div>';
 }function drawCatalog(){document.querySelectorAll("[data-build-category]").forEach(button=>button.addEventListener("click",()=>{if(button.disabled)return;document.querySelectorAll("[data-build-category]").forEach(tab=>tab.classList.toggle("active",tab===button));document.getElementById("build-list").hidden=button.dataset.buildCategory!=="foundations";document.getElementById("wall-build-list").hidden=button.dataset.buildCategory!=="walls";document.getElementById("door-build-list").hidden=button.dataset.buildCategory!=="doors";document.getElementById("room-build-list").hidden=button.dataset.buildCategory!=="rooms";document.getElementById("furniture-build-list").hidden=button.dataset.buildCategory!=="furniture";if(button.dataset.buildCategory==="rooms")updateRoomPanel();}));document.getElementById("place-foundations").addEventListener("click",()=>setBuildMode("foundation"));document.getElementById("destroy-foundations").addEventListener("click",setDestroyFoundationMode);document.getElementById("place-walls").addEventListener("click",()=>setBuildMode("wall"));document.getElementById("destroy-walls").addEventListener("click",setDestroyWallMode);document.getElementById("place-timber-swing-door").addEventListener("click",()=>setBuildMode("door","timber-swing"));document.getElementById("destroy-doors").addEventListener("click",setDestroyDoorMode);document.getElementById("designate-storage-room").addEventListener("click",()=>setBuildMode("room-storage"));document.getElementById("place-sleeping-mat").addEventListener("click",()=>setBuildMode("sleeping-mat"));document.getElementById("destroy-furniture").addEventListener("click",setDestroyFurnitureMode);}
 function currentPreview(){return foodSelectionMode?{type:"food-selection"}:selectedType?{...previewCell,type:selectedType,doorType:selectedDoorType,rotation}:null;}
-function requestRender(){if(renderQueued)return;renderQueued=true;requestAnimationFrame(time=>{renderQueued=false;renderWorld(ctx,canvas,camera,world,currentPreview(),assets,time,villagers,selectedGroundItem);});}
-const SIMULATION_STEP=1/30;let simulationAccumulator=0,lastClockSaveAt=0,lastGameClockDisplayAt=0,lastInspectionUpdateAt=0;
+function requestRender(){
+ // The active game loop already renders once per display frame. Avoid
+ // scheduling a second full canvas render for every pointer/UI event.
+ if(loopActive||renderQueued)return;
+ renderQueued=true;
+ requestAnimationFrame(time=>{renderQueued=false;renderWorld(ctx,canvas,camera,world,currentPreview(),assets,time,villagers,selectedGroundItem);});
+}
+const SIMULATION_STEP=1/30;
+let simulationAccumulator=0,lastClockSaveAt=0,lastGameClockDisplayAt=0,lastInspectionUpdateAt=0,lastResourceDisplayAt=0,resourcesDirty=false;
 function gameLoop(time){
  if(!loopActive||document.hidden)return;
  const elapsedDt=lastFrameTime?Math.max(0,Math.min(.15,(time-lastFrameTime)/1000)):0,frameDt=Math.min(.05,elapsedDt);
@@ -124,11 +131,22 @@ function gameLoop(time){
    const sleepTimeMultiplier=areAllVillagersSleeping(villagers)?4:1;
    const simulationDt=SIMULATION_STEP*simulationSpeed*sleepTimeMultiplier;
    world.gameTimeTicks=(Number(world.gameTimeTicks)||START_TIME_TICKS)+simulationDt*TICKS_PER_SECOND;
-   if(updateVillagers(villagers,world,simulationDt,time)){dirty=true;save();updateResources();}
+   if(updateVillagers(villagers,world,simulationDt,time)){dirty=true;resourcesDirty=true;}
    simulationAccumulator-=SIMULATION_STEP;
   }
-  if(time-lastClockSaveAt>=10000){dirty=true;save();lastClockSaveAt=time;}
+  if(time-lastClockSaveAt>=10000){
+   // Persist on an idle callback rather than serializing the whole settlement
+   // in the middle of an animation frame.
+   dirty=true;
+   if(dirty){
+    const persist=()=>{if(dirty)save();};
+    if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(persist,{timeout:2000});
+    else window.setTimeout(persist,500);
+   }
+   lastClockSaveAt=time;
+  }
  }else simulationAccumulator=0;
+ if(resourcesDirty&&time-lastResourceDisplayAt>=500){updateResources();resourcesDirty=false;lastResourceDisplayAt=time;}
  if(time-lastGameClockDisplayAt>=250){updateGameClock();lastGameClockDisplayAt=time;}
  updateCameraFollow(frameDt);
  if(time-lastInspectionUpdateAt>=250){
