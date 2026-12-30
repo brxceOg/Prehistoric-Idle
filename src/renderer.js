@@ -257,7 +257,8 @@ function wallConnectionSprite(wall,construction,assets,indexes){
   const nx=wall.x+dx,ny=wall.y+dy,key=ny*indexes.worldWidth+nx;
   const other=indexes.wallByCell.get(key);
   if(other&&other.id!==wall.id&&other.type!=="door"&&other.state!=="demolition-planned")return true;
-  return indexes.doorCells.has(key);
+  const door=indexes.doorByCell.get(key);
+  return !!door&&door.state!=="demolition-planned";
  };
  const n=has(0,-1),e=has(1,0),south=has(0,1),w=has(-1,0);
  const row=n?(south?2:3):(south?1:0);
@@ -399,6 +400,27 @@ function drawSettlers(ctx,camera,villagers,assets,time,gameTimeTicks=0,renderAlp
  }
 }
 const terrainCache = new WeakMap();
+const constructionRenderIndexes = new WeakMap();
+
+function getConstructionRenderIndexes(construction,worldWidth){
+ const walls=construction.walls||[],wallDrafts=construction.wallDrafts||[],doorDrafts=construction.doorDrafts||[];
+ let doorCount=0;
+ for(const wall of walls)if(wall.type==="door")doorCount++;
+ const cached=constructionRenderIndexes.get(construction);
+ if(cached&&cached.walls===walls&&cached.wallDrafts===wallDrafts&&cached.doorDrafts===doorDrafts&&
+  cached.wallCount===walls.length&&cached.wallDraftCount===wallDrafts.length&&cached.doorDraftCount===doorDrafts.length&&cached.doorCount===doorCount&&cached.worldWidth===worldWidth)return cached.indexes;
+ const indexes={worldWidth,wallByCell:new Map(),doorByCell:new Map()};
+ for(const wall of walls)indexes.wallByCell.set(wall.y*worldWidth+wall.x,wall);
+ for(const wall of wallDrafts)if(!indexes.wallByCell.has(wall.y*worldWidth+wall.x))indexes.wallByCell.set(wall.y*worldWidth+wall.x,wall);
+ const indexDoor=door=>{
+  const dw=door.width||1,dh=door.height||1;
+  for(let oy=0;oy<dh;oy++)for(let ox=0;ox<dw;ox++)indexes.doorByCell.set((door.y+oy)*worldWidth+door.x+ox,door);
+ };
+ for(const door of doorDrafts)indexDoor(door);
+ for(const wall of walls)if(wall.type==="door")indexDoor(wall);
+ constructionRenderIndexes.set(construction,{walls,wallDrafts,doorDrafts,wallCount:walls.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,worldWidth,indexes});
+ return indexes;
+}
 
 function getTerrainCache(world, assets) {
  let cached=terrainCache.get(world);
@@ -458,22 +480,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  const construction=ensureConstructionLayer(world);
  // Build one frame-local spatial index. Wall connectivity, door hinges, and
  // foundation aprons used to rescan the full wall arrays for every object.
- const renderIndexes={worldWidth:world.width,wallByCell:new Map(),doorCells:new Set()};
- for(const wall of construction.walls||[]){
-  const key=wall.y*world.width+wall.x;
-  if(!renderIndexes.wallByCell.has(key))renderIndexes.wallByCell.set(key,wall);
- }
- for(const wall of construction.wallDrafts||[]){
-  const key=wall.y*world.width+wall.x;
-  if(!renderIndexes.wallByCell.has(key))renderIndexes.wallByCell.set(key,wall);
- }
- const indexDoor=door=>{
-  if(door.state==="demolition-planned")return;
-  const dw=door.width||1,dh=door.height||1;
-  for(let oy=0;oy<dh;oy++)for(let ox=0;ox<dw;ox++)renderIndexes.doorCells.add((door.y+oy)*world.width+door.x+ox);
- };
- for(const door of construction.doorDrafts||[])indexDoor(door);
- for(const wall of construction.walls||[])if(wall.type==="door")indexDoor(wall);
+ const renderIndexes=getConstructionRenderIndexes(construction,world.width);
  for(const tile of construction.foundationDrafts){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
   drawFoundation(ctx,tile,camera,tileScreen,assets,world,renderIndexes);
