@@ -57,25 +57,17 @@ function drawNode(ctx,node,sx,sy,size,assets){
 }
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  if(!sprite)return;
- // Preserve the atlas cell's original alignment, but enlarge the complete
- // cell uniformly so the timber fills more of the tile. Clip at the grid
- // boundary: beam ends meet their neighbors without spilling over them.
- const scale=2,drawSize=size*scale;
+ // Render the entire keyed 256 × 256 atlas cell into exactly one grid tile.
+ // Do not enlarge, crop, or clip it: transparent spacing in the source cell
+ // is intentional and keeps every auto-connection arm correctly aligned.
  ctx.save();
- ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip();
- ctx.translate(x+size/2,y+size/2);
- if(rotation)ctx.rotate(rotation*Math.PI/2);
- // Crisp silhouette outline follows the exact alpha shape of the auto-connecting
- // atlas cell, so corners, ends, and junctions keep their matching geometry.
- const outline=Math.max(.8,Math.min(2, size*.025));
- ctx.save();
- ctx.filter="brightness(0)";
- ctx.globalAlpha=.76;
- for(const [dx,dy] of OUTLINE_OFFSETS){const ox=dx*outline,oy=dy*outline;
-  ctx.drawImage(sprite,-drawSize/2+ox,-drawSize/2+oy,drawSize,drawSize);
+ if(rotation){
+  ctx.translate(x+size/2,y+size/2);
+  ctx.rotate(rotation*Math.PI/2);
+  ctx.drawImage(sprite,-size/2,-size/2,size,size);
+ }else{
+  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(size),Math.round(size));
  }
- ctx.restore();
- ctx.drawImage(sprite,-drawSize/2,-drawSize/2,drawSize,drawSize);
  ctx.restore();
 }
 // Draw a restrained near-black silhouette just outside a sprite's alpha.
