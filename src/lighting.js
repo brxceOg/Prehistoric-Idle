@@ -142,6 +142,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    const nz=Math.sqrt(Math.max(.25,1-nx*nx-ny*ny));
    const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
+   let light=ambient;
    const objectShadow=shadowStrength>.003?objectShadowAt(blocked,world,wx,wy,shadowRayX,shadowRayY,5.5):0;
    const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,shadowRayX,shadowRayY,1.8):0;
    const shadowAmount=Math.max(objectShadow,pawnShadow);
