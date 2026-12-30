@@ -37,17 +37,15 @@ function pawnShadowAt(pawns,x,y,dx,dy,distance){
  for(const pawn of pawns){
   const offsetX=pawn.x-x,offsetY=pawn.y-y;
   const along=offsetX*rayX+offsetY*rayY;
-  // Keep the root grounded at the pawn, then feather the silhouette across
-  // its sides and progressively dissolve the far tip instead of ending it
-  // with a hard capsule edge.
-  if(along<.08||along>distance)continue;
+  // The low-resolution lighting buffer needs broad world-space feather zones:
+  // narrow fades collapse to one pixel and read as hard cutouts after scaling.
+  if(along<.02||along>distance)continue;
   const across=Math.abs(offsetX*rayY-offsetY*rayX);
-  const width=.22*(1-.10*along/distance);
-  const sideFade=1-smooth((across-(width-.105))/.105);
-  const tipFade=1-smooth((along-(distance-.62))/.62);
-  const rootFade=smooth((along-.06)/.16);
-  strength=Math.max(strength,sideFade*tipFade*rootFade);
-  if(strength>.995)return 1;
+  const width=.36*(1-.12*along/distance);
+  const sideFade=1-smooth((across-(width-.28))/.28);
+  const rootFade=smooth((along-.02)/.48);
+  const tipFade=1-smooth((along-(distance-1.05))/1.05);
+  strength=Math.max(strength,sideFade*rootFade*tipFade);
  }
  return strength;
 }
