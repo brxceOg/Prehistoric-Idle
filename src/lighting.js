@@ -123,7 +123,11 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    .map(v=>({x:v.x,y:v.y+.435}));
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
-  const sunAngle=((hour-6)/12)*Math.PI;
+  // Keep the sun on a shallow southern arc instead of sweeping to a
+  // perfectly horizontal east/west ray at 6 PM. Axis-aligned rays made the
+  // tile-based blocker pass lose much of its readable penumbra late in day.
+  // The direction still shifts through the day, but retains a diagonal cast.
+  const sunAngle=Math.PI/2+((hour-12)/6)*(Math.PI/6);
   const sunX=Math.cos(sunAngle),sunY=Math.sin(sunAngle);
   const ambient=.30+daylight*.58;
   const output=cache.out.createImageData(sw,sh),data=output.data;
