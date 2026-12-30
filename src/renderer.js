@@ -57,16 +57,17 @@ function drawNode(ctx,node,sx,sy,size,assets){
 }
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  if(!sprite)return;
- // Render the entire keyed 256 × 256 atlas cell into exactly one grid tile.
- // Do not enlarge, crop, or clip it: transparent spacing in the source cell
- // is intentional and keeps every auto-connection arm correctly aligned.
+ // The backing and original artwork share one exact atlas-cell destination.
  ctx.save();
  if(rotation){
   ctx.translate(x+size/2,y+size/2);
   ctx.rotate(rotation*Math.PI/2);
+  if(sprite.wallBacking)ctx.drawImage(sprite.wallBacking,-size/2,-size/2,size,size);
   ctx.drawImage(sprite,-size/2,-size/2,size,size);
  }else{
-  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(size),Math.round(size));
+  const dx=Math.round(x),dy=Math.round(y),dw=Math.round(size),dh=Math.round(size);
+  if(sprite.wallBacking)ctx.drawImage(sprite.wallBacking,dx,dy,dw,dh);
+  ctx.drawImage(sprite,dx,dy,dw,dh);
  }
  ctx.restore();
 }
