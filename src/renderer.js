@@ -350,7 +350,15 @@ function drawSettlers(ctx,camera,villagers,assets,time){
     const maxHeadSize=TILE_SIZE*camera.zoom*.56;
     const headScale=Math.min(maxHeadSize/head.width,maxHeadSize/head.height);
     const headWidth=head.width*headScale,headHeight=head.height*headScale;
-    ctx.drawImage(head,headScreenX-headWidth/2,headScreenY-headHeight/2,headWidth,headHeight);
+    // A sleeping head must lie sideways along the bedding, not remain in
+    // the upright portrait orientation used for walking/working. Turn it
+    // toward the covered body: opposite rotations at opposite mat ends.
+    const lyingAngle=sign>0?-Math.PI/2:Math.PI/2;
+    ctx.save();
+    ctx.translate(headScreenX,headScreenY);
+    ctx.rotate(lyingAngle);
+    ctx.drawImage(head,-headWidth/2,-headHeight/2,headWidth,headHeight);
+    ctx.restore();
    }
   }else if(sleeping){
    // Floor sleepers retain a compact static-body resting presentation.
