@@ -291,7 +291,11 @@ function releaseJob(villager, world) {
     const tile=ensureConstructionLayer(world).foundations.find(item=>item.id===villager.job.foundationId);
     if(tile?.workerId===villager.id)delete tile.workerId;
   }
-  if(villager.job?.type==="resource-demolish"){\n    const node=world.nodes.find(item=>item.id===villager.job.nodeId);\n    if(node?.demolitionWorkerId===villager.id)delete node.demolitionWorkerId;\n  }\n  if(villager.job?.stumpNodeId){
+  if(villager.job?.type==="resource-demolish"){
+    const node=world.nodes.find(item=>item.id===villager.job.nodeId);
+    if(node?.demolitionWorkerId===villager.id)delete node.demolitionWorkerId;
+  }
+  if(villager.job?.stumpNodeId){
     const node=world.nodes.find(item=>item.id===villager.job.stumpNodeId);
     if(node?.stumpWorkerId===villager.id)delete node.stumpWorkerId;
   }
@@ -770,6 +774,7 @@ function updateResourceDemolitionJob(villager,world,dt,now){
 }
 
 function assignJob(villager, world, villagers=[]) {
+  if(assignResourceDemolitionJob(villager,world))return true;
   if(assignWallJob(villager,world))return true;
   if(assignFurnitureJob(villager,world))return true;
   if(assignStumpClearJob(villager,world))return true;
@@ -808,7 +813,8 @@ function updateJob(villager, world, dt, now) {
   if(villager.job?.type==="eat")return updateEatJob(villager,world,dt,now);
   if(villager.job?.wallId)return updateWallJob(villager,world,dt,now);
   if(villager.job?.furnitureId)return updateFurnitureJob(villager,world,dt,now);
-  if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);\n  if(villager.job?.type==="resource-demolish")return updateResourceDemolitionJob(villager,world,dt,now);
+  if(villager.job?.type==="stump-clear")return updateStumpClearJob(villager,world,dt,now);
+  if(villager.job?.type==="resource-demolish")return updateResourceDemolitionJob(villager,world,dt,now);
   if(villager.job?.type==="store-resource")return updateStorageJob(villager,world,dt,now);
   const layer=ensureConstructionLayer(world),job=villager.job;
   const tile=layer.foundations.find(item=>item.id===job.foundationId);
@@ -903,7 +909,7 @@ function chooseDestination(villager, world, now) {
 
 function reconcileWorkerReservations(villagers,world){
  const foundationWorkers=new Set(),wallWorkers=new Set(),furnitureWorkers=new Set(),sleepingWorkers=new Set();
- const stumpWorkers=new Set(),foodWorkers=new Set(),storageWorkers=new Set();
+ const stumpWorkers=new Set(),foodWorkers=new Set(),demolitionWorkers=new Set(),storageWorkers=new Set();
  for(const person of villagers){
   const job=person.job;if(!job)continue;
   if(job.foundationId!=null)foundationWorkers.add(job.foundationId);
@@ -912,6 +918,7 @@ function reconcileWorkerReservations(villagers,world){
   if(job.sleepingMatId!=null)sleepingWorkers.add(job.sleepingMatId+":"+person.id);
   if(job.stumpNodeId!=null)stumpWorkers.add(job.stumpNodeId);
   if(job.foodNodeId!=null)foodWorkers.add(job.foodNodeId);
+  if(job.type==="resource-demolish"&&job.nodeId!=null)demolitionWorkers.add(job.nodeId);
   if(job.storageRoomId!=null)storageWorkers.add(job.storageRoomId+":"+job.slotX+":"+job.slotY);
  }
  const layer=ensureConstructionLayer(world);
@@ -926,6 +933,7 @@ function reconcileWorkerReservations(villagers,world){
  for(const node of world.nodes||[]){
   if(node.stumpWorkerId&&!stumpWorkers.has(node.id))delete node.stumpWorkerId;
   if(node.foodWorkerId&&!foodWorkers.has(node.id))delete node.foodWorkerId;
+  if(node.demolitionWorkerId&&!demolitionWorkers.has(node.id))delete node.demolitionWorkerId;
  }
 }
 
