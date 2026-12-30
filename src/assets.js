@@ -269,10 +269,10 @@ function buildPrimitiveWallAtlas(sheet) {
     if (count === 2) {
       if (n && s) return parts[0];
       if (e && w) return parts[5];
-      if (n && w) return parts[2];
-      if (n && e) return parts[3];
-      if (s && w) return parts[11];
-      return parts[12];
+      if (n && e) return parts[11];
+      if (n && w) return parts[12];
+      if (s && e) return parts[2];
+      return parts[3];
     }
     if (count === 3) {
       if (!s) return parts[8];
