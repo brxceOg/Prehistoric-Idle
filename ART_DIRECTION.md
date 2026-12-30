@@ -199,3 +199,8 @@ Sleeping head orientation refinement: rotate the head cutout 90 degrees so it re
 
 
 Settler scale refinement: render the current static cave-person bodies at a 48 px reference height (slightly smaller than the previous 52 px), keeping crisp pixel-art rendering and existing proportions. This changes sprite presentation only, not world-space footprint or gameplay interaction. Desktop camera input includes pointer-anchored mouse-wheel/trackpad zoom and keyboard zoom; mobile retains one-finger pan and two-finger pinch.
+
+
+## RimWorld-referenced dynamic shading
+
+RimWorld is the primary visual reference for the world shading system. Keep top-down material shading practical and restrained: subtle directional surface definition, readable contact/directional shadows, and warm local lights that preserve sprite silhouettes and the established earthy palette. Avoid glossy 3D-style specular, exaggerated bloom, volumetric fog, cinematic contrast, or dramatic light shafts. The first runtime pass derives a low-resolution screen-space normal field from the rendered scene's luminance gradients and combines it with tile-aware raycast shadows from trees, rocks, completed structures, walls, and campfires. Existing art remains the source of truth; do not recolor, replace, or redraw approved sprite sheets to force the lighting effect. Future authored normal maps should be optional material enhancements layered on top of this generated baseline.
