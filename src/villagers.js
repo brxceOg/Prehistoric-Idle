@@ -864,6 +864,10 @@ export function updateVillagers(villagers, world, deltaSeconds, now) {
   reconcileWorkerReservations(villagers,world);
   const dt=Math.min(0.15,Math.max(0,deltaSeconds));let changed=false;
   for(const villager of villagers){
+    // Preserve the previous simulation position for smooth display-rate
+    // interpolation between fixed 30 Hz movement updates.
+    villager.renderPrevX=villager.x;
+    villager.renderPrevY=villager.y;
     // Needs are remaining capacity: 100 is fully satisfied. Active jobs
     // are more strenuous than idle wandering, so sustained work consumes
     // food and rest faster. Rates use simulation time (pause/speed aware).
