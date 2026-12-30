@@ -194,7 +194,7 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
  * The original keyed sprite is still drawn on top at its exact 256 × 256
  * coordinates, so its grain, knots, and connection alignment stay intact.
  */
-function buildWallBacking(sprite) {
+function buildWallRender(sprite) {
   const backing = document.createElement("canvas");
   backing.width = sprite.width;
   backing.height = sprite.height;
@@ -210,6 +210,8 @@ function buildWallBacking(sprite) {
   ordered.sort((a, b) => (b[0] * b[0] + b[1] * b[1]) - (a[0] * a[0] + a[1] * a[1]));
   for (const [x, y] of ordered) context.drawImage(sprite, x, y);
   context.globalCompositeOperation = "source-over";
+  // Preserve every original grain/detail pixel as the top visible layer.
+  context.drawImage(sprite, 0, 0);
   return backing;
 }
 
@@ -274,7 +276,7 @@ export async function loadGameAssets() {
     Array.from({ length: 4 }, (_, col) => {
       const cell = keyedCrop(walls, col * 256, row * 256, 256, 256, false);
       // Expand only a backing silhouette; preserve the original atlas cell.
-      cell.wallBacking = buildWallBacking(cell);
+      cell.wallRender = buildWallRender(cell);
       return cell;
     })
   );
