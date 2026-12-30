@@ -232,3 +232,7 @@ Directional cast shadows should not disappear at the instant global daylight beg
 ## Cave-person grounding shadows
 
 Cave people cast compact directional shadows through the same low-resolution, cached ray-cast lighting pass used for trees, rocks, buildings, and walls. The ray origin follows each pawn's continuous world-space ground position so shadows glide with walking rather than snapping to grid cells. Keep the cast thin, short, and aligned away from the sun, with the shared gradual dawn/dusk fade. Use a broad Gaussian feather along both sides, a short grounded-root fade, and a long, gradual far-tip taper spanning over one world tile. Preserve a clearly visible central body and enough opacity to read over daylight terrain; the shadow should softly blend into the terrain, not vanish. Fade zones must span multiple pixels in the 1/5-resolution lighting buffer; avoid narrow fades that collapse into solid, sharp shapes. Do not add a separate oval/contact shadow or cast a body shadow for settlers tucked beneath sleeping mats when only the head is visible.
+
+## Construction category navigation
+
+Keep every construction category directly reachable on desktop and mobile. Build tabs wrap onto additional rows when the panel is narrow; do not rely on a hidden horizontal scrollbar or horizontal-wheel gesture to expose categories. The build panel itself remains vertically scrollable when the wrapped categories and catalog exceed its available height.
