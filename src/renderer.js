@@ -411,18 +411,19 @@ function drawSettlers(ctx,camera,villagers,assets,time,gameTimeTicks=0,renderAlp
 const terrainCache = new WeakMap();
 const constructionRenderIndexes = new WeakMap();
 
-function getConstructionRenderIndexes(construction,worldWidth){
+function getConstructionRenderIndexes(construction,worldWidth,assets){
  const walls=construction.walls||[],wallDrafts=construction.wallDrafts||[],doorDrafts=construction.doorDrafts||[];
+ const foundations=construction.foundations||[],foundationDrafts=construction.foundationDrafts||[],floors=construction.floors||[];
  let doorCount=0;
  for(const wall of walls)if(wall.type==="door")doorCount++;
  const cached=constructionRenderIndexes.get(construction);
  if(cached&&cached.walls===walls&&cached.wallDrafts===wallDrafts&&cached.doorDrafts===doorDrafts&&
-  cached.wallCount===walls.length&&cached.wallDraftCount===wallDrafts.length&&cached.doorDraftCount===doorDrafts.length&&cached.doorCount===doorCount&&cached.worldWidth===worldWidth)return cached.indexes;
+  cached.wallCount===walls.length&&cached.wallDraftCount===wallDrafts.length&&cached.doorDraftCount===doorDrafts.length&&cached.doorCount===doorCount&&cached.worldWidth===worldWidth&&cached.foundations===foundations&&cached.foundationDrafts===foundationDrafts&&cached.floors===floors&&cached.foundationCount===foundations.length&&cached.foundationDraftCount===foundationDrafts.length&&cached.floorCount===floors.length)return cached.indexes;
  const indexes={worldWidth,wallByCell:new Map(),doorByCell:new Map(),foundationGroupByCell:new Map()};
  // Treat every orthogonally connected floor/foundation run as one surface.
  // This is presentation-only: grid occupancy, costs, construction jobs, and
  // room/storage records remain one tile per cell.
- const floorTiles=[...(construction.foundations||[]),...(construction.foundationDrafts||[]),...(construction.floors||[])];
+ const floorTiles=[...foundations,...foundationDrafts,...floors];
  const floorByCell=new Map(floorTiles.map(tile=>[tile.y*worldWidth+tile.x,tile]));
  const unseen=new Set(floorByCell.keys());
  while(unseen.size){
@@ -451,7 +452,7 @@ function getConstructionRenderIndexes(construction,worldWidth){
  };
  for(const door of doorDrafts)indexDoor(door);
  for(const wall of walls)if(wall.type==="door")indexDoor(wall);
- constructionRenderIndexes.set(construction,{walls,wallDrafts,doorDrafts,wallCount:walls.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,worldWidth,indexes});
+ constructionRenderIndexes.set(construction,{walls,wallDrafts,doorDrafts,foundations,foundationDrafts,floors,wallCount:walls.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,foundationCount:foundations.length,foundationDraftCount:foundationDrafts.length,floorCount:floors.length,worldWidth,indexes});
  return indexes;
 }
 
@@ -518,7 +519,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  const construction=ensureConstructionLayer(world);
  // Build one frame-local spatial index. Wall connectivity, door hinges, and
  // foundation aprons used to rescan the full wall arrays for every object.
- const renderIndexes=getConstructionRenderIndexes(construction,world.width);
+ const renderIndexes=getConstructionRenderIndexes(construction,world.width,assets);
  for(const tile of construction.foundationDrafts){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
   drawFoundation(ctx,tile,camera,tileScreen,assets,world,renderIndexes);
