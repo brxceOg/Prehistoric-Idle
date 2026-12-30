@@ -190,83 +190,70 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   return result;
 }
 function buildPrimitiveWallAtlas(sheet) {
-  // Build every wall cell from two cap-free, edge-to-edge wall strips and
-  // one shared central joint. The source's complete straight/junction
-  // sprites have terminal posts on their connection ends; tiling those
-  // complete pieces creates a double-post seam at every neighboring cell.
+  // Wall artwork is a full square grid tile. Build each tile from square,
+  // proportion-preserving source crops: no narrow 112px strip centered in a
+  // 256px transparent canvas, and no 1x2/1.5x1 world-space footprint.
   const horizontal = document.createElement("canvas");
-  horizontal.width = 256; horizontal.height = 112;
+  horizontal.width = 256; horizontal.height = 256;
   const hctx = horizontal.getContext("2d");
   hctx.imageSmoothingEnabled = true;
   hctx.imageSmoothingQuality = "high";
-  // Remove the two terminal posts from the horizontal source piece.
-  hctx.drawImage(sheet, 53, 97, 162, 196, 0, 0, 256, 112);
+  // Square crop from the broad horizontal wall panel; its full tile edges
+  // become the connection edges used by neighboring cells.
+  hctx.drawImage(sheet, 53, 97, 196, 196, 0, 0, 256, 256);
 
   const vertical = document.createElement("canvas");
-  vertical.width = 112; vertical.height = 256;
+  vertical.width = 256; vertical.height = 256;
   const vctx = vertical.getContext("2d");
   vctx.imageSmoothingEnabled = true;
   vctx.imageSmoothingQuality = "high";
-  // Remove the top and bottom terminal caps from the vertical source piece.
-  vctx.drawImage(sheet, 337, 72, 119, 170, 0, 0, 112, 256);
+  // Square crop from the vertical wall component, retaining its own lighting
+  // and grain direction rather than rotating the horizontal art.
+  vctx.drawImage(sheet, 337, 97, 119, 119, 0, 0, 256, 256);
 
   const joint = document.createElement("canvas");
   joint.width = 112; joint.height = 112;
   const jctx = joint.getContext("2d");
   jctx.imageSmoothingEnabled = true;
   jctx.imageSmoothingQuality = "high";
-  // Reuse the central timber intersection from the authored cross junction.
   jctx.drawImage(sheet, 1312, 461, 96, 96, 0, 0, 112, 112);
 
-  const makeCell = (n, e, south, w) => {
+  const makeCell = (n, east, south, west) => {
     const cell = document.createElement("canvas");
     cell.width = 256; cell.height = 256;
     const ctx = cell.getContext("2d");
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    const center = 128, thickness = 112, offset = (256 - thickness) / 2;
-    // Each connected arm reaches exactly to the tile edge. Adjacent cells
-    // therefore meet with a continuous beam rather than two capped ends.
-    const count = Number(n) + Number(e) + Number(south) + Number(w);
-    // Draw only the arms that actually connect to a neighbor. A one-neighbor
-    // endpoint still needs a complete half-to-half wall span across its cell;
-    // the free end is capped at the outer tile edge, not left as a short stub.
-    if (w) ctx.drawImage(horizontal, 0, 0, 128, 112, 0, offset, 128, thickness);
-    if (e) ctx.drawImage(horizontal, 128, 0, 128, 112, 128, offset, 128, thickness);
-    if (n) ctx.drawImage(vertical, 0, 0, 112, 128, offset, 0, thickness, 128);
-    if (south) ctx.drawImage(vertical, 0, 128, 112, 128, offset, 128, thickness, 128);
+    // Each half-tile is covered edge-to-edge. Adjacent tiles share a full
+    // square timber face, so there is no transparent inset or thin center bar.
+    if (west) ctx.drawImage(horizontal, 0, 0, 128, 256, 0, 0, 128, 256);
+    if (east) ctx.drawImage(horizontal, 128, 0, 128, 256, 128, 0, 128, 256);
+    if (n) ctx.drawImage(vertical, 0, 0, 256, 128, 0, 0, 256, 128);
+    if (south) ctx.drawImage(vertical, 0, 128, 256, 128, 0, 128, 256, 128);
 
-    const horizontalRun = e || w;
+    const count = Number(n) + Number(east) + Number(south) + Number(west);
+    const horizontalRun = east || west;
     const verticalRun = n || south;
+    // A lone connection still fills its entire tile. Corners, T-junctions,
+    // and crossings receive one compact central timber joint.
     if (count === 1 && horizontalRun) {
-      if (!w) ctx.drawImage(horizontal, 0, 0, 128, 112, 0, offset, 128, thickness);
-      if (!e) ctx.drawImage(horizontal, 128, 0, 128, 112, 128, offset, 128, thickness);
+      if (!west) ctx.drawImage(horizontal, 0, 0, 128, 256, 0, 0, 128, 256);
+      if (!east) ctx.drawImage(horizontal, 128, 0, 128, 256, 128, 0, 128, 256);
     }
     if (count === 1 && verticalRun) {
-      if (!n) ctx.drawImage(vertical, 0, 0, 112, 128, offset, 0, thickness, 128);
-      if (!south) ctx.drawImage(vertical, 0, 128, 112, 128, offset, 128, thickness, 128);
+      if (!n) ctx.drawImage(vertical, 0, 0, 256, 128, 0, 0, 256, 128);
+      if (!south) ctx.drawImage(vertical, 0, 128, 256, 128, 0, 128, 256, 128);
     }
-
-    // Shared post at the center for corners, T-junctions, and crossings.
-    if (count === 0 || (horizontalRun && verticalRun)) {
-      ctx.drawImage(joint, offset, offset, thickness, thickness);
-    }
-    // A T's missing branch terminates at the tile boundary. Add only the
-    // exposed half of a post there so it meets the neighboring cell cleanly.
-    if (count === 3) {
-      if (!n) ctx.drawImage(joint, offset, -thickness / 2, thickness, thickness);
-      if (!e) ctx.drawImage(joint, 256 - thickness / 2, offset, thickness, thickness);
-      if (!south) ctx.drawImage(joint, offset, 256 - thickness / 2, thickness, thickness);
-      if (!w) ctx.drawImage(joint, -thickness / 2, offset, thickness, thickness);
-    }
+    if (count === 0) ctx.drawImage(joint, 72, 72, 112, 112);
+    else if (horizontalRun && verticalRun) ctx.drawImage(joint, 72, 72, 112, 112);
     return cell;
   };
 
   // Row bits = N/S; column bits = E/W, matching wallConnectionSprite().
   return Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
     const n = row === 2 || row === 3, south = row === 1 || row === 2;
-    const e = col === 1 || col === 2, w = col === 2 || col === 3;
-    return makeCell(n, e, south, w);
+    const east = col === 1 || col === 2, west = col === 2 || col === 3;
+    return makeCell(n, east, south, west);
   }));
 }
 function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
