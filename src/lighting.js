@@ -165,8 +165,11 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
     warm=Math.max(warm,falloff*source.intensity*normal);
    }
    light=clamp(light+warm*.30,.16,1.12);
-   const pawnShadowAlpha=pawnShadow*shadowStrength*.34;
-   const objectShadowAlpha=objectShadow*shadowStrength*.20;
+   // Preserve visible cast-shadow contrast in full daylight. The clock-based
+   // shadowStrength remains the only dawn/dusk fade; daylight must not wash
+   // either pawn or object shadows out during the afternoon.
+   const pawnShadowAlpha=pawnShadow*shadowStrength*(.34+daylight*.10);
+   const objectShadowAlpha=objectShadow*shadowStrength*(.20+daylight*.10);
    const shadowAlpha=clamp((1-light)*.40+Math.max(objectShadowAlpha,pawnShadowAlpha),0,.50);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.40);
