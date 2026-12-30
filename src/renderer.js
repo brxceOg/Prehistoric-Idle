@@ -421,7 +421,7 @@ function getConstructionRenderIndexes(construction,worldWidth,assets){
  // every animation frame and starve simulation/input/rendering.
  const cacheKey=foundations;
  const cached=constructionRenderIndexes.get(cacheKey);
- if(cached&&cached.walls===walls&&cached.wallDrafts===wallDrafts&&cached.doorDrafts===doorDrafts&&
+ if(cached&&cached.assets===assets&&cached.walls===walls&&cached.wallDrafts===wallDrafts&&cached.doorDrafts===doorDrafts&&
   cached.wallCount===walls.length&&cached.wallDraftCount===wallDrafts.length&&cached.doorDraftCount===doorDrafts.length&&cached.doorCount===doorCount&&cached.worldWidth===worldWidth&&cached.foundations===foundations&&cached.foundationDrafts===foundationDrafts&&cached.floors===floors&&cached.foundationCount===foundations.length&&cached.foundationDraftCount===foundationDrafts.length&&cached.floorCount===floors.length)return cached.indexes;
  const indexes={worldWidth,wallByCell:new Map(),doorByCell:new Map(),foundationGroupByCell:new Map()};
  // Treat every orthogonally connected floor/foundation run as one surface.
@@ -444,7 +444,18 @@ function getConstructionRenderIndexes(construction,worldWidth,assets){
    }
   }
   const width=maxX-minX+1,height=maxY-minY+1,anchor=members.reduce((best,tile)=>tile.y<best.y||tile.y===best.y&&tile.x<best.x?tile:best,members[0]);
-  const choices=assets?.ground?.[1]||[],surface=choices.length?choices[((anchor.x*7+anchor.y*13)>>>0)%choices.length]:null;
+  const choices=assets?.ground?.[1]||[],texture=choices.length?choices[((anchor.x*7+anchor.y*13)>>>0)%choices.length]:null;
+  // Build one component-sized surface from the single-tile atlas crop.
+  // Every member tile samples its subsection of this shared canvas.
+  let surface=null;
+  if(texture&&width>0&&height>0){
+   surface=document.createElement("canvas");
+   surface.width=width*202;surface.height=height*202;
+   const surfaceContext=surface.getContext("2d");
+   surfaceContext.imageSmoothingEnabled=true;
+   surfaceContext.imageSmoothingQuality="high";
+   surfaceContext.drawImage(texture,0,0,surface.width,surface.height);
+  }
   const group={minX,minY,width,height,surface};
   for(const tile of members)indexes.foundationGroupByCell.set(tile.y*worldWidth+tile.x,group);
  }
@@ -456,7 +467,7 @@ function getConstructionRenderIndexes(construction,worldWidth,assets){
  };
  for(const door of doorDrafts)indexDoor(door);
  for(const wall of walls)if(wall.type==="door")indexDoor(wall);
- constructionRenderIndexes.set(cacheKey,{walls,wallDrafts,doorDrafts,foundations,foundationDrafts,floors,wallCount:walls.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,foundationCount:foundations.length,foundationDraftCount:foundationDrafts.length,floorCount:floors.length,worldWidth,indexes});
+ constructionRenderIndexes.set(cacheKey,{assets,walls,wallDrafts,doorDrafts,foundations,foundationDrafts,floors,wallCount:walls.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,foundationCount:foundations.length,foundationDraftCount:foundationDrafts.length,floorCount:floors.length,worldWidth,indexes});
  return indexes;
 }
 
