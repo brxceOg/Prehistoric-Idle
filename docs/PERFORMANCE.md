@@ -69,3 +69,14 @@ The dynamic-lighting cache previously included live camera coordinates and inter
 - Record average, median, 95th-percentile, and 99th-percentile frame times, plus long tasks and lighting refresh duration. Treat recurring frames over 16.7 ms and any repeated long tasks as optimization targets; isolated device/browser scheduling outliers are not a guarantee of failure.
 - Repeat on the target iPhone Safari device and a representative desktop browser after thermal stabilization. Compare like-for-like scene seeds, camera positions, zoom, villager counts, and time of day.
 - This is the acceptance goal, not a claim that the current build has already passed device profiling. Do not mark the baseline as achieved until real-device measurements are recorded.
+
+
+## Delayed-session jitter investigation
+
+A follow-up audit targeted performance degradation that appears only after the simulation has been running for several minutes. Villager reservation reconciliation previously scanned every world node on every 30 Hz simulation tick and repeatedly searched the villager list for matching reservations. It now runs once per second and builds reservation lookup sets in one pass. Tree and berry resource searches now use a cached type index keyed to the world's node array; berry selection uses a single nearest-candidate scan, and construction tree searches maintain only the nearest 18 candidates rather than filtering and sorting the entire world-node collection. Stump clearing still considers all available stumps, but searches only the cached tree subset. Job eligibility, pathfinding, resource reservations, and work priorities remain unchanged.
+
+### Opt-in performance diagnostics
+
+Append `?perf=1` to the game URL to enable console-only 10-second performance summaries. The report includes frame interval p95/p99/max, total render p95/p99/max, simulation-update p95, maximum dynamic-lighting refresh time, and (where supported by the browser) JavaScript heap usage. No visible debug UI is added. Use the same scene and camera movement for multiple consecutive reports: if render time rises while simulation time stays flat, investigate rendering/lighting; if simulation time rises, investigate AI/pathfinding; if heap usage climbs continuously, investigate retained allocations. Disable diagnostics by removing `?perf=1`.
+
+This instrumentation is opt-in and is intended to identify the remaining delayed-session bottleneck. It does not itself certify the performance baseline.
