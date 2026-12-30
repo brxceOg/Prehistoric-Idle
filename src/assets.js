@@ -298,10 +298,7 @@ function buildPrimitiveWallAtlas(sheet) {
   const corner=cells[0][2], cornerAlt=cells[0][3], cornerThird=cells[1][0];
   const tee=cells[1][1], cross=cells[1][2];
   const H=horizontal,V=vertical;
-  const variants=[
-    [V, H, H, H], // no north/south; resolved below by exact neighbor mask
-  ];
-  const get=(n,e,s,w)=>{
+const get=(n,e,s,w)=>{
     const count=+n+ +e+ +s+ +w;
     if(count===0)return V;
     if(count===1)return n||s?V:H;
@@ -369,8 +366,8 @@ function sharedVisibleFrameBounds(frames, padding = 4) {
 }
 
 export async function loadGameAssets() {
-  const [walls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, sleepingMats, maleBase, femaleBase] = await Promise.all([
-    loadImage(SHEET_URLS.walls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
+  const [primitiveWalls, floors, grass, trees, rocks, berries, items, hideDoors, swingDoor, sleepingMats, maleBase, femaleBase] = await Promise.all([
+    loadImage(SHEET_URLS.primitiveWalls), loadImage(SHEET_URLS.floors), loadImage(SHEET_URLS.grass),
     loadImage(SHEET_URLS.trees), loadImage(SHEET_URLS.rocks), loadImage(SHEET_URLS.berries), loadImage(SHEET_URLS.items),
     loadImage(SHEET_URLS.hideDoors), loadImage(SHEET_URLS.swingDoor), loadImage(SHEET_URLS.sleepingMats),
     loadImage(SHEET_URLS.maleBase), loadImage(SHEET_URLS.femaleBase)
