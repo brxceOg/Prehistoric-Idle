@@ -41,12 +41,13 @@ function pawnShadowAt(pawns,x,y,dx,dy,distance){
   // narrow fades collapse to one pixel and read as hard cutouts after scaling.
   if(along<.02||along>distance)continue;
   const across=Math.abs(offsetX*rayY-offsetY*rayX);
-  const width=.42*(1-.12*along/distance);
-  const sideFade=1-smooth((across-(width-.30))/.30);
-  // Keep a visible middle body: the previous root and tip fade zones
-  // overlapped across almost the entire short shadow and erased its core.
-  const rootFade=smooth((along-.01)/.18);
-  const tipFade=1-smooth((along-(distance-.88))/.88);
+  // A Gaussian cross-section gives the shadow a soft penumbra without
+  // collapsing to a thin, sub-pixel line in the 1/5-resolution buffer.
+  const sideFade=Math.exp(-.5*(across/.25)*(across/.25));
+  // Keep the root fade short and preserve a strong central body before the
+  // final tapered section dissolves into the terrain.
+  const rootFade=smooth((along-.015)/.16);
+  const tipFade=1-smooth((along-(distance-.72))/.72);
   strength=Math.max(strength,sideFade*rootFade*tipFade);
  }
  return strength;
@@ -96,7 +97,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
   const viewRight=(camera.x+width/camera.zoom)/TILE_SIZE+1.5,viewBottom=(camera.y+height/camera.zoom)/TILE_SIZE+1.5;
   const pawnCasters=(villagers||[]).filter(v=>!(v.action==="sleep"&&v.job?.sleepingMatId)&&
    v.x>=viewLeft&&v.x<=viewRight&&v.y>=viewTop&&v.y<=viewBottom)
-   .map(v=>({x:v.x,y:v.y+.255}));
+   .map(v=>({x:v.x,y:v.y+.435}));
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
   const sunAngle=((hour-6)/12)*Math.PI;
@@ -141,7 +142,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
     warm=Math.max(warm,falloff*source.intensity*normal);
    }
    light=clamp(light+warm*.30,.16,1.12);
-   const shadowAlpha=clamp((1-light)*.40+sunShadow*.17,0,.44);
+   const pawnShadowAlpha=pawnShadow*shadowStrength*.34;\n   const objectShadowAlpha=objectShadow?shadowStrength*.17:0;\n   const shadowAlpha=clamp((1-light)*.40+Math.max(objectShadowAlpha,pawnShadowAlpha),0,.50);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.40);
    const tint=warm>.04?[238,170,104]:twilight>.01?[92,67,48]:[22,27,22];
