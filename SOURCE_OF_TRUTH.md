@@ -258,3 +258,8 @@ The renderer adds a thin near-black silhouette around each timber wall atlas cel
 ## Ground and carried item presentation
 
 Loose/storage item sprites use a shared thin near-black silhouette outline generated from their keyed alpha, matching the wall-outline treatment without drawing rectangular tile borders. Ground stacks are horizontally centered and share a lower-tile baseline so they visually rest on the floor. Berry/food and stone sprites use a modestly smaller proportional fit than wood bundles. Carried items reuse the same ground/storage sprite assets and silhouette outline, remain offset toward the villager's hand according to facing, and are sized independently from ground stacks. These are rendering-only adjustments: storage counts, resource quantities, carry jobs, movement, saves, and collision are unchanged.
+
+
+## 20. Gradual cast-shadow transition
+
+Directional cast shadows use a dedicated dawn/dusk fade envelope, separate from the global daylight/night overlay. Shadows remain readable through early dusk, then smoothly soften from 18:00 to 21:00; they gradually return from 04:30 to 06:00. Do not gate cast-shadow ray evaluation on the global daylight cutoff. Keep the existing shadow reach, vertical compression, restrained opacity, ambient night transition, and campfire lighting unchanged. This is a rendering-only adjustment with no effect on simulation or saves.
