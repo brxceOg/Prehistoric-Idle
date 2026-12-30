@@ -19,9 +19,14 @@ function blockerGrid(world){
 }
 function blockedOnRay(blocked,world,x,y,dx,dy,distance){
  const steps=Math.ceil(distance/.55);
+ // A sample inside an object's own occupied tile is its surface, not its
+ // shadow. Ignore that starting cell so the cast begins at the object's base
+ // and continues immediately beyond its footprint.
+ const originX=Math.floor(x),originY=Math.floor(y);
  for(let i=1;i<steps;i++){
   const t=i/steps,tx=Math.floor(x+dx*distance*t),ty=Math.floor(y+dy*distance*t);
   if(tx<0||ty<0||tx>=world.width||ty>=world.height)continue;
+  if(tx===originX&&ty===originY)continue;
   if(blocked.has(ty*world.width+tx))return true;
  }
  return false;
@@ -87,7 +92,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
    if(daylight>.015){
     // Compress the cast-shadow reach vertically while preserving its horizontal reach.
     // This keeps large tree/building shadows from dominating the top-down view.
-    const shadow=blockedOnRay(blocked,world,wx,wy,sunX,sunY*.78,7);
+    const shadow=blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
     sunShadow=shadow?daylight:0;
     const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
     light+=daylight*(shadow?0:.30)*(.52+diffuse*.48);
@@ -104,9 +109,9 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
     warm=Math.max(warm,falloff*source.intensity*normal);
    }
    light=clamp(light+warm*.30,.16,1.12);
-   const shadowAlpha=clamp((1-light)*.48+sunShadow*.22,0,.52);
+   const shadowAlpha=clamp((1-light)*.40+sunShadow*.17,0,.44);
    const edgeShade=clamp((1-nz)*.12,0,.075);
-   const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.48);
+   const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.40);
    const tint=warm>.04?[238,170,104]:twilight>.01?[92,67,48]:[22,27,22];
    data[i]=tint[0];data[i+1]=tint[1];data[i+2]=tint[2];data[i+3]=Math.round(alpha*255);
   }
