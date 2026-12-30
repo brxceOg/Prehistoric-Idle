@@ -41,10 +41,12 @@ function pawnShadowAt(pawns,x,y,dx,dy,distance){
   // narrow fades collapse to one pixel and read as hard cutouts after scaling.
   if(along<.02||along>distance)continue;
   const across=Math.abs(offsetX*rayY-offsetY*rayX);
-  const width=.36*(1-.12*along/distance);
-  const sideFade=1-smooth((across-(width-.28))/.28);
-  const rootFade=smooth((along-.02)/.48);
-  const tipFade=1-smooth((along-(distance-1.05))/1.05);
+  const width=.42*(1-.12*along/distance);
+  const sideFade=1-smooth((across-(width-.30))/.30);
+  // Keep a visible middle body: the previous root and tip fade zones
+  // overlapped across almost the entire short shadow and erased its core.
+  const rootFade=smooth((along-.01)/.18);
+  const tipFade=1-smooth((along-(distance-.88))/.88);
   strength=Math.max(strength,sideFade*rootFade*tipFade);
  }
  return strength;
