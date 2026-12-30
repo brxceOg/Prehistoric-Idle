@@ -142,7 +142,9 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
     warm=Math.max(warm,falloff*source.intensity*normal);
    }
    light=clamp(light+warm*.30,.16,1.12);
-   const pawnShadowAlpha=pawnShadow*shadowStrength*.34;\n   const objectShadowAlpha=objectShadow?shadowStrength*.17:0;\n   const shadowAlpha=clamp((1-light)*.40+Math.max(objectShadowAlpha,pawnShadowAlpha),0,.50);
+   const pawnShadowAlpha=pawnShadow*shadowStrength*.34;
+   const objectShadowAlpha=objectShadow?shadowStrength*.17:0;
+   const shadowAlpha=clamp((1-light)*.40+Math.max(objectShadowAlpha,pawnShadowAlpha),0,.50);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.40);
    const tint=warm>.04?[238,170,104]:twilight>.01?[92,67,48]:[22,27,22];
