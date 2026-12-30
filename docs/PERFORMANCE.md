@@ -29,7 +29,7 @@ The code-path audit found that the main loop was running villager AI/pathfinding
 This pass:
 - Moves villager simulation to a bounded 30 Hz fixed step while keeping camera follow and world rendering on requestAnimationFrame; interpolates villager sprites, selected route origins, camera follow, and pawn-shadow casters between steps to avoid visible 30 Hz movement on a 60 Hz display.
 - Limits selected-villager and selected-storage inspection DOM refreshes to 4 Hz; values still update when their displayed rounded values change.
-- Removes per-pixel sample-array and RGB-tint-array allocations from the lighting pass, plus recurring per-object render arrays/temporary copies in the construction renderer.
+- Removes per-pixel sample-array and RGB-tint-array allocations from the lighting pass, plus recurring per-object render arrays/temporary copies in the construction renderer; construction indexes are now cached across frames.
 - Reduces object-shadow ray oversampling while retaining three weighted parallel samples and the existing 1/5-resolution lighting surface.
 - Calculates sun direction, ambient light, and the dawn/dusk shadow envelope once per lighting refresh instead of once per output pixel.
 - Keeps the lighting overlay cached and independently refreshed; existing shadows, light sources, and visual systems remain enabled.
@@ -55,4 +55,4 @@ A second source audit found that:
 - Pointer and UI invalidations could queue an extra full canvas render even though the always-running animation loop was already rendering.
 - Wall connections, door hinge selection, and foundation wall aprons repeatedly scanned construction arrays per rendered object, producing avoidable quadratic work in dense builds.
 
-This pass defers periodic autosaves to browser idle time (with a bounded timeout), throttles resource-counter DOM refreshes, prevents duplicate render scheduling while the main loop is active, and builds one frame-local wall/door spatial index for constant-time neighbor checks. It also interpolates villager positions, selected route origins, camera follow, and pawn-shadow casters between fixed simulation steps so 30 Hz simulation no longer appears as 30 Hz movement on a 60 Hz display. Explicit player actions and page-hide saves remain immediate.
+This pass defers periodic autosaves to browser idle time (with a bounded timeout), throttles resource-counter DOM refreshes, prevents duplicate render scheduling while the main loop is active, and reuses a cached wall/door spatial index for constant-time neighbor checks, rebuilding it only when construction structure changes. It also interpolates villager positions, selected route origins, camera follow, and pawn-shadow casters between fixed simulation steps so 30 Hz simulation no longer appears as 30 Hz movement on a 60 Hz display. Explicit player actions and page-hide saves remain immediate.
