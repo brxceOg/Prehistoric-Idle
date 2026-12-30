@@ -57,7 +57,7 @@ function drawNode(ctx,node,sx,sy,size,assets){
 }
 function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  if(!sprite)return;
- // The backing and original artwork share one exact atlas-cell destination.
+ // Each pre-fitted linked-atlas variant is drawn once into one grid tile.
  ctx.save();
  if(rotation){
   ctx.translate(x+size/2,y+size/2);
