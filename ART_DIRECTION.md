@@ -186,3 +186,10 @@ Use the final `IMG_1766.jpeg` sheet for the male body and `IMG_1767.jpeg` for th
 ## Physical carried-item presentation
 
 When a cave person has an active `carry` action and a `carryType`, render the matching keyed item sprite from the existing ground/storage item atlas (`assets.storageItems`) as a small, proportional floating object close to the hand side of the body. Offset it by facing direction so it reads as being held while walking or waiting to deliver. Reuse the same wood, stone, and food art as ground stacks; do not load or animate legacy carrying character sheets, invent separate held-item artwork, or change carry simulation. Keep the item clearly smaller than the pawn and crisp at mobile zoom levels.
+
+
+## Sleeping-mat visibility and tucked-in head presentation
+
+The `IMG_1753.jpeg` sleeping-mat atlas is a four-column, single-row image. Each variant occupies one quarter of the decoded image width and the full decoded image height. Never divide its height by four: doing so crops away most of each mat and makes completed furniture appear missing. Preserve all four complete source cells, key the magenta matte per cell, and trim only transparent bounds. Render the mat beneath settlers, at its complete 2 × 1 or 1 × 2 footprint, using its saved variant and orientation.
+
+When a settler sleeps on a completed mat, do not draw a full-body sleeping sprite. Extract a small head-only cutout from the corresponding directional row of that settler's current static base-body sheet (`IMG_1766.jpeg` / `IMG_1767.jpeg`). Keep the species assignment and direction consistent with the normal body renderer. Position the head at the end of the mat along its long axis, with the sleeping-facing direction determining which end; vertical mats use the north/south direction and horizontal mats use east/west. The head renders above the bedding while the body remains hidden underneath. Floor sleepers without a mat retain their existing compact static-body presentation. This is presentation only; sleeping jobs, reservations, needs, recovery, room bonuses, and save data are unchanged.
