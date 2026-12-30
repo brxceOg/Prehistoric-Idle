@@ -309,7 +309,7 @@ function buildPrimitiveWallAtlas(sheet) {
       if(n&&s)return V;if(e&&w)return H;
       if(s&&e)return corner;
       if(s&&w)return cornerAlt;
-      if(n&&e)return rotateWallCell(cornerThird,2);
+      if(n&&e)return cornerThird;
       return rotateWallCell(corner,2);
     }
     if(count===3){
