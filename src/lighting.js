@@ -166,8 +166,12 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    const shadowAlpha=clamp((1-light)*.40+Math.max(objectShadowAlpha,pawnShadowAlpha),0,.50);
    const edgeShade=clamp((1-nz)*.12,0,.075);
    const alpha=clamp(shadowAlpha+edgeShade+warm*.10,0,.40);
-   const tint=warm>.04?[238,170,104]:twilight>.01?[92,67,48]:[22,27,22];
-   data[i]=tint[0];data[i+1]=tint[1];data[i+2]=tint[2];data[i+3]=Math.round(alpha*255);
+   // Select tint channels directly; allocating a new RGB array per pixel
+   // creates avoidable garbage during every lighting refresh.
+   if(warm>.04){data[i]=238;data[i+1]=170;data[i+2]=104;}
+   else if(twilight>.01){data[i]=92;data[i+1]=67;data[i+2]=48;}
+   else{data[i]=22;data[i+1]=27;data[i+2]=22;}
+   data[i+3]=Math.round(alpha*255);
   }
   cache.out.putImageData(output,0,0);
   cache.last=now;cache.key=key;
