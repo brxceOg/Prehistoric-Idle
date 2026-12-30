@@ -57,6 +57,16 @@ function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip();
  ctx.translate(x+size/2,y+size/2);
  if(rotation)ctx.rotate(rotation*Math.PI/2);
+ // Crisp silhouette outline follows the exact alpha shape of the auto-connecting
+ // atlas cell, so corners, ends, and junctions keep their matching geometry.
+ const outline=Math.max(.8,Math.min(2, size*.025));
+ ctx.save();
+ ctx.filter="brightness(0)";
+ ctx.globalAlpha=.76;
+ for(const [ox,oy] of [[-outline,0],[outline,0],[0,-outline],[0,outline]]){
+  ctx.drawImage(sprite,-drawSize/2+ox,-drawSize/2+oy,drawSize,drawSize);
+ }
+ ctx.restore();
  ctx.drawImage(sprite,-drawSize/2,-drawSize/2,drawSize,drawSize);
  ctx.restore();
 }
