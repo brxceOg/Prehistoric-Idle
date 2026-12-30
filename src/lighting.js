@@ -7,8 +7,9 @@ import{TILE_SIZE}from"./world.js";
 const surfaces=new WeakMap();
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
-function blockerGrid(world){
- const blocked=new Set(),put=(x,y)=>{if(Number.isFinite(x)&&Number.isFinite(y))blocked.add(y*world.width+x);};
+function blockerGrid(world,blocked=new Set()){
+ blocked.clear();
+ const put=(x,y)=>{if(Number.isFinite(x)&&Number.isFinite(y))blocked.add(y*world.width+x);};
  for(const node of world.nodes||[])if(node.type==="tree"||node.type==="rock")put(node.x,node.y);
  for(const building of world.buildings||[])if(building.state==="completed"&&building.type!=="campfire"){
   for(let y=0;y<(building.height||1);y++)for(let x=0;x<(building.width||1);x++)put(building.x+x,building.y+y);
@@ -93,7 +94,7 @@ function getSurface(canvas){
  if(!cache){
   const sample=document.createElement("canvas");
   const output=document.createElement("canvas");
-  cache={sample,output,ctx:sample.getContext("2d",{willReadFrequently:true}),out:output.getContext("2d"),last:0,key:""};
+  cache={sample,output,ctx:sample.getContext("2d",{willReadFrequently:true}),out:output.getContext("2d"),last:0,key:"",bufferWidth:0,bufferHeight:0,outputImage:null,luminance:null,blocked:new Set(),pawnCasters:[]};
   surfaces.set(canvas,cache);
  }
  return cache;
@@ -109,21 +110,36 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
  const resized=cache.width!==width||cache.height!==height||cache.pixelWidth!==canvas.width||cache.pixelHeight!==canvas.height;
  if(cache.last===0||now-cache.last>=95||resized||cache.structureKey!==structureKey){
   const scale=5,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
-  cache.sample.width=sw;cache.sample.height=sh;cache.output.width=sw;cache.output.height=sh;
+  // Resizing a canvas resets its drawing state and reallocates its backing
+  // store. Only do this when the actual buffer dimensions change; the lighting
+  // pass runs about ten times per second, so unconditional assignments create
+  // needless backing-store churn during long sessions.
+  if(cache.sample.width!==sw||cache.sample.height!==sh){cache.sample.width=sw;cache.sample.height=sh;}
+  if(cache.output.width!==sw||cache.output.height!==sh){cache.output.width=sw;cache.output.height=sh;}
+  if(cache.bufferWidth!==sw||cache.bufferHeight!==sh){
+   cache.outputImage=cache.out.createImageData(sw,sh);
+   cache.luminance=new Float32Array(sw*sh);
+   cache.bufferWidth=sw;cache.bufferHeight=sh;
+  }
   cache.ctx.imageSmoothingEnabled=true;
   cache.ctx.clearRect(0,0,sw,sh);
   cache.ctx.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,sw,sh);
   const image=cache.ctx.getImageData(0,0,sw,sh),pixels=image.data;
-  const blocked=blockerGrid(world),lights=visibleLights(world,camera,width,height,time);
+  const blocked=blockerGrid(world,cache.blocked),lights=visibleLights(world,camera,width,height,time);
   const viewLeft=camera.x/TILE_SIZE-1.5,viewTop=camera.y/TILE_SIZE-1.5;
   const viewRight=(camera.x+width/camera.zoom)/TILE_SIZE+1.5,viewBottom=(camera.y+height/camera.zoom)/TILE_SIZE+1.5;
-  const pawnCasters=[];
+  const pawnCasters=cache.pawnCasters;
+  let pawnCasterCount=0;
   for(const v of villagers||[]){
    if(v.action==="sleep"&&v.job?.sleepingMatId)continue;
    const x=Number.isFinite(v.renderPrevX)?v.renderPrevX+(v.x-v.renderPrevX)*renderAlpha:v.x;
    const y=Number.isFinite(v.renderPrevY)?v.renderPrevY+(v.y-v.renderPrevY)*renderAlpha:v.y;
-   if(x>=viewLeft&&x<=viewRight&&y>=viewTop&&y<=viewBottom)pawnCasters.push({x,y:y+.435});
+   if(x>=viewLeft&&x<=viewRight&&y>=viewTop&&y<=viewBottom){
+    const caster=pawnCasters[pawnCasterCount]||(pawnCasters[pawnCasterCount]={x:0,y:0});
+    caster.x=x;caster.y=y+.435;pawnCasterCount++;
+   }
   }
+  pawnCasters.length=pawnCasterCount;
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
   const sunAngle=Math.PI/2+((hour-12)/6)*(Math.PI/6);
@@ -132,8 +148,8 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
   const shadowRayX=sunX/shadowRayLength,shadowRayY=sunY*.72/shadowRayLength;
   const ambient=.30+daylight*.58;
   const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/1.5);
-  const output=cache.out.createImageData(sw,sh),data=output.data;
-  const luminance=new Float32Array(sw*sh);
+  const output=cache.outputImage,data=output.data;
+  const luminance=cache.luminance;
   for(let i=0,p=0;i<pixels.length;i+=4,p++)luminance[p]=(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;
   for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
    const p=y*sw+x,i=p*4;
