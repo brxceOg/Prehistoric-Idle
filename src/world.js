@@ -409,6 +409,26 @@ export function removeFurnitureOrMarkDemolitionAt(world,x,y){
  return {action:"marked-demolition"};
 }
 
+export function destroyResourceNode(world,nodeId){
+ const index=(world.nodes||[]).findIndex(node=>node.id===nodeId);
+ if(index<0)return null;
+ const node=world.nodes[index];
+ if(node.foodWorkerId||node.stumpWorkerId)return {blocked:true,reason:"A cave person is already working on this resource"};
+ const resource=node.type==="tree"?"wood":node.type==="rock"?"stone":node.type==="berry"?"food":null;
+ if(!resource)return null;
+ const amount=node.type==="tree"?Math.max(0,node.woodRemaining??3):node.type==="berry"?Math.max(0,node.foodRemaining??3):3;
+ const cell=cellAt(world,node.x,node.y);
+ if(cell&&cell.nodeId===node.id){
+  cell.nodeId=null;
+  cell.buildable=["grass","clearing","dirt"].includes(cell.terrain);
+  cell.movementCost=cell.terrain==="mud"?1.7:1;
+ }
+ world.resources=world.resources||{wood:0,food:12,stone:8};
+ world.resources[resource]=(world.resources[resource]||0)+amount;
+ world.nodes.splice(index,1);
+ return {node,resource,amount};
+}
+
 export function cellAt(world, x, y) {
   if (x < 0 || y < 0 || x >= world.width || y >= world.height) return null;
   return world.cells[y * world.width + x] || null;
