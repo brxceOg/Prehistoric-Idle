@@ -190,11 +190,10 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   return result;
 }
 function primitiveWallCell(image, rect, mirrorX = false) {
-  // The source is a transparent 1536 × 1024 RGBA sheet. Crop one measured
-  // component, trim only transparent padding, and preserve its aspect ratio.
+  // Preserve the source alpha and align each component's longest connection
+  // axis to the exact tile edge rather than leaving an arbitrary 8px inset.
   const [sx, sy, sw, sh] = rect;
-  const crop = document.createElement("canvas");
-  crop.width = sw; crop.height = sh;
+  const crop = document.createElement("canvas"); crop.width = sw; crop.height = sh;
   const ctx = crop.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
   const pixels = ctx.getImageData(0, 0, sw, sh).data;
@@ -204,91 +203,64 @@ function primitiveWallCell(image, rect, mirrorX = false) {
     left = Math.min(left, x); top = Math.min(top, y);
     right = Math.max(right, x); bottom = Math.max(bottom, y);
   }
-  const tile = document.createElement("canvas");
-  tile.width = 256; tile.height = 256;
+  const tile = document.createElement("canvas"); tile.width = 256; tile.height = 256;
   if (right < left || bottom < top) return tile;
-
-  const pad = 3;
+  const pad = 2;
   left = Math.max(0, left - pad); top = Math.max(0, top - pad);
   right = Math.min(sw - 1, right + pad); bottom = Math.min(sh - 1, bottom + pad);
   const width = right - left + 1, height = bottom - top + 1;
-  const scale = 240 / Math.max(width, height);
-  const drawWidth = width * scale, drawHeight = height * scale;
+  const scale = 256 / Math.max(width, height);
+  const dw = width * scale, dh = height * scale, dx = (256 - dw) / 2, dy = (256 - dh) / 2;
   const out = tile.getContext("2d");
-  out.imageSmoothingEnabled = true;
-  out.imageSmoothingQuality = "high";
+  out.imageSmoothingEnabled = true; out.imageSmoothingQuality = "high";
   if (mirrorX) {
-    out.save();
-    out.translate(256, 0);
-    out.scale(-1, 1);
-    out.drawImage(crop, left, top, width, height,
-      (256 - drawWidth) / 2, (256 - drawHeight) / 2, drawWidth, drawHeight);
-    out.restore();
-  } else {
-    out.drawImage(crop, left, top, width, height,
-      (256 - drawWidth) / 2, (256 - drawHeight) / 2, drawWidth, drawHeight);
-  }
+    out.save(); out.translate(256, 0); out.scale(-1, 1);
+    out.drawImage(crop, left, top, width, height, dx, dy, dw, dh); out.restore();
+  } else out.drawImage(crop, left, top, width, height, dx, dy, dw, dh);
   return tile;
 }
 function buildPrimitiveWallAtlas(sheet) {
-  // Measured visible-component rectangles from Wooden Wall Tileset Sprite
-  // Sheet.png (1536 × 1024 RGBA). The source alpha is retained.
-  const rects = [
-    [337, 17, 119, 280],   // 0: vertical straight
-    [1409, 93, 61, 206],  // 1: isolated log post
-    [534, 94, 198, 203],  // 2: north-west corner
-    [793, 94, 197, 202],  // 3: north-east corner
-    [1054, 96, 201, 202], // 4: alternate corner detail
-    [13, 97, 255, 196],   // 5: horizontal straight
-    [716, 373, 153, 265], // 6: vertical T, branch east
-    [1218, 373, 284, 268],// 7: cross junction
-    [13, 374, 283, 190],  // 8: horizontal T, branch north
-    [976, 374, 167, 266], // 9: alternate vertical T
-    [343, 448, 294, 188], // 10: horizontal T, branch south
-    [1360, 730, 164, 189],// 11: south-west corner
-    [1053, 733, 163, 191],// 12: south-east corner
-    [344, 737, 99, 193], // 13: alternate vertical straight
-    [806, 755, 178, 175],// 14: alternate corner detail
-    [551, 756, 185, 173],// 15: alternate corner detail
-    [18, 763, 229, 106]  // 16: alternate horizontal straight
-  ];
-  const parts = rects.map(rect => primitiveWallCell(sheet, rect));
-  // The sheet omits a west-branch vertical T. Bake a horizontal mirror of
-  // the east-branch T into this one atlas cell, never in the world renderer.
-  const teeWest = primitiveWallCell(sheet, rects[6], true);
-
+  // Each source crop is one actual connection component. The longest
+  // connection axis reaches the tile boundary; all variants share a center.
+  const rects = {
+    vertical: [337, 17, 119, 280], post: [1409, 93, 61, 206],
+    cornerNW: [534, 94, 198, 203], cornerNE: [793, 94, 197, 202],
+    horizontal: [13, 97, 255, 196], teeEast: [716, 373, 153, 265],
+    cross: [1218, 373, 284, 268], teeNorth: [13, 374, 283, 190],
+    teeSouth: [343, 448, 294, 188], cornerSE: [806, 755, 178, 175],
+    cornerSW: [551, 756, 185, 173], endVertical: [344, 737, 99, 193],
+    endHorizontal: [18, 763, 229, 106]
+  };
+  const part = Object.fromEntries(Object.entries(rects).map(([name, rect]) =>
+    [name, primitiveWallCell(sheet, rect)]
+  ));
+  // Bake the missing west-facing vertical T during extraction, not rendering.
+  const teeWest = primitiveWallCell(sheet, rects.teeEast, true);
   const get = (n, e, s, w) => {
-    const count = +n + +e + +s + +w;
-    if (count === 0) return parts[1];
-    if (count === 1) {
-      if (n) return parts[13];
-      if (e) return parts[5];
-      if (s) return parts[0];
-      return parts[16];
-    }
+    const count = Number(n) + Number(e) + Number(s) + Number(w);
+    if (count === 0) return part.post;
+    if (count === 1) return n || s ? part.endVertical : part.endHorizontal;
     if (count === 2) {
-      if (n && s) return parts[0];
-      if (e && w) return parts[5];
-      if (n && e) return parts[11];
-      if (n && w) return parts[12];
-      if (s && e) return parts[2];
-      return parts[3];
+      if (n && s) return part.vertical;
+      if (e && w) return part.horizontal;
+      if (n && e) return part.cornerNE;
+      if (n && w) return part.cornerNW;
+      if (s && e) return part.cornerSE;
+      return part.cornerSW;
     }
     if (count === 3) {
-      if (!s) return parts[8];
-      if (!n) return parts[10];
-      if (!w) return parts[6];
+      if (!s) return part.teeNorth;
+      if (!n) return part.teeSouth;
+      if (!w) return part.teeEast;
       return teeWest;
     }
-    return parts[7];
+    return part.cross;
   };
-
+  // Row bits = N/S; column bits = E/W, matching renderer lookup exactly.
   return Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
-    const n = row === 2 || row === 3;
-    const e = col === 1 || col === 2;
-    const south = row === 1 || row === 2;
-    const west = col === 2 || col === 3;
-    return get(n, e, south, west);
+    const n = row === 2 || row === 3, s = row === 1 || row === 2;
+    const e = col === 1 || col === 2, w = col === 2 || col === 3;
+    return get(n, e, s, w);
   }));
 }
 function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
