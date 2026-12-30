@@ -85,7 +85,9 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
    let light=ambient,sunShadow=0;
    if(daylight>.015){
-    const shadow=blockedOnRay(blocked,world,wx,wy,sunX,sunY,7);
+    // Compress the cast-shadow reach vertically while preserving its horizontal reach.
+    // This keeps large tree/building shadows from dominating the top-down view.
+    const shadow=blockedOnRay(blocked,world,wx,wy,sunX,sunY*.78,7);
     sunShadow=shadow?daylight:0;
     const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
     light+=daylight*(shadow?0:.30)*(.52+diffuse*.48);
