@@ -10,7 +10,7 @@ document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&(
 const toastEl=document.getElementById("toast"),panel=document.getElementById("build-panel"),placementHint=document.getElementById("placement-hint");
 const perfDiagnostics=new URLSearchParams(location.search).has("perf");
 if(perfDiagnostics)window.__cragholdPerfDiagnostics=true;
-const perfSamples=[];let lastPerfReport=0;
+const perfSamples=Array(600);let perfSampleCount=0,perfSampleCursor=0,lastPerfReport=0;
 function updateGameClock(){
  const {day,hour,minute}=getClockParts(world.gameTimeTicks);
  const dayNode=document.getElementById("game-day"),clockNode=document.getElementById("game-clock"),periodNode=document.getElementById("game-period");
@@ -129,6 +129,7 @@ function gameLoop(time){
  const rawFrameMs=lastFrameTime?Math.max(0,time-lastFrameTime):0;
  const elapsedDt=Math.min(.15,rawFrameMs/1000),frameDt=Math.min(.05,elapsedDt);
  lastFrameTime=time;
+ if(perfDiagnostics)window.__cragholdSimulationLastMs=0;
  if(!simulationPaused){
   // Keep AI/pathfinding and needs updates on a bounded 30 Hz simulation clock.
   // Rendering and camera follow remain on requestAnimationFrame for fluid input.
@@ -168,20 +169,22 @@ function gameLoop(time){
  const renderStart=perfDiagnostics?performance.now():0;
  renderWorld(ctx,canvas,camera,world,currentPreview(),assets,time,villagers,selectedGroundItem,renderAlpha);
  if(perfDiagnostics){
-  perfSamples.push({frame:rawFrameMs,render:performance.now()-renderStart,simulation:window.__cragholdSimulationLastMs||0});
-  if(perfSamples.length>600)perfSamples.shift();
+  perfSamples[perfSampleCursor]={frame:rawFrameMs,render:performance.now()-renderStart,simulation:window.__cragholdSimulationLastMs||0};
+  perfSampleCursor=(perfSampleCursor+1)%perfSamples.length;
+  perfSampleCount=Math.min(perfSamples.length,perfSampleCount+1);
   if(!lastPerfReport)lastPerfReport=time;
   if(time-lastPerfReport>=10000){
-   const percentile=(key,p)=>{const values=perfSamples.map(sample=>sample[key]).sort((a,b)=>a-b);return values[Math.min(values.length-1,Math.floor((values.length-1)*p))]||0;};
-   const max=(key)=>perfSamples.reduce((value,sample)=>Math.max(value,sample[key]),0);
+   const samples=perfSamples.slice(0,perfSampleCount);
+   const percentile=(key,p)=>{const values=samples.map(sample=>sample[key]).sort((a,b)=>a-b);return values[Math.min(values.length-1,Math.floor((values.length-1)*p))]||0;};
+   const max=(key)=>samples.reduce((value,sample)=>Math.max(value,sample[key]),0);
    console.info("[Craghold performance · 10s]",{
-    samples:perfSamples.length,frameP95:percentile("frame",.95),frameP99:percentile("frame",.99),
+    samples:perfSampleCount,frameP95:percentile("frame",.95),frameP99:percentile("frame",.99),
     frameMax:max("frame"),renderP95:percentile("render",.95),renderP99:percentile("render",.99),
     renderMax:max("render"),simulationP95:percentile("simulation",.95),
     lightingRefreshMax:window.__cragholdLightingMaxMs||0,
     heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null
    });
-   perfSamples.length=0;window.__cragholdLightingMaxMs=0;lastPerfReport=time;
+   perfSampleCount=0;perfSampleCursor=0;window.__cragholdLightingMaxMs=0;lastPerfReport=time;
   }
  }
  requestAnimationFrame(gameLoop);
