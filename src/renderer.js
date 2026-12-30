@@ -457,7 +457,7 @@ function getConstructionRenderIndexes(construction,worldWidth,assets){
  };
  for(const door of doorDrafts)indexDoor(door);
  for(const wall of walls)if(wall.type==="door")indexDoor(wall);
- constructionRenderIndexes.set(cacheKey,{walls,wallDrafts,doorDrafts,foundations,foundationDrafts,floors,wallCount:walls.length,wallDraftCount:wallDrafts.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,foundationCount:foundations.length,foundationDraftCount:foundationDrafts.length,floorCount:floors.length,worldWidth,indexes});
+ constructionRenderIndexes.set(cacheKey,{walls,wallDrafts,doorDrafts,foundations,foundationDrafts,floors,wallCount:walls.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,foundationCount:foundations.length,foundationDraftCount:foundationDrafts.length,floorCount:floors.length,worldWidth,indexes});
  return indexes;
 }
 
