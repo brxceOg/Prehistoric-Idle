@@ -511,7 +511,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
     // Berries and stones are smaller than bundled wood; every stack rests
     // on the same lower-tile baseline instead of floating near tile center.
     const compactItem=slot.item==="food"||slot.item==="stone";
-    const maxWidth=tileScreen*(compactItem?.42:.5),maxHeight=tileScreen*(compactItem?.32:.39);
+    const maxWidth=tileScreen*(compactItem ? 0.42 : 0.5),maxHeight=tileScreen*(compactItem ? 0.32 : 0.39);
     const scale=Math.min(maxWidth/itemSprite.width,maxHeight/itemSprite.height);
     const spriteWidth=itemSprite.width*scale,spriteHeight=itemSprite.height*scale;
     const spriteX=px+(tileScreen-spriteWidth)/2;
