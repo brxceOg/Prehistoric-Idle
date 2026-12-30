@@ -122,6 +122,8 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
   // Calculate frame-wide lighting constants once, not once per output pixel.
   const sunAngle=Math.PI/2+((hour-12)/6)*(Math.PI/6);
   const sunX=Math.cos(sunAngle),sunY=Math.sin(sunAngle);
+  const shadowRayLength=Math.hypot(sunX,sunY*.72)||1;
+  const shadowRayX=sunX/shadowRayLength,shadowRayY=sunY*.72/shadowRayLength;
   const ambient=.30+daylight*.58;
   const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/1.5);
   const output=cache.out.createImageData(sw,sh),data=output.data;
@@ -136,8 +138,8 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
    const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
    let light=ambient,sunShadow=0;
-   const objectShadow=shadowStrength>.003?objectShadowAt(blocked,world,wx,wy,sunX,sunY*.72,5.5):0;
-   const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,sunX,sunY*.72,1.8):0;
+   const objectShadow=shadowStrength>.003?objectShadowAt(blocked,world,wx,wy,shadowRayX,shadowRayY,5.5):0;
+   const pawnShadow=shadowStrength>.003?pawnShadowAt(pawnCasters,wx,wy,shadowRayX,shadowRayY,1.8):0;
    const shadowAmount=Math.max(objectShadow,pawnShadow);
    sunShadow=shadowAmount*shadowStrength;
    if(daylight>.015){
