@@ -1,4 +1,4 @@
-import{getDaylightLevel}from"./time.js";
+import{renderDynamicLighting}from"./lighting.js";
 import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt,validateFurniturePlacement}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
@@ -545,31 +545,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    drawBuilding(ctx,{type:d.id,x:preview.x,y:preview.y,width:w/tileScreen,height:h/tileScreen,rotation:preview.rotation||0,state:"planned",requiredMaterials:{}},d,camera,tileScreen,assets);
   }
  }
- // Lumen-style ambient pass: a smooth global day/night atmosphere, then
- // restrained warm local bounce around completed campfires. All lighting is
- // screen-space and additive; no per-tile calculations or sprite blur.
- const lighting=getDaylightLevel(world.gameTimeTicks);
- const darkness=(1-lighting.daylight)*.47;
- ctx.save();
- if(darkness>.004){ctx.fillStyle="rgba(8,15,27,"+darkness.toFixed(3)+")";ctx.fillRect(0,0,width,height);}
- if(lighting.twilight>.01){ctx.fillStyle="rgba(190,112,57,"+(lighting.twilight*.105).toFixed(3)+")";ctx.fillRect(0,0,width,height);}
- if(darkness>.08){ctx.fillStyle="rgba(20,34,62,"+(darkness*.12).toFixed(3)+")";ctx.fillRect(0,0,width,height);}
- ctx.globalCompositeOperation="screen";
- let lights=0;
- for(const building of world.buildings){
-  if(building.type!=="campfire"||building.state!=="completed")continue;
-  const cx=((building.x+(building.width||1)/2)*TILE_SIZE-camera.x)*camera.zoom;
-  const cy=((building.y+(building.height||1)/2)*TILE_SIZE-camera.y)*camera.zoom;
-  const radius=TILE_SIZE*camera.zoom*5.25;
-  if(cx+radius<0||cy+radius<0||cx-radius>width||cy-radius>height)continue;
-  const flicker=.88+Math.sin(time*.006+building.x*2.7+building.y)*.055+Math.sin(time*.011+building.y)*.035;
-  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
-  glow.addColorStop(0,"rgba(255,177,91,"+(0.27*flicker).toFixed(3)+")");
-  glow.addColorStop(.28,"rgba(241,139,66,"+(0.14*flicker).toFixed(3)+")");
-  glow.addColorStop(1,"rgba(218,119,49,0)");
-  ctx.fillStyle=glow;ctx.fillRect(cx-radius,cy-radius,radius*2,radius*2);
-  if(++lights>=8)break;
- }
- ctx.restore();
+  // Dynamic lighting is a separate, throttled pass so scene drawing and gameplay remain untouched.
+ renderDynamicLighting(ctx,canvas,camera,world,time);
 
 }
