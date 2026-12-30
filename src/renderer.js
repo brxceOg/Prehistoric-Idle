@@ -62,10 +62,10 @@ function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  if(rotation){
   ctx.translate(x+size/2,y+size/2);
   ctx.rotate(rotation*Math.PI/2);
-  ctx.drawImage(sprite.wallRender||sprite,-size/2,-size/2,size,size);
+  ctx.drawImage(sprite,-size/2,-size/2,size,size);
  }else{
   const dx=Math.round(x),dy=Math.round(y),dw=Math.round(size),dh=Math.round(size);
-  ctx.drawImage(sprite.wallRender||sprite,dx,dy,dw,dh);
+  ctx.drawImage(sprite,dx,dy,dw,dh);
  }
  ctx.restore();
 }
