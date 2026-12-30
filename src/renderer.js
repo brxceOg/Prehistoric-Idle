@@ -162,12 +162,12 @@ function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,index
   if(!wall||!["building","completed","demolition-planned"].includes(wall.state))continue;
   const wx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom);
   const wy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
-  let clip;
-  if(neighbor.side==="south")clip=[wx,wy+size/2,size,size/2];
-  else if(neighbor.side==="north")clip=[wx,wy,size,size/2];
-  else if(neighbor.side==="west")clip=[wx,wy,size/2,size];
-  else clip=[wx+size/2,wy,size/2,size];
-  ctx.save();ctx.beginPath();ctx.rect(...clip);ctx.clip();
+  let clipX=wx,clipY=wy,clipW=size,clipH=size;
+  if(neighbor.side==="south"){clipY+=size/2;clipH=size/2;}
+  else if(neighbor.side==="north")clipH=size/2;
+  else if(neighbor.side==="west")clipW=size/2;
+  else{clipX+=size/2;clipW=size/2;}
+  ctx.save();ctx.beginPath();ctx.rect(clipX,clipY,clipW,clipH);ctx.clip();
   if(surface)drawFoundationSurface(ctx,surface,wx,wy,size);
   else{ctx.fillStyle="#9b7047";ctx.fillRect(wx,wy,size,size);}
   ctx.restore();
