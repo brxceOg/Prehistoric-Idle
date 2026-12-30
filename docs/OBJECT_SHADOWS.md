@@ -12,3 +12,7 @@ The dynamic lighting pass uses the cave-person shadow as the softness reference,
 - No renderer draw-order, world simulation, save schema, or source artwork changes are part of this refinement.
 
 The lighting cache remains throttled independently of simulation updates. The service-worker shell cache is versioned whenever runtime lighting code changes.
+
+### Daylight shadow contrast
+
+The cast-shadow opacity is reinforced slightly by daylight so the ambient daylight pass does not make both pawn and object shadows appear to fade prematurely. The independent clock envelope remains authoritative: shadows hold full strength until 19:30, fade gradually to 21:00, and return between 04:30 and 06:00. Do not use daylight level itself as a shadow fade schedule.
