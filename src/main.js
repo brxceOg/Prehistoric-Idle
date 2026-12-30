@@ -92,6 +92,9 @@ function selectWorldNode(node){
  panel.hidden=false;requestRender();
 }
 function destroySelectedWorldNode(){
+ if(villagers.some(person=>person.job&&(person.job.nodeId===selectedWorldNodeId||person.job.foodNodeId===selectedWorldNodeId||person.job.stumpNodeId===selectedWorldNodeId))){
+  toast("A cave person is already working on this resource");return;
+ }
  const result=destroyResourceNode(world,selectedWorldNodeId);
  if(!result){toast("That object is no longer there");selectWorldNode(null);return;}
  if(result.blocked){toast(result.reason);return;}
