@@ -3,6 +3,26 @@ import { getClockParts } from "./time.js";
 
 const DIRECTIONS = ["south", "north", "west", "east"];
 const STEP_DIRS = [[0,1],[0,-1],[-1,0],[1,0]];
+const resourceNodeIndexes=new WeakMap();
+let lastReservationReconcileAt=-Infinity;
+function getResourceNodeIndex(world){
+ const nodes=world.nodes||[],cached=resourceNodeIndexes.get(world);
+ if(cached?.nodes===nodes)return cached;
+ const trees=[],berries=[];
+ for(const node of nodes){if(node.type==="tree")trees.push(node);else if(node.type==="berry")berries.push(node);}
+ const index={nodes,trees,berries};resourceNodeIndexes.set(world,index);return index;
+}
+function nearestTreeCandidates(world,x,y,limit=18){
+ const nearest=[];
+ for(const node of getResourceNodeIndex(world).trees){
+  if((node.woodRemaining??3)<=0)continue;
+  const distance=Math.abs(node.x-x)+Math.abs(node.y-y);let at=nearest.length;
+  if(at===limit&&distance>=nearest[at-1].distance)continue;
+  while(at>0&&distance<nearest[at-1].distance)at--;
+  if(at<limit){nearest.splice(at,0,{node,distance});if(nearest.length>limit)nearest.pop();}
+ }
+ return nearest.map(entry=>entry.node);
+}
 
 function wallTileAt(world,x,y){
   return (world.construction?.walls||[]).some(wall=>wall.x===x&&wall.y===y&&
@@ -324,8 +344,13 @@ function findStoredResourceSlot(world,item){
  return null;
 }
 function findBerryFoodNode(world,x=0,y=0){
- return world.nodes.filter(node=>node.type==="berry"&&(node.foodRemaining??3)>0&&!node.foodWorkerId)
-  .sort((a,b)=>(Math.abs(a.x-x)+Math.abs(a.y-y))-(Math.abs(b.x-x)+Math.abs(b.y-y)))[0]||null;
+ let nearest=null,best=Infinity;
+ for(const node of getResourceNodeIndex(world).berries){
+  if((node.foodRemaining??3)<=0||node.foodWorkerId)continue;
+  const distance=Math.abs(node.x-x)+Math.abs(node.y-y);
+  if(distance<best){best=distance;nearest=node;}
+ }
+ return nearest;
 }
 function findStoredFoodSlot(world){
  const layer=ensureConstructionLayer(world);
@@ -464,8 +489,7 @@ function assignWallJob(villager, world) {
       continue;
     }
     if(assignStoredMaterial(villager,world,"wood",{type:"wall-build",wallId:wall.id}))return true;
-    const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
-      .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
+    const sources=nearestTreeCandidates(world,villager.x,villager.y)
     for(const node of sources.slice(0,18)){
       const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);
       if(!path)continue;
@@ -515,8 +539,7 @@ function updateWallJob(villager, world, dt, now) {
     villager.carryType=null;villager.action=null;job.workTime=0;
     if(wall.deliveredMaterials.wood>=(wall.requiredMaterials?.wood??3)){wall.state="building";job.phase="build";villager.action="work";}
     else{
-      const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
-        .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
+      const sources=nearestTreeCandidates(world,villager.x,villager.y)
       let found=null;for(const node of sources.slice(0,18)){const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);if(path){found={node,path};break;}}
       if(!found){releaseJob(villager,world);return true;}
       job.nodeId=found.node.id;job.phase="to-tree";job.path=found.path;villager.path=found.path;
@@ -542,7 +565,7 @@ function updateWallJob(villager, world, dt, now) {
 }
 
 function assignStumpClearJob(villager,world){
-  const stumps=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)<=0&&!node.stumpWorkerId)
+  const stumps=getResourceNodeIndex(world).trees.filter(node=>(node.woodRemaining??3)<=0&&!node.stumpWorkerId)
     .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
   for(const node of stumps){
     const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);
@@ -727,8 +750,7 @@ function assignJob(villager, world, villagers=[]) {
       continue;
     }
     if(assignStoredMaterial(villager,world,"wood",{type:"build",foundationId:tile.id}))return true;
-    const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
-      .sort((a,b)=>Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y)-Math.abs(b.x-villager.x)-Math.abs(b.y-villager.y));
+    const sources=nearestTreeCandidates(world,villager.x,villager.y)
     for(const node of sources.slice(0,18)){
       const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);
       if(!path)continue;
@@ -796,8 +818,7 @@ function updateJob(villager, world, dt, now) {
     const required=tile.requiredMaterials?.wood??2;
     if(tile.deliveredMaterials.wood>=required){tile.state="building";job.phase="build";villager.action="work";}
     else{
-      const sources=world.nodes.filter(node=>node.type==="tree"&&(node.woodRemaining??3)>0)
-        .sort((a,b)=>(Math.abs(a.x-villager.x)+Math.abs(a.y-villager.y))-(Math.abs(b.x-villager.x)+Math.abs(b.y-villager.y)));
+      const sources=nearestTreeCandidates(world,villager.x,villager.y)
       let found=null;
       for(const node of sources.slice(0,18)){const path=findPathToAdjacent(world,villager.x,villager.y,node.x,node.y);if(path){found={node,path};break;}}
       if(!found){releaseJob(villager,world);return true;}
@@ -841,18 +862,30 @@ function chooseDestination(villager, world, now) {
 }
 
 function reconcileWorkerReservations(villagers,world){
- const active=(id,predicate)=>villagers.some(person=>person.id===id&&person.job&&predicate(person.job));
- const layer=ensureConstructionLayer(world);
- for(const tile of layer.foundations||[])if(tile.workerId&&!active(tile.workerId,job=>job.foundationId===tile.id))delete tile.workerId;
- for(const wall of layer.walls||[])if(wall.workerId&&!active(wall.workerId,job=>job.wallId===wall.id))delete wall.workerId;
- for(const furniture of layer.furniture||[]){
-  if(furniture.workerId&&!active(furniture.workerId,job=>job.furnitureId===furniture.id))delete furniture.workerId;
-  if(furniture.sleepingVillagerId&&!villagers.some(person=>person.id===furniture.sleepingVillagerId&&person.job?.type==="sleep"&&person.job.sleepingMatId===furniture.id))delete furniture.sleepingVillagerId;
+ const foundationWorkers=new Set(),wallWorkers=new Set(),furnitureWorkers=new Set(),sleepingWorkers=new Set();
+ const stumpWorkers=new Set(),foodWorkers=new Set(),storageWorkers=new Set();
+ for(const person of villagers){
+  const job=person.job;if(!job)continue;
+  if(job.foundationId!=null)foundationWorkers.add(job.foundationId);
+  if(job.wallId!=null)wallWorkers.add(job.wallId);
+  if(job.furnitureId!=null)furnitureWorkers.add(job.furnitureId);
+  if(job.sleepingMatId!=null)sleepingWorkers.add(job.sleepingMatId+":"+person.id);
+  if(job.stumpNodeId!=null)stumpWorkers.add(job.stumpNodeId);
+  if(job.foodNodeId!=null)foodWorkers.add(job.foodNodeId);
+  if(job.storageRoomId!=null)storageWorkers.add(job.storageRoomId+":"+job.slotX+":"+job.slotY);
  }
- for(const room of layer.rooms||[])for(const slot of room.storageSlots||[])if(slot.workerId&&!active(slot.workerId,job=>job.storageRoomId===room.id&&job.slotX===slot.x&&job.slotY===slot.y))delete slot.workerId;
+ const layer=ensureConstructionLayer(world);
+ for(const tile of layer.foundations||[])if(tile.workerId&&!foundationWorkers.has(tile.id))delete tile.workerId;
+ for(const wall of layer.walls||[])if(wall.workerId&&!wallWorkers.has(wall.id))delete wall.workerId;
+ for(const furniture of layer.furniture||[]){
+  if(furniture.workerId&&!furnitureWorkers.has(furniture.id))delete furniture.workerId;
+  if(furniture.sleepingVillagerId&&!sleepingWorkers.has(furniture.id+":"+furniture.sleepingVillagerId))delete furniture.sleepingVillagerId;
+ }
+ for(const room of layer.rooms||[])for(const slot of room.storageSlots||[])
+  if(slot.workerId&&!storageWorkers.has(room.id+":"+slot.x+":"+slot.y))delete slot.workerId;
  for(const node of world.nodes||[]){
-  if(node.stumpWorkerId&&!active(node.stumpWorkerId,job=>job.stumpNodeId===node.id))delete node.stumpWorkerId;
-  if(node.foodWorkerId&&!active(node.foodWorkerId,job=>job.foodNodeId===node.id))delete node.foodWorkerId;
+  if(node.stumpWorkerId&&!stumpWorkers.has(node.id))delete node.stumpWorkerId;
+  if(node.foodWorkerId&&!foodWorkers.has(node.id))delete node.foodWorkerId;
  }
 }
 
@@ -861,7 +894,7 @@ export function areAllVillagersSleeping(villagers){
 }
 
 export function updateVillagers(villagers, world, deltaSeconds, now) {
-  reconcileWorkerReservations(villagers,world);
+  if(now-lastReservationReconcileAt>=1000){reconcileWorkerReservations(villagers,world);lastReservationReconcileAt=now;}
   const dt=Math.min(0.15,Math.max(0,deltaSeconds));let changed=false;
   for(const villager of villagers){
     // Preserve the previous simulation position for smooth display-rate
