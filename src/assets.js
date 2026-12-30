@@ -1,7 +1,7 @@
 const SHEET_URLS = {
   maleBase: new URL("../IMG_1766.jpeg", import.meta.url),
   femaleBase: new URL("../IMG_1767.jpeg", import.meta.url),
-  primitiveWalls: new URL("../Gemini_Generated_Image_6ec33fd7c10e14e1.jpeg", import.meta.url),
+  primitiveWalls: new URL("../Wooden Wall Tileset Sprite Sheet.png", import.meta.url),
   floors: new URL("../IMG_1659.jpeg", import.meta.url),
   grass: new URL("../IMG_1662.jpeg", import.meta.url),
   trees: new URL("../IMG_1671.jpeg", import.meta.url),
@@ -189,104 +189,98 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   result.getContext("2d").drawImage(canvas, left, top, result.width, result.height, 0, 0, result.width, result.height);
   return result;
 }
-function primitiveWallCell(image, rect) {
-  // Crop only the framed artwork: captions and headings sit outside these
-  // rectangles and are never included in a runtime sprite.
+function primitiveWallCell(image, rect, mirrorX = false) {
+  // The source is a transparent 1536 × 1024 RGBA sheet. Crop one measured
+  // component, trim only transparent padding, and preserve its aspect ratio.
   const [sx, sy, sw, sh] = rect;
   const crop = document.createElement("canvas");
   crop.width = sw; crop.height = sh;
   const ctx = crop.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
-  const frame = ctx.getImageData(0, 0, sw, sh), d = frame.data;
-
-  // The presentation board and tile-card borders are neutral gray. Remove
-  // neutral mid/light pixels across the whole crop (not just edge-connected
-  // pixels), while retaining dark outlines and saturated brown timber.
+  const pixels = ctx.getImageData(0, 0, sw, sh).data;
   let left = sw, top = sh, right = -1, bottom = -1;
-  for (let p = 0; p < sw * sh; p++) {
-    const i = p * 4, r = d[i], g = d[i + 1], b = d[i + 2];
-    const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
-    const neutral = hi - lo < 34;
-    const boardTone = neutral && hi > 62 && hi < 205;
-    if (boardTone) {
-      d[i + 3] = 0;
-      continue;
-    }
-    const x = p % sw, y = (p / sw) | 0;
-    if (d[i + 3] > 8) {
-      left = Math.min(left, x); top = Math.min(top, y);
-      right = Math.max(right, x); bottom = Math.max(bottom, y);
-    }
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    if (pixels[(y * sw + x) * 4 + 3] <= 8) continue;
+    left = Math.min(left, x); top = Math.min(top, y);
+    right = Math.max(right, x); bottom = Math.max(bottom, y);
   }
-  ctx.putImageData(frame, 0, 0);
   const tile = document.createElement("canvas");
   tile.width = 256; tile.height = 256;
   if (right < left || bottom < top) return tile;
 
-  const trimmed = document.createElement("canvas");
-  trimmed.width = right - left + 1;
-  trimmed.height = bottom - top + 1;
-  trimmed.getContext("2d").drawImage(crop, left, top, trimmed.width, trimmed.height,
-    0, 0, trimmed.width, trimmed.height);
-
-  // Every extracted piece shares the same square world-tile canvas and center
-  // anchor. Preserve the source silhouette's aspect ratio; never stretch.
-  const scale = 256 / Math.max(trimmed.width, trimmed.height);
-  const dw = trimmed.width * scale, dh = trimmed.height * scale;
+  const pad = 3;
+  left = Math.max(0, left - pad); top = Math.max(0, top - pad);
+  right = Math.min(sw - 1, right + pad); bottom = Math.min(sh - 1, bottom + pad);
+  const width = right - left + 1, height = bottom - top + 1;
+  const scale = 240 / Math.max(width, height);
+  const drawWidth = width * scale, drawHeight = height * scale;
   const out = tile.getContext("2d");
   out.imageSmoothingEnabled = true;
   out.imageSmoothingQuality = "high";
-  out.drawImage(trimmed, (256 - dw) / 2, (256 - dh) / 2, dw, dh);
+  if (mirrorX) {
+    out.save();
+    out.translate(256, 0);
+    out.scale(-1, 1);
+    out.drawImage(crop, left, top, width, height,
+      (256 - drawWidth) / 2, (256 - drawHeight) / 2, drawWidth, drawHeight);
+    out.restore();
+  } else {
+    out.drawImage(crop, left, top, width, height,
+      (256 - drawWidth) / 2, (256 - drawHeight) / 2, drawWidth, drawHeight);
+  }
   return tile;
 }
 function buildPrimitiveWallAtlas(sheet) {
-  // Rectangles enclose only each framed art block, excluding its caption.
-  // Source dimensions: 1344 × 768. All orientations are authored in the sheet.
-  const cell = (x, y, w = 138, h = 96) => primitiveWallCell(sheet, [x, y, w, h]);
-  const horizontal = cell(50, 126);
-  const vertical = cell(210, 126);
-  const pillar = cell(367, 126);
-  const cornerNW = cell(713, 126);
-  const cornerNE = cell(870, 126);
-  const cornerSW = cell(1028, 126);
-  const cornerSE = cell(1186, 126);
-
-  // Four distinct authored T-junction stem directions in the right-hand row.
-  const teeStemNorth = cell(678, 285);
-  const teeStemSouth = cell(836, 285);
-  const teeStemEast = cell(994, 285);
-  const teeStemWest = cell(1152, 285);
-
-  const cross = cell(50, 444);
-  const capNorth = cell(210, 444);
-  const capSouth = cell(367, 444);
-  const capEast = cell(526, 444);
-  const capWest = cell(678, 444);
+  // Measured visible-component rectangles from Wooden Wall Tileset Sprite
+  // Sheet.png (1536 × 1024 RGBA). The source alpha is retained.
+  const rects = [
+    [337, 17, 119, 280],   // 0: vertical straight
+    [1409, 93, 61, 206],  // 1: isolated log post
+    [534, 94, 198, 203],  // 2: north-west corner
+    [793, 94, 197, 202],  // 3: north-east corner
+    [1054, 96, 201, 202], // 4: alternate corner detail
+    [13, 97, 255, 196],   // 5: horizontal straight
+    [716, 373, 153, 265], // 6: vertical T, branch east
+    [1218, 373, 284, 268],// 7: cross junction
+    [13, 374, 283, 190],  // 8: horizontal T, branch north
+    [976, 374, 167, 266], // 9: alternate vertical T
+    [343, 448, 294, 188], // 10: horizontal T, branch south
+    [1360, 730, 164, 189],// 11: south-west corner
+    [1053, 733, 163, 191],// 12: south-east corner
+    [344, 737, 99, 193], // 13: alternate vertical straight
+    [806, 755, 178, 175],// 14: alternate corner detail
+    [551, 756, 185, 173],// 15: alternate corner detail
+    [18, 763, 229, 106]  // 16: alternate horizontal straight
+  ];
+  const parts = rects.map(rect => primitiveWallCell(sheet, rect));
+  // The sheet omits a west-branch vertical T. Bake a horizontal mirror of
+  // the east-branch T into this one atlas cell, never in the world renderer.
+  const teeWest = primitiveWallCell(sheet, rects[6], true);
 
   const get = (n, e, s, w) => {
     const count = +n + +e + +s + +w;
-    if (count === 0) return pillar;
+    if (count === 0) return parts[1];
     if (count === 1) {
-      if (n) return capSouth;
-      if (e) return capWest;
-      if (s) return capNorth;
-      return capEast;
+      if (n) return parts[13];
+      if (e) return parts[5];
+      if (s) return parts[0];
+      return parts[16];
     }
     if (count === 2) {
-      if (n && s) return vertical;
-      if (e && w) return horizontal;
-      if (n && w) return cornerNW;
-      if (n && e) return cornerNE;
-      if (s && w) return cornerSW;
-      return cornerSE;
+      if (n && s) return parts[0];
+      if (e && w) return parts[5];
+      if (n && w) return parts[2];
+      if (n && e) return parts[3];
+      if (s && w) return parts[11];
+      return parts[12];
     }
     if (count === 3) {
-      if (!s) return teeStemNorth;
-      if (!n) return teeStemSouth;
-      if (!w) return teeStemEast;
-      return teeStemWest;
+      if (!s) return parts[8];
+      if (!n) return parts[10];
+      if (!w) return parts[6];
+      return teeWest;
     }
-    return cross;
+    return parts[7];
   };
 
   return Array.from({ length: 4 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
