@@ -227,15 +227,38 @@ function buildPrimitiveWallAtlas(sheet) {
     const center = 128, thickness = 112, offset = (256 - thickness) / 2;
     // Each connected arm reaches exactly to the tile edge. Adjacent cells
     // therefore meet with a continuous beam rather than two capped ends.
+    const count = Number(n) + Number(e) + Number(south) + Number(w);
+    // Draw only the arms that actually connect to a neighbor. A one-neighbor
+    // endpoint still needs a complete half-to-half wall span across its cell;
+    // the free end is capped at the outer tile edge, not left as a short stub.
     if (w) ctx.drawImage(horizontal, 0, 0, 128, 112, 0, offset, 128, thickness);
     if (e) ctx.drawImage(horizontal, 128, 0, 128, 112, 128, offset, 128, thickness);
     if (n) ctx.drawImage(vertical, 0, 0, 112, 128, offset, 0, thickness, 128);
     if (south) ctx.drawImage(vertical, 0, 128, 112, 128, offset, 128, thickness, 128);
-    const count = Number(n) + Number(e) + Number(south) + Number(w);
-    // A single post closes dead ends and reinforces corners/T/cross joints.
-    // Opposing straight runs deliberately have no center post.
-    const straight = (n && south && !e && !w) || (e && w && !n && !south);
-    if (!straight) ctx.drawImage(joint, offset, offset, thickness, thickness);
+
+    const horizontalRun = e || w;
+    const verticalRun = n || south;
+    if (count === 1 && horizontalRun) {
+      if (!w) ctx.drawImage(horizontal, 0, 0, 128, 112, 0, offset, 128, thickness);
+      if (!e) ctx.drawImage(horizontal, 128, 0, 128, 112, 128, offset, 128, thickness);
+    }
+    if (count === 1 && verticalRun) {
+      if (!n) ctx.drawImage(vertical, 0, 0, 112, 128, offset, 0, thickness, 128);
+      if (!south) ctx.drawImage(vertical, 0, 128, 112, 128, offset, 128, thickness, 128);
+    }
+
+    // Shared post at the center for corners, T-junctions, and crossings.
+    if (count === 0 || (horizontalRun && verticalRun)) {
+      ctx.drawImage(joint, offset, offset, thickness, thickness);
+    }
+    // A T's missing branch terminates at the tile boundary. Add only the
+    // exposed half of a post there so it meets the neighboring cell cleanly.
+    if (count === 3) {
+      if (!n) ctx.drawImage(joint, offset, -thickness / 2, thickness, thickness);
+      if (!e) ctx.drawImage(joint, 256 - thickness / 2, offset, thickness, thickness);
+      if (!south) ctx.drawImage(joint, offset, 256 - thickness / 2, thickness, thickness);
+      if (!w) ctx.drawImage(joint, -thickness / 2, offset, thickness, thickness);
+    }
     return cell;
   };
 
