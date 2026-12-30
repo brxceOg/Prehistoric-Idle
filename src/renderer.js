@@ -1,5 +1,12 @@
 import{renderDynamicLighting}from"./lighting.js";
 import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt,validateFurniturePlacement}from"./world.js";
+const OUTLINE_OFFSETS=[[-1,0],[1,0],[0,-1],[0,1]];
+const DOOR_SWING_FRAMES=[0,1,2,3,2,1];
+const CARRY_HAND_OFFSETS={south:[.22,.02],north:[.22,-.13],west:[-.27,.02],east:[.27,.02]};
+const FOUNDATION_WALL_NEIGHBORS=[
+ {x:0,y:-1,side:"south"},{x:1,y:0,side:"west"},
+ {x:0,y:1,side:"north"},{x:-1,y:0,side:"east"}
+];
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
 {id:"storehouse",name:"Small Storehouse",detail:"Keep gathered supplies dry · 2 × 2",icon:"▤",width:2,height:2,cost:{wood:10},color:"#8b6945"},
@@ -64,7 +71,7 @@ function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  ctx.save();
  ctx.filter="brightness(0)";
  ctx.globalAlpha=.76;
- for(const [ox,oy] of [[-outline,0],[outline,0],[0,-outline],[0,outline]]){
+ for(const [dx,dy] of OUTLINE_OFFSETS){const ox=dx*outline,oy=dy*outline;
   ctx.drawImage(sprite,-drawSize/2+ox,-drawSize/2+oy,drawSize,drawSize);
  }
  ctx.restore();
@@ -79,7 +86,7 @@ function drawOutlinedItem(ctx,sprite,x,y,width,height,zoom){
  ctx.save();
  ctx.filter="brightness(0)";
  ctx.globalAlpha=.78;
- for(const [ox,oy] of [[-outline,0],[outline,0],[0,-outline],[0,outline]]){
+ for(const [dx,dy] of OUTLINE_OFFSETS){const ox=dx*outline,oy=dy*outline;
   ctx.drawImage(sprite,x+ox,y+oy,width,height);
  }
  ctx.restore();
@@ -150,17 +157,9 @@ function drawFoundationSurface(ctx,surface,x,y,size){
  ctx.restore();
 }
 function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes){
- const walls=world.construction?.walls||[];
- const neighbors=[
-  {x:tile.x,y:tile.y-1,side:"south"},
-  {x:tile.x+1,y:tile.y,side:"west"},
-  {x:tile.x,y:tile.y+1,side:"north"},
-  {x:tile.x-1,y:tile.y,side:"east"}
- ];
- for(const neighbor of neighbors){
-  const wall=indexes.wallByCell.get(neighbor.y*world.width+neighbor.x);
+ for(const neighbor of FOUNDATION_WALL_NEIGHBORS){
+  const wall=indexes.wallByCell.get((tile.y+neighbor.y)*world.width+tile.x+neighbor.x);
   if(!wall||!["building","completed","demolition-planned"].includes(wall.state))continue;
-  if(!wall)continue;
   const wx=Math.round((wall.x*TILE_SIZE-camera.x)*camera.zoom);
   const wy=Math.round((wall.y*TILE_SIZE-camera.y)*camera.zoom);
   let clip;
@@ -182,7 +181,7 @@ function drawFoundation(ctx,tile,camera,size,assets,world,indexes){
   drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes);
   ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
  }
- if(tile.state==="planned"){
+ if(tile.state==="planned"||tile.state==="draft"){
   const choices=assets?.ground?.[1],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
   ctx.save();ctx.globalAlpha=.54;
   if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
@@ -235,8 +234,7 @@ function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1,time=0,v
   const approaching=(villagers||[]).some(agent=>Math.hypot(agent.x-centerX,agent.y-centerY)<1.35);
   // Columns are closed → partly open → open → fully open. Play the
   // sequence forward and back only while a villager approaches the doorway.
-  const swing=[0,1,2,3,2,1];
-  frame=approaching?swing[Math.floor(time/115)%swing.length]:0;
+  frame=approaching?DOOR_SWING_FRAMES[Math.floor(time/115)%DOOR_SWING_FRAMES.length]:0;
   sprite=frames[frame]||frames[0];
  }
  if(!sprite)return;
@@ -390,8 +388,8 @@ function drawSettlers(ctx,camera,villagers,assets,time,gameTimeTicks=0){
    const itemMax=(compactItem?13.5:16)*camera.zoom;
    const itemScale=Math.min(itemMax/heldItem.width,itemMax/heldItem.height);
    const itemWidth=heldItem.width*itemScale,itemHeight=heldItem.height*itemScale;
-   const handOffsets={south:[size*.22,size*.02],north:[size*.22,-size*.13],west:[-size*.27,size*.02],east:[size*.27,size*.02]};
-   const [offsetX,offsetY]=handOffsets[facing]||handOffsets.south;
+   const [handX,handY]=CARRY_HAND_OFFSETS[facing]||CARRY_HAND_OFFSETS.south;
+   const offsetX=size*handX,offsetY=size*handY;
    drawOutlinedItem(ctx,heldItem,sx+offsetX-itemWidth/2,sy+offsetY-itemHeight/2,itemWidth,itemHeight,camera.zoom);
   }
  }
@@ -457,19 +455,24 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
  // Build one frame-local spatial index. Wall connectivity, door hinges, and
  // foundation aprons used to rescan the full wall arrays for every object.
  const renderIndexes={worldWidth:world.width,wallByCell:new Map(),doorCells:new Set()};
- for(const wall of [...(construction.walls||[]),...(construction.wallDrafts||[])]){
+ for(const wall of construction.walls||[]){
   const key=wall.y*world.width+wall.x;
   if(!renderIndexes.wallByCell.has(key))renderIndexes.wallByCell.set(key,wall);
  }
- const allDoors=[...(construction.doorDrafts||[]),...(construction.walls||[]).filter(wall=>wall.type==="door")];
- for(const door of allDoors){
-  if(door.state==="demolition-planned")continue;
+ for(const wall of construction.wallDrafts||[]){
+  const key=wall.y*world.width+wall.x;
+  if(!renderIndexes.wallByCell.has(key))renderIndexes.wallByCell.set(key,wall);
+ }
+ const indexDoor=door=>{
+  if(door.state==="demolition-planned")return;
   const dw=door.width||1,dh=door.height||1;
   for(let oy=0;oy<dh;oy++)for(let ox=0;ox<dw;ox++)renderIndexes.doorCells.add((door.y+oy)*world.width+door.x+ox);
- }
+ };
+ for(const door of construction.doorDrafts||[])indexDoor(door);
+ for(const wall of construction.walls||[])if(wall.type==="door")indexDoor(wall);
  for(const tile of construction.foundationDrafts){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
-  drawFoundation(ctx,{...tile,state:"planned"},camera,tileScreen,assets,world,renderIndexes);
+  drawFoundation(ctx,tile,camera,tileScreen,assets,world,renderIndexes);
  }
  for(const tile of construction.foundations){
   if(tile.x<minX||tile.x>maxX||tile.y<minY||tile.y>maxY)continue;
@@ -481,7 +484,7 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
   const dx=(door.x*TILE_SIZE-camera.x)*camera.zoom,dy=(door.y*TILE_SIZE-camera.y)*camera.zoom,spanW=width*tileScreen,spanH=height*tileScreen;
   drawDoorSprite(ctx,door,dx,dy,tileScreen,assets,construction,.46,time,villagers,renderIndexes);
  }
- for(const wall of construction.wallDrafts){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,{...wall,state:"draft"},camera,tileScreen,assets,construction,time,villagers,renderIndexes);}
+ for(const wall of construction.wallDrafts){if(wall.x<minX||wall.x>maxX||wall.y<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction,time,villagers,renderIndexes);}
  for(const wall of construction.walls){const width=wall.type==="door"?(wall.width||1):1,height=wall.type==="door"?(wall.height||1):1;if(wall.x+width<minX||wall.x>maxX||wall.y+height<minY||wall.y>maxY)continue;drawWallTile(ctx,wall,camera,tileScreen,assets,construction,time,villagers,renderIndexes);}
  // Furniture sits on top of floors and below villagers; it never blocks movement.
  for(const item of construction.furniture||[]){if(item.x<minX||item.x>maxX||item.y<minY||item.y>maxY)continue;drawFurniture(ctx,item,camera,tileScreen,assets);}
