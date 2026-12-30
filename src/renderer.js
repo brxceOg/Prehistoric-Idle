@@ -416,7 +416,12 @@ function getConstructionRenderIndexes(construction,worldWidth,assets){
  const foundations=construction.foundations||[],foundationDrafts=construction.foundationDrafts||[],floors=construction.floors||[];
  let doorCount=0;
  for(const wall of walls)if(wall.type==="door")doorCount++;
- const cached=constructionRenderIndexes.get(construction);
+ // ensureConstructionLayer normalizes the layer by returning a fresh wrapper
+ // on every render. Key the cache by its stable foundation array instead, or
+ // the connected-component scan would repeat across the entire settlement
+ // every animation frame and starve simulation/input/rendering.
+ const cacheKey=foundations;
+ const cached=constructionRenderIndexes.get(cacheKey);
  if(cached&&cached.walls===walls&&cached.wallDrafts===wallDrafts&&cached.doorDrafts===doorDrafts&&
   cached.wallCount===walls.length&&cached.wallDraftCount===wallDrafts.length&&cached.doorDraftCount===doorDrafts.length&&cached.doorCount===doorCount&&cached.worldWidth===worldWidth&&cached.foundations===foundations&&cached.foundationDrafts===foundationDrafts&&cached.floors===floors&&cached.foundationCount===foundations.length&&cached.foundationDraftCount===foundationDrafts.length&&cached.floorCount===floors.length)return cached.indexes;
  const indexes={worldWidth,wallByCell:new Map(),doorByCell:new Map(),foundationGroupByCell:new Map()};
@@ -452,7 +457,7 @@ function getConstructionRenderIndexes(construction,worldWidth,assets){
  };
  for(const door of doorDrafts)indexDoor(door);
  for(const wall of walls)if(wall.type==="door")indexDoor(wall);
- constructionRenderIndexes.set(construction,{walls,wallDrafts,doorDrafts,foundations,foundationDrafts,floors,wallCount:walls.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,foundationCount:foundations.length,foundationDraftCount:foundationDrafts.length,floorCount:floors.length,worldWidth,indexes});
+ constructionRenderIndexes.set(cacheKey,{walls,wallDrafts,doorDrafts,foundations,foundationDrafts,floors,wallCount:walls.length,wallDraftCount:wallDrafts.length,wallDraftCount:wallDrafts.length,doorDraftCount:doorDrafts.length,doorCount,foundationCount:foundations.length,foundationDraftCount:foundationDrafts.length,floorCount:floors.length,worldWidth,indexes});
  return indexes;
 }
 
