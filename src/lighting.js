@@ -26,7 +26,7 @@ function blockedOnRay(blocked,world,x,y,dx,dy,distance){
  }
  return false;
 }
-function visibleLights(world,camera,width,height){
+function visibleLights(world,camera,width,height,time=0){
  const lights=[];
  for(const building of world.buildings||[]){
   if(building.type!=="campfire"||building.state!=="completed")continue;
@@ -35,7 +35,9 @@ function visibleLights(world,camera,width,height){
      (y*TILE_SIZE-camera.y)*camera.zoom+radius*TILE_SIZE*camera.zoom<0||
      (x*TILE_SIZE-camera.x)*camera.zoom-radius*TILE_SIZE*camera.zoom>width||
      (y*TILE_SIZE-camera.y)*camera.zoom-radius*TILE_SIZE*camera.zoom>height)continue;
-  lights.push({x,y,radius,intensity:.9,color:[236,157,83],phase:building.x*2.7+building.y});
+  const phase=building.x*2.7+building.y;
+  const flicker=.88+Math.sin(time*.006+phase)*.055+Math.sin(time*.011+phase*.7)*.035;
+  lights.push({x,y,radius,intensity:flicker,color:[236,157,83],phase});
   if(lights.length===4)break;
  }
  return lights;
@@ -63,7 +65,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
   cache.ctx.clearRect(0,0,sw,sh);
   cache.ctx.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,sw,sh);
   const image=cache.ctx.getImageData(0,0,sw,sh),pixels=image.data;
-  const blocked=blockerGrid(world),lights=visibleLights(world,camera,width,height);
+  const blocked=blockerGrid(world),lights=visibleLights(world,camera,width,height,time);
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
   const sunAngle=((hour-6)/12)*Math.PI;
