@@ -241,3 +241,8 @@ Keep every construction category directly reachable on desktop and mobile. Build
 ## Performance is part of the art direction
 
 Visual quality must never come at the cost of a sluggish or unresponsive game. Preserve the approved lighting, shadows, sprite scale, materials, and animation while keeping rendering work bounded: cache static layers, cull off-screen objects, avoid per-pixel/per-frame allocations, throttle expensive lighting and decorative effects, and keep simulation work separate from presentation. Prefer efficient compositing and cached surfaces over repeatedly rebuilding visual layers. Validate dense scenes and camera movement on iPhone Safari; do not simplify or remove approved visual features as a shortcut without explicit approval.
+
+
+## Connected foundation surface generation
+
+A connected floor/foundation component builds a component-sized canvas from its selected 202 × 202 thatch source tile, stretching that source across the component bounds and sampling each member tile's corresponding subsection. Never divide the original single-tile source into per-member source rectangles. The construction render-index cache must include the loaded asset object in its validity check because the first render may run before asynchronous art loading completes; otherwise a cached null surface persists after assets become available and the renderer displays its brown fallback.
