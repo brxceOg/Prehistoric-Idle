@@ -31,7 +31,15 @@ function rayHitDistance(blocked,world,x,y,dx,dy,distance){
  return 0;
 }
 function blockedOnRay(blocked,world,x,y,dx,dy,distance){
- return rayHitDistance(blocked,world,x,y,dx,dy,distance)>0;
+ const steps=Math.ceil(distance/.55);
+ const originX=Math.floor(x),originY=Math.floor(y);
+ for(let i=1;i<steps;i++){
+  const t=i/steps,tx=Math.floor(x+dx*distance*t),ty=Math.floor(y+dy*distance*t);
+  if(tx<0||ty<0||tx>=world.width||ty>=world.height)continue;
+  if(tx===originX&&ty===originY)continue;
+  if(blocked.has(ty*world.width+tx))return true;
+ }
+ return false;
 }
 function objectShadowAt(blocked,world,x,y,dx,dy,distance){
  // Keep an object's own occupied footprint unshaded. Three parallel samples
