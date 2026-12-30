@@ -207,3 +207,8 @@ RimWorld is the primary visual reference for the world shading system. Keep top-
 
 
 **Lighting implementation status:** The experimental dynamic-lighting pass is temporarily disconnected from runtime while its main-thread cost and failure isolation are addressed. RimWorld remains the shading reference; do not replace the restrained style with dramatic or cinematic lighting when the pass is reintroduced.
+
+
+## Wall silhouette readability
+
+Timber wall atlas cells retain their existing auto-connection selection and rotation. Render a restrained, crisp near-black silhouette just outside the sprite alpha, then draw the original cell over it. The outline must follow each cell's actual transparent silhouette so straight runs, ends, corners, and junctions connect cleanly; avoid a generic square tile border. Keep the outline thin and stable across zoom levels.
