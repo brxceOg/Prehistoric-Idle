@@ -1,0 +1,46 @@
+# CRAGHOLD Performance Standard
+
+**Priority:** Permanent top-level priority and release requirement  
+**Primary target:** iPhone Safari; desktop remains supported where practical
+
+CRAGHOLD should feel immediate and consistently smooth. Performance is part of the core game experience, not optional polish. A literal promise of zero dropped frames on every device is not technically possible, but avoidable lag, long main-thread stalls, and performance regressions are defects that must be addressed before a feature is considered complete.
+
+## Non-negotiable rules
+
+- Aim for a stable 60 FPS presentation on supported devices, with responsive pan, pinch, selection, and placement.
+- Keep simulation cadence independent from render cadence. AI, pathfinding, needs, and job assignment must not run more often than gameplay requires.
+- Keep camera presentation and sprite animation responsive without making every subsystem run at display refresh rate.
+- Cache static terrain, immutable artwork composites, and derived data. Never rebuild static layers during ordinary camera movement.
+- Cull off-screen world objects before drawing or processing them.
+- Keep dynamic lighting independent from simulation, cached, and bounded to its intended refresh cadence (about 10 Hz). Never run a full lighting pass from villager updates.
+- Avoid allocations inside per-pixel and other high-frequency loops. Precompute constants shared by an entire frame.
+- Bound raycasts, pathfinding, scans, and other work over world-sized collections. Reuse indexes/caches where practical.
+- Update DOM inspection panels only when displayed values change, and avoid repeated layout/style writes every animation frame.
+- Pause expensive work when the document is hidden. Resume without a catch-up spike.
+- Preserve approved art, shadows, construction, animations, controls, save compatibility, and gameplay behavior while optimizing implementation. Do not solve performance by silently removing features or lowering visual quality.
+- Consider CPU, memory, battery, device temperature, and garbage-collection pressure for every new feature.
+
+## Current optimization pass
+
+The code-path audit found that the main loop was running villager AI/pathfinding and inspection-panel updates on every animation frame, while the lighting pass also allocated sample arrays and repeated frame-wide calculations inside its per-pixel loop.
+
+This pass:
+- Moves villager simulation to a bounded 30 Hz fixed step while keeping camera follow and world rendering on requestAnimationFrame.
+- Limits selected-villager and selected-storage inspection DOM refreshes to 4 Hz; values still update when their displayed rounded values change.
+- Removes per-pixel sample-array allocation from object-shadow sampling.
+- Reduces object-shadow ray oversampling while retaining three weighted parallel samples and the existing 1/5-resolution lighting surface.
+- Calculates sun direction, ambient light, and the dawn/dusk shadow envelope once per lighting refresh instead of once per output pixel.
+- Keeps the lighting overlay cached and independently refreshed; existing shadows, light sources, and visual systems remain enabled.
+
+## Validation checklist for every performance-sensitive change
+
+1. Compare before/after frame-time behavior on a representative iPhone Safari device, not only desktop.
+2. Test camera pan, pinch zoom, selection/follow, construction previews, dense vegetation, storage rooms, multiple villagers, and lighting/shadows together.
+3. Check both a quiet settlement and a worst-case dense/active scene.
+4. Confirm that simulation speed, pause, sleeping time acceleration, needs, work progress, and save behavior remain correct.
+5. Confirm no new long tasks, runaway allocations, unbounded loops, or background-tab catch-up spikes.
+6. Record what was actually tested. Never claim a device/browser performance test that was not performed.
+
+## Ongoing policy
+
+Every future CRAGHOLD task must treat performance as a first-class constraint. If a feature introduces lag, optimize it before adding more complexity. Revisit hot paths as the world, villager count, construction count, and visual effects grow.
