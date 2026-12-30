@@ -31,6 +31,21 @@ function blockedOnRay(blocked,world,x,y,dx,dy,distance){
  }
  return false;
 }
+function pawnBlocksRay(pawns,x,y,dx,dy,distance){
+ const length=Math.hypot(dx,dy)||1,rayX=dx/length,rayY=dy/length;
+ for(const pawn of pawns){
+  const offsetX=pawn.x-x,offsetY=pawn.y-y;
+  const along=offsetX*rayX+offsetY*rayY;
+  // Begin just beyond the pawn's ground footprint, then project its shadow
+  // a short distance away from the sun. The continuous coordinates prevent
+  // the shadow from snapping to whole grid cells while the pawn walks.
+  if(along<.17||along>distance)continue;
+  const across=Math.abs(offsetX*rayY-offsetY*rayX);
+  const width=.19*(1-.12*along/distance);
+  if(across<=width)return true;
+ }
+ return false;
+}
 function visibleLights(world,camera,width,height,time=0){
  const lights=[];
  for(const building of world.buildings||[]){
@@ -57,11 +72,12 @@ function getSurface(canvas){
  }
  return cache;
 }
-export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
+export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[]){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(!width||!height)return;
  const cache=getSurface(canvas),now=performance.now();
- const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(now/100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length].join(":");
+ const pawnKey=(villagers||[]).map(v=>v.action==="sleep"&&v.job?.sleepingMatId?"":`${Math.round((v.x||0)*20)},${Math.round((v.y||0)*20)}`).join(";");
+ const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(now/100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length,pawnKey].join(":");
  // Rebuild at ~10 Hz; the base world continues to render at full frame rate.
  if(cache.last===0||now-cache.last>95||cache.key!==key){
   const scale=5,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
@@ -71,6 +87,11 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
   cache.ctx.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,sw,sh);
   const image=cache.ctx.getImageData(0,0,sw,sh),pixels=image.data;
   const blocked=blockerGrid(world),lights=visibleLights(world,camera,width,height,time);
+  const viewLeft=camera.x/TILE_SIZE-1.5,viewTop=camera.y/TILE_SIZE-1.5;
+  const viewRight=(camera.x+width/camera.zoom)/TILE_SIZE+1.5,viewBottom=(camera.y+height/camera.zoom)/TILE_SIZE+1.5;
+  const pawnCasters=(villagers||[]).filter(v=>!(v.action==="sleep"&&v.job?.sleepingMatId)&&
+   v.x>=viewLeft&&v.x<=viewRight&&v.y>=viewTop&&v.y<=viewBottom)
+   .map(v=>({x:v.x,y:v.y+.255}));
   const {daylight,twilight}=getDaylightLevel(world.gameTimeTicks);
   const {minuteOfDay}=getClockParts(world.gameTimeTicks),hour=minuteOfDay/60;
   const sunAngle=((hour-6)/12)*Math.PI;
@@ -93,7 +114,9 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
    // daylight cutoff. They soften from 18:00 through 21:00 and return from
    // 04:30 through 06:00, avoiding a hard disappearance at the daylight edge.
    const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/3);
-   const shadow=shadowStrength>.003&&blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
+   const objectShadow=shadowStrength>.003&&blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
+   const pawnShadow=shadowStrength>.003&&pawnBlocksRay(pawnCasters,wx,wy,sunX,sunY*.72,1.8);
+   const shadow=objectShadow||pawnShadow;
    sunShadow=shadow?shadowStrength:0;
    if(daylight>.015){
     // Compress the cast-shadow reach vertically while preserving its horizontal reach.
