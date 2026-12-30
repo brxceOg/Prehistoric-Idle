@@ -27,9 +27,9 @@ CRAGHOLD should feel immediate and consistently smooth. Performance is part of t
 The code-path audit found that the main loop was running villager AI/pathfinding and inspection-panel updates on every animation frame, while the lighting pass also allocated sample arrays and repeated frame-wide calculations inside its per-pixel loop.
 
 This pass:
-- Moves villager simulation to a bounded 30 Hz fixed step while keeping camera follow and world rendering on requestAnimationFrame.
+- Moves villager simulation to a bounded 30 Hz fixed step while keeping camera follow and world rendering on requestAnimationFrame; interpolates villager sprites, selected route origins, camera follow, and pawn-shadow casters between steps to avoid visible 30 Hz movement on a 60 Hz display.
 - Limits selected-villager and selected-storage inspection DOM refreshes to 4 Hz; values still update when their displayed rounded values change.
-- Removes per-pixel sample-array and RGB-tint-array allocations from the lighting pass.
+- Removes per-pixel sample-array and RGB-tint-array allocations from the lighting pass, plus recurring per-object render arrays/temporary copies in the construction renderer.
 - Reduces object-shadow ray oversampling while retaining three weighted parallel samples and the existing 1/5-resolution lighting surface.
 - Calculates sun direction, ambient light, and the dawn/dusk shadow envelope once per lighting refresh instead of once per output pixel.
 - Keeps the lighting overlay cached and independently refreshed; existing shadows, light sources, and visual systems remain enabled.
