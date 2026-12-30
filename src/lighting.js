@@ -54,7 +54,7 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(!width||!height)return;
  const cache=getSurface(canvas),now=performance.now();
- const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length].join(":");
+ const key=[Math.round(camera.x*2),Math.round(camera.y*2),Math.round(camera.zoom*100),Math.floor(now/100),Math.floor(world.gameTimeTicks/90),world.nodes?.length,world.buildings?.length,world.construction?.walls?.length].join(":");
  // Rebuild at ~10 Hz; the base world continues to render at full frame rate.
  if(cache.last===0||now-cache.last>95||cache.key!==key){
   const scale=6,sw=Math.max(1,Math.ceil(width/scale)),sh=Math.max(1,Math.ceil(height/scale));
