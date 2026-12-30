@@ -222,3 +222,8 @@ Directional cast shadows use a shorter ray reach and reduced opacity so they rem
 ## Ground and carried item grounding
 
 Storage/ground item sprites sit horizontally centered on a consistent lower-tile baseline, with their bottom edge close to the tile's lower edge so they read as resting on the terrain. Apply a thin, restrained near-black outline by drawing the sprite's actual alpha silhouette at small cardinal offsets before its original pixels; never add a rectangular tile border. Wood bundles retain their established size, while berry clusters and stones are slightly smaller and remain proportionally scaled. Carried items reuse these same outlined sprites near the facing-side hand position, with no ground-baseline offset; keep them visibly floating beside the body and smaller than the pawn. Preserve crisp rendering and the existing item art.
+
+
+## Gradual dawn/dusk cast-shadow fade
+
+Directional cast shadows should not disappear at the instant global daylight begins fading. Give them an independent smooth transition: full daytime definition, gradual softening through dusk until 21:00, and gradual return through dawn from 04:30 to 06:00. Preserve the compact ray reach, subtle opacity, grounded origin, and existing restrained RimWorld-like shading. Do not alter the broader day/night color transition or campfire illumination.
