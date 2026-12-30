@@ -196,3 +196,6 @@ When a settler sleeps on a completed mat, do not draw a full-body sleeping sprit
 
 
 Sleeping head orientation refinement: rotate the head cutout 90 degrees so it reads as a person lying along the mat rather than an upright portrait/selection marker. The rotation must point the crown inward toward the covered body and reverse at the opposite end of the mat. Keep the head anchored at the mat end and retain the directional/species-specific source cutout.
+
+
+Settler scale refinement: render the current static cave-person bodies at a 48 px reference height (slightly smaller than the previous 52 px), keeping crisp pixel-art rendering and existing proportions. This changes sprite presentation only, not world-space footprint or gameplay interaction. Desktop camera input includes pointer-anchored mouse-wheel/trackpad zoom and keyboard zoom; mobile retains one-finger pan and two-finger pinch.
