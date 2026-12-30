@@ -223,3 +223,10 @@ The final male and female character visuals now use `IMG_1766.jpeg` and `IMG_176
 ## 18. Physical carried-item rendering
 
 A villager with `action === "carry"` displays the matching existing ground/storage item sprite (`wood`, `stone`, or `food`) floating close to the hand side of the body. Use the same keyed sprite assets as ground stacks, preserve aspect ratio, and adjust the small screen-space offset for the villager's cardinal facing. This is presentation only: do not alter job phases, reservations, resource counts, save data, or carry timing. Legacy carrying animation atlases remain unused.
+
+
+## 19. Sleeping-mat rendering correction and tucked-in sleep presentation
+
+The sleeping-mat artwork (`IMG_1753.jpeg`) is a four-column, single-row atlas. Each cell uses one quarter of the decoded width and the entire decoded height. Asset loading must preserve this full cell height; the former quarter-height crop removed nearly all of the mat artwork. Keep all four variants and the saved furniture variant/rotation behavior intact. Furniture remains walkable and non-colliding.
+
+Settlers sleeping on a completed mat render only a head cutout from the corresponding directional row of their current static base-body sheet. The head is positioned at the appropriate end of the mat along its long axis, and its direction follows the mat's horizontal or vertical orientation. Do not render the old full-body sleeping animation or load obsolete sleep atlases. Settlers sleeping without a mat retain the compact static-body representation. This is a renderer/asset change only: preserve sleep job assignment, mat reservations, automatic night routine, rest tendencies, hunger behavior, recovery rates, room bonuses, and all existing save records.
