@@ -129,7 +129,9 @@ function gameLoop(time){
   // Keep AI/pathfinding and needs updates on a bounded 30 Hz simulation clock.
   // Rendering and camera follow remain on requestAnimationFrame for fluid input.
   simulationAccumulator=Math.min(.15,simulationAccumulator+elapsedDt);
-  while(simulationAccumulator>=SIMULATION_STEP){
+  // Never run multiple AI/pathfinding steps in one display frame. Carry a
+  // bounded backlog forward and let it recover over subsequent frames.
+  if(simulationAccumulator>=SIMULATION_STEP){
    const sleepTimeMultiplier=areAllVillagersSleeping(villagers)?4:1;
    const simulationDt=SIMULATION_STEP*simulationSpeed*sleepTimeMultiplier;
    world.gameTimeTicks=(Number(world.gameTimeTicks)||START_TIME_TICKS)+simulationDt*TICKS_PER_SECOND;
