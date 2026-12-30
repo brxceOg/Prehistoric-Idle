@@ -218,3 +218,8 @@ Grid pathfinding remains authoritative for walkability and route selection, but 
 ## 17. Replacement cave-person base sprites
 
 The final male and female character visuals now use `IMG_1766.jpeg` and `IMG_1767.jpeg`; these supersede the previous draft sheets. Each atlas has four cardinal-direction rows with repeated static columns. Load one keyed full-cell crop per direction, preserving the cell pivot and deriving crop dimensions from the decoded sheet. The replacement bodies are the only character artwork; do not load or render legacy movement, carry, work, eat, rear-view, or sleep animation atlases. Keep villager movement, work, carry, eat, and sleep simulation behavior intact, but represent those actions without the obsolete animated body sheets.
+
+
+## 18. Physical carried-item rendering
+
+A villager with `action === "carry"` displays the matching existing ground/storage item sprite (`wood`, `stone`, or `food`) floating close to the hand side of the body. Use the same keyed sprite assets as ground stacks, preserve aspect ratio, and adjust the small screen-space offset for the villager's cardinal facing. This is presentation only: do not alter job phases, reservations, resource counts, save data, or carry timing. Legacy carrying animation atlases remain unused.
