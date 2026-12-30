@@ -55,19 +55,12 @@ function drawNode(ctx,node,sx,sy,size,assets){
  const y=sy+size-height*.88;
  ctx.drawImage(sprite,Math.round(x),Math.round(y),Math.round(width),Math.round(height));
 }
-function drawWallCell(ctx,sprite,x,y,size,rotation=0){
+function drawWallCell(ctx,sprite,x,y,size){
  if(!sprite)return;
- // Each pre-fitted linked-atlas variant is drawn once into one grid tile.
- ctx.save();
- if(rotation){
-  ctx.translate(x+size/2,y+size/2);
-  ctx.rotate(rotation*Math.PI/2);
-  ctx.drawImage(sprite,-size/2,-size/2,size,size);
- }else{
-  const dx=Math.round(x),dy=Math.round(y),dw=Math.round(size),dh=Math.round(size);
-  ctx.drawImage(sprite,dx,dy,dw,dh);
- }
- ctx.restore();
+ // Every authored connection variant is drawn once into one square grid tile.
+ // Never rotate finished 2.5D wall art: its top cap and lit front face are directional.
+ const dx=Math.round(x),dy=Math.round(y),dw=Math.round(size),dh=Math.round(size);
+ ctx.drawImage(sprite,dx,dy,dw,dh);
 }
 // Draw a restrained near-black silhouette just outside a sprite's alpha.
 // The four small offsets follow the real cutout shape; no tile-sized frame is added.
