@@ -189,30 +189,29 @@ function drawFoundation(ctx,tile,camera,size,assets,world,indexes){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
  const {surface,sourceRect}=foundationSurfaceForTile(tile,assets,indexes);
  if(tile.state==="demolition-planned"){
-  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size,sourceRect);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes,sourceRect);
   ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
  }
  if(tile.state==="planned"||tile.state==="draft"){
   ctx.save();ctx.globalAlpha=.54;
-  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size,sourceRect);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   ctx.restore();
   const delivered=tile.deliveredMaterials?.wood||0,required=tile.requiredMaterials?.wood||2,barW=size*.62,barH=Math.max(2,size*.07),barX=sx+(size-barW)/2,barY=sy+size*.82;
   ctx.save();ctx.fillStyle="#302a20cc";ctx.fillRect(barX,barY,barW,barH);ctx.fillStyle="#d7aa63";ctx.fillRect(barX,barY,barW*Math.min(1,delivered/required),barH);ctx.restore();return;
  }
  if(tile.state==="building"){
-  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
-  drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes);
+  if(surface)drawFoundationSurface(ctx,surface,sx,sy,size,sourceRect);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
+  drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes,sourceRect);
   const progress=Math.max(0,Math.min(1,tile.constructionProgress||0));
   ctx.save();ctx.fillStyle="#20291f99";ctx.fillRect(sx,sy,size,size*(1-progress));
   ctx.strokeStyle="#e6c58a";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);
   ctx.fillStyle="#f0d49a";ctx.fillRect(sx+size*.12,sy+size*(1-progress),size*.76,Math.max(1,size*.06));
   ctx.restore();return;
  }
- const finishedSurface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
- if(finishedSurface)drawFoundationSurface(ctx,finishedSurface,sx,sy,size);
+ if(surface)drawFoundationSurface(ctx,surface,sx,sy,size,sourceRect);
  else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#67482f";ctx.lineWidth=Math.max(1,camera.zoom);ctx.strokeRect(sx+1,sy+1,size-2,size-2);}
- drawFoundationWallAprons(ctx,tile,sx,sy,size,finishedSurface,camera,world,indexes);
+ drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes,sourceRect);
 }
 function drawDoorSprite(ctx,door,sx,sy,size,assets,construction,alpha=1,time=0,villagers=[],indexes){
  const horizontal=door.orientation==="horizontal";
