@@ -89,11 +89,15 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0){
    const sx=camera.x+(x+.5)/sw*width/camera.zoom,sy=camera.y+(y+.5)/sh*height/camera.zoom;
    const wx=sx/TILE_SIZE,wy=sy/TILE_SIZE;
    let light=ambient,sunShadow=0;
+   // Cast shadows have their own dawn/dusk envelope rather than sharing the
+   // daylight cutoff. They soften from 18:00 through 21:00 and return from
+   // 04:30 through 06:00, avoiding a hard disappearance at the daylight edge.
+   const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/3);
+   const shadow=shadowStrength>.003&&blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
+   sunShadow=shadow?shadowStrength:0;
    if(daylight>.015){
     // Compress the cast-shadow reach vertically while preserving its horizontal reach.
     // This keeps large tree/building shadows from dominating the top-down view.
-    const shadow=blockedOnRay(blocked,world,wx,wy,sunX,sunY*.72,5.5);
-    sunShadow=shadow?daylight:0;
     const diffuse=Math.max(0,nx*(-sunX)+ny*(-sunY)+nz*.72);
     light+=daylight*(shadow?0:.30)*(.52+diffuse*.48);
    }
