@@ -206,9 +206,14 @@ Settler scale refinement: render the current static cave-person bodies at a 48 p
 RimWorld is the primary visual reference for the world shading system. Keep top-down material shading practical and restrained: subtle directional surface definition, readable contact/directional shadows, and warm local lights that preserve sprite silhouettes and the established earthy palette. Avoid glossy 3D-style specular, exaggerated bloom, volumetric fog, cinematic contrast, or dramatic light shafts. The first runtime pass derives a low-resolution screen-space normal field from the rendered scene's luminance gradients and combines it with tile-aware raycast shadows from trees, rocks, completed structures, walls, and campfires. Existing art remains the source of truth; do not recolor, replace, or redraw approved sprite sheets to force the lighting effect. Future authored normal maps should be optional material enhancements layered on top of this generated baseline.
 
 
-**Lighting implementation status:** The experimental dynamic-lighting pass is temporarily disconnected from runtime while its main-thread cost and failure isolation are addressed. RimWorld remains the shading reference; do not replace the restrained style with dramatic or cinematic lighting when the pass is reintroduced.
+**Lighting implementation status:** The dynamic-lighting pass is active in the world renderer with a cached, throttled update. Keep cast shadows compact and relatively thin. Shadows must begin immediately outside the casting object's occupied footprint, not appear detached or drift from its base; do not shade an object's own occupied cell as its cast shadow. RimWorld remains the shading reference; keep the result restrained and readable.
 
 
 ## Wall silhouette readability
 
 Timber wall atlas cells retain their existing auto-connection selection and rotation. Render a restrained, crisp near-black silhouette just outside the sprite alpha, then draw the original cell over it. The outline must follow each cell's actual transparent silhouette so straight runs, ends, corners, and junctions connect cleanly; avoid a generic square tile border. Keep the outline thin and stable across zoom levels.
+
+
+## Cast-shadow proportion and grounding refinement
+
+Directional cast shadows use a shorter ray reach and reduced opacity so they remain secondary to the objects that create them. Compress the vertical ray component slightly more than before while preserving horizontal reach. When testing a ray, ignore the sample's own occupied tile: the object itself is not part of its cast shadow, and the shadow should begin directly beyond the object's footprint/base. Keep this tile-aware origin behavior consistent for trees, rocks, completed buildings, walls, and closed doors.
