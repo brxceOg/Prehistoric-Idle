@@ -346,6 +346,20 @@ function drawSettlers(ctx,camera,villagers,assets,time){
    const scale=size/frame.height,drawWidth=frame.width*scale,drawHeight=frame.height*scale;
    ctx.drawImage(frame,sx-drawWidth/2,sy-drawHeight/2,drawWidth,drawHeight);
   }
+  // Reuse the keyed ground/storage item artwork for a small held-item sprite.
+  // This is presentation only; carry jobs and resource accounting stay intact.
+  const heldItem=villager.action==="carry"?assets.storageItems?.[villager.carryType]:null;
+  if(heldItem){
+   const itemMax=16*camera.zoom;
+   const itemScale=Math.min(itemMax/heldItem.width,itemMax/heldItem.height);
+   const itemWidth=heldItem.width*itemScale,itemHeight=heldItem.height*itemScale;
+   const handOffsets={south:[size*.22,size*.02],north:[size*.22,-size*.13],west:[-size*.27,size*.02],east:[size*.27,size*.02]};
+   const [offsetX,offsetY]=handOffsets[facing]||handOffsets.south;
+   ctx.save();
+   ctx.shadowColor="#17130d99";ctx.shadowBlur=Math.max(1,camera.zoom*2);
+   ctx.drawImage(heldItem,sx+offsetX-itemWidth/2,sy+offsetY-itemHeight/2,itemWidth,itemHeight);
+   ctx.restore();
+  }
  }
 }
 const terrainCache = new WeakMap();
