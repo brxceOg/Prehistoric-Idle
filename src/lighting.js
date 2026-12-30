@@ -147,7 +147,10 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
   const shadowRayLength=Math.hypot(sunX,sunY*.72)||1;
   const shadowRayX=sunX/shadowRayLength,shadowRayY=sunY*.72/shadowRayLength;
   const ambient=.30+daylight*.58;
-  const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/1.5);
+  // Keep directional cast shadows at full strength through 7:00 PM. Fade
+  // independently of the broader 6:00 PM daylight transition, reaching zero
+  // at 9:00 PM; dawn recovery remains 4:30–6:00 AM.
+  const shadowStrength=smooth((hour-4.5)/1.5)*smooth((21-hour)/2);
   const output=cache.outputImage,data=output.data;
   const luminance=cache.luminance;
   for(let i=0,p=0;i<pixels.length;i+=4,p++)luminance[p]=(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;
