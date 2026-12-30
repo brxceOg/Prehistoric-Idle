@@ -1,3 +1,4 @@
+import{renderDynamicLighting}from"./lighting.js";
 import{TILE_SIZE,WORLD_SIZE,cellAt,validateFootprint,ensureConstructionLayer,foundationAt,validateWallPlacement,validateDoorPlacement,findEnclosedRoomAt,validateFurniturePlacement}from"./world.js";
 export const BUILDINGS=[
 {id:"lean-to",name:"Lean-to Shelter",detail:"A simple place to sleep · 3 × 2",icon:"⌂",width:3,height:2,cost:{wood:8},color:"#a87845"},
@@ -554,5 +555,9 @@ export function renderWorld(ctx,canvas,camera,world,preview,assets,time=0,villag
    drawBuilding(ctx,{type:d.id,x:preview.x,y:preview.y,width:w/tileScreen,height:h/tileScreen,rotation:preview.rotation||0,state:"planned",requiredMaterials:{}},d,camera,tileScreen,assets);
   }
  }
+
+ // Apply atmospheric shading to the completed world pass, before the DOM-based HUD.
+ // The lighting module throttles its cached raycast/normal pass independently of simulation.
+ renderDynamicLighting(ctx,canvas,camera,world,time);
 
 }
