@@ -60,7 +60,7 @@ function drawWallCell(ctx,sprite,x,y,size,rotation=0){
  // Preserve the atlas cell's original alignment, but enlarge the complete
  // cell uniformly so the timber fills more of the tile. Clip at the grid
  // boundary: beam ends meet their neighbors without spilling over them.
- const scale=1.5,drawSize=size*scale,offset=(drawSize-size)/2;
+ const scale=2,drawSize=size*scale;
  ctx.save();
  ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip();
  ctx.translate(x+size/2,y+size/2);
@@ -145,18 +145,30 @@ function drawFurniture(ctx,item,camera,size,assets){
  ctx.restore();
 }
 
-function drawFoundationSurface(ctx,surface,x,y,size){
+function drawFoundationSurface(ctx,surface,x,y,size,sourceRect=null){
  if(!surface)return;
- // Woven thatch is a fine photographic texture, not pixel art. Smooth only
- // this material while the camera scales it, avoiding harsh shimmer/aliasing
- // at fractional pinch-zoom levels without softening the rest of the game.
+ // A connected run of foundations is one continuous woven surface. Each
+ // tile samples its portion of the same component-wide image, rather than
+ // drawing an independently repeated square texture at every grid cell.
  ctx.save();
  ctx.imageSmoothingEnabled=true;
  ctx.imageSmoothingQuality="high";
- ctx.drawImage(surface,x,y,size,size);
+ if(sourceRect)ctx.drawImage(surface,sourceRect.x,sourceRect.y,sourceRect.width,sourceRect.height,x,y,size,size);
+ else ctx.drawImage(surface,x,y,size,size);
  ctx.restore();
 }
-function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes){
+function foundationSurfaceForTile(tile,assets,indexes){
+ const group=indexes.foundationGroupByCell.get(tile.y*indexes.worldWidth+tile.x);
+ if(!group)return {surface:assets?.ground?.[1]?.[((tile.x*7+tile.y*13)>>>0)%4],sourceRect:null};
+ const surface=group.surface;
+ if(!surface)return {surface:null,sourceRect:null};
+ const cellX=tile.x-group.minX,cellY=tile.y-group.minY;
+ return {surface,sourceRect:{
+  x:surface.width*cellX/group.width,y:surface.height*cellY/group.height,
+  width:surface.width/group.width,height:surface.height/group.height
+ }};
+}
+function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes,sourceRect=null){
  for(const neighbor of FOUNDATION_WALL_NEIGHBORS){
   const wall=indexes.wallByCell.get((tile.y+neighbor.y)*world.width+tile.x+neighbor.x);
   if(!wall||!["building","completed","demolition-planned"].includes(wall.state))continue;
@@ -168,29 +180,26 @@ function drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,index
   else if(neighbor.side==="west")clipW=size/2;
   else{clipX+=size/2;clipW=size/2;}
   ctx.save();ctx.beginPath();ctx.rect(clipX,clipY,clipW,clipH);ctx.clip();
-  if(surface)drawFoundationSurface(ctx,surface,wx,wy,size);
+  if(surface)drawFoundationSurface(ctx,surface,wx,wy,size,sourceRect);
   else{ctx.fillStyle="#9b7047";ctx.fillRect(wx,wy,size,size);}
   ctx.restore();
  }
 }
 function drawFoundation(ctx,tile,camera,size,assets,world,indexes){
  const sx=Math.round((tile.x*TILE_SIZE-camera.x)*camera.zoom),sy=Math.round((tile.y*TILE_SIZE-camera.y)*camera.zoom);
+ const {surface,sourceRect}=foundationSurfaceForTile(tile,assets,indexes);
  if(tile.state==="demolition-planned"){
-  const choices=assets?.ground?.[1],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
   if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
-  drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes);
+  drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes,sourceRect);
   ctx.save();ctx.fillStyle="#b94f3c55";ctx.fillRect(sx,sy,size,size);ctx.strokeStyle="#f18b72";ctx.lineWidth=Math.max(2,camera.zoom*2);ctx.beginPath();ctx.moveTo(sx+size*.2,sy+size*.2);ctx.lineTo(sx+size*.8,sy+size*.8);ctx.moveTo(sx+size*.8,sy+size*.2);ctx.lineTo(sx+size*.2,sy+size*.8);ctx.stroke();ctx.strokeRect(sx+1,sy+1,size-2,size-2);ctx.restore();return;
  }
  if(tile.state==="planned"||tile.state==="draft"){
-  const choices=assets?.ground?.[1],surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
   ctx.save();ctx.globalAlpha=.54;
   if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   ctx.restore();
   const delivered=tile.deliveredMaterials?.wood||0,required=tile.requiredMaterials?.wood||2,barW=size*.62,barH=Math.max(2,size*.07),barX=sx+(size-barW)/2,barY=sy+size*.82;
   ctx.save();ctx.fillStyle="#302a20cc";ctx.fillRect(barX,barY,barW,barH);ctx.fillStyle="#d7aa63";ctx.fillRect(barX,barY,barW*Math.min(1,delivered/required),barH);ctx.restore();return;
  }
- const choices=assets?.ground?.[1];
- const surface=choices?.[((tile.x*7+tile.y*13)>>>0)%Math.max(1,choices.length)];
  if(tile.state==="building"){
   if(surface)drawFoundationSurface(ctx,surface,sx,sy,size);else{ctx.fillStyle="#9b7047";ctx.fillRect(sx,sy,size,size);}
   drawFoundationWallAprons(ctx,tile,sx,sy,size,surface,camera,world,indexes);
@@ -409,7 +418,31 @@ function getConstructionRenderIndexes(construction,worldWidth){
  const cached=constructionRenderIndexes.get(construction);
  if(cached&&cached.walls===walls&&cached.wallDrafts===wallDrafts&&cached.doorDrafts===doorDrafts&&
   cached.wallCount===walls.length&&cached.wallDraftCount===wallDrafts.length&&cached.doorDraftCount===doorDrafts.length&&cached.doorCount===doorCount&&cached.worldWidth===worldWidth)return cached.indexes;
- const indexes={worldWidth,wallByCell:new Map(),doorByCell:new Map()};
+ const indexes={worldWidth,wallByCell:new Map(),doorByCell:new Map(),foundationGroupByCell:new Map()};
+ // Treat every orthogonally connected floor/foundation run as one surface.
+ // This is presentation-only: grid occupancy, costs, construction jobs, and
+ // room/storage records remain one tile per cell.
+ const floorTiles=[...(construction.foundations||[]),...(construction.foundationDrafts||[]),...(construction.floors||[])];
+ const floorByCell=new Map(floorTiles.map(tile=>[tile.y*worldWidth+tile.x,tile]));
+ const unseen=new Set(floorByCell.keys());
+ while(unseen.size){
+  const first=unseen.values().next().value,queue=[first],members=[];unseen.delete(first);
+  let minX=worldWidth,maxX=0,minY=worldWidth,maxY=0;
+  for(let head=0;head<queue.length;head++){
+   const key=queue[head],tile=floorByCell.get(key);if(!tile)continue;
+   members.push(tile);minX=Math.min(minX,tile.x);maxX=Math.max(maxX,tile.x);minY=Math.min(minY,tile.y);maxY=Math.max(maxY,tile.y);
+   for(const next of [key-1,key+1,key-worldWidth,key+worldWidth]){
+    if(!unseen.has(next))continue;
+    const candidate=floorByCell.get(next);
+    if(!candidate||Math.abs(candidate.x-tile.x)+Math.abs(candidate.y-tile.y)!==1)continue;
+    unseen.delete(next);queue.push(next);
+   }
+  }
+  const width=maxX-minX+1,height=maxY-minY+1,anchor=members.reduce((best,tile)=>tile.y<best.y||tile.y===best.y&&tile.x<best.x?tile:best,members[0]);
+  const choices=assets?.ground?.[1]||[],surface=choices.length?choices[((anchor.x*7+anchor.y*13)>>>0)%choices.length]:null;
+  const group={minX,minY,width,height,surface};
+  for(const tile of members)indexes.foundationGroupByCell.set(tile.y*worldWidth+tile.x,group);
+ }
  for(const wall of walls)indexes.wallByCell.set(wall.y*worldWidth+wall.x,wall);
  for(const wall of wallDrafts)if(!indexes.wallByCell.has(wall.y*worldWidth+wall.x))indexes.wallByCell.set(wall.y*worldWidth+wall.x,wall);
  const indexDoor=door=>{
