@@ -233,3 +233,8 @@ Settlers sleeping on a completed mat render only a head cutout from the correspo
 
 
 Sleeping head orientation refinement: the mat head cutout is drawn rotated 90 degrees from its upright character presentation, with opposite rotation at opposite ends so the crown points inward along the bedding. This is a render-only adjustment and does not change sleep simulation or furniture data.
+
+
+## Desktop camera controls and settler scale refinement
+
+Desktop camera navigation supports mouse-wheel zoom anchored at the pointer, trackpad pinch/zoom wheel events, click-drag panning, and keyboard zoom (`+`/`=` to zoom in, `-` to zoom out, `0` to restore 1×). Normalize wheel deltas across pixel, line, and page modes. Keep canvas pointer-based one-finger pan and two-finger pinch for touch devices, and keep browser page zoom/scroll from taking over the game surface. Camera zoom limits are 0.45×–2.8×. Settler body rendering uses a 48 px reference height instead of 52 px; this is visual only and does not alter grid occupancy, pathfinding, collision, selection logic, or simulation.
