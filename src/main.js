@@ -83,9 +83,11 @@ function findVillagerAt(point){
  }
  return nearest;
 }
-function updateCameraFollow(dt){
+function updateCameraFollow(dt,renderAlpha=1){
  const villager=selectedVillager();if(!villager||performance.now()<followResumeAt)return;
- const targetX=villager.x*32-camera.width/(2*camera.zoom),targetY=villager.y*32-camera.height/(2*camera.zoom);
+ const worldX=Number.isFinite(villager.renderPrevX)?villager.renderPrevX+(villager.x-villager.renderPrevX)*renderAlpha:villager.x;
+ const worldY=Number.isFinite(villager.renderPrevY)?villager.renderPrevY+(villager.y-villager.renderPrevY)*renderAlpha:villager.y;
+ const targetX=worldX*32-camera.width/(2*camera.zoom),targetY=worldY*32-camera.height/(2*camera.zoom);
  const blend=1-Math.exp(-7*Math.max(0,dt));
  camera.x+=(targetX-camera.x)*blend;camera.y+=(targetY-camera.y)*blend;
 }
@@ -148,13 +150,14 @@ function gameLoop(time){
  }else simulationAccumulator=0;
  if(resourcesDirty&&time-lastResourceDisplayAt>=500){updateResources();resourcesDirty=false;lastResourceDisplayAt=time;}
  if(time-lastGameClockDisplayAt>=250){updateGameClock();lastGameClockDisplayAt=time;}
- updateCameraFollow(frameDt);
+ const renderAlpha=simulationPaused?1:Math.min(1,simulationAccumulator/SIMULATION_STEP);
+ updateCameraFollow(frameDt,renderAlpha);
  if(time-lastInspectionUpdateAt>=250){
   if(selectedVillager())updateVillagerPanel();
   if(selectedGroundItem)updateGroundItemPanel();
   lastInspectionUpdateAt=time;
  }
- renderWorld(ctx,canvas,camera,world,currentPreview(),assets,time,villagers,selectedGroundItem);
+ renderWorld(ctx,canvas,camera,world,currentPreview(),assets,time,villagers,selectedGroundItem,renderAlpha);
  requestAnimationFrame(gameLoop);
 }
 function startGameLoop(){if(loopActive)return;loopActive=true;lastFrameTime=0;simulationAccumulator=0;requestAnimationFrame(gameLoop);}
