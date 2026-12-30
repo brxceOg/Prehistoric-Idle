@@ -227,3 +227,8 @@ Storage/ground item sprites sit horizontally centered on a consistent lower-tile
 ## Gradual dawn/dusk cast-shadow fade
 
 Directional cast shadows should not disappear at the instant global daylight begins fading. Give them an independent smooth transition: full daytime definition, gradual softening through dusk until 21:00, and gradual return through dawn from 04:30 to 06:00. Preserve the compact ray reach, subtle opacity, grounded origin, and existing restrained RimWorld-like shading. Do not alter the broader day/night color transition or campfire illumination.
+
+
+## Cave-person grounding shadows
+
+Cave people should feel physically grounded in the world with a restrained, near-black oval shadow beneath their feet. Anchor it to each pawn's continuous world-space render position so it glides with the character, not to tile centers. Add only a slight directional stretch/offset that follows the sun through the day; fade the cast component gradually through dawn and dusk while retaining a faint contact shadow at night. Keep the shadow smaller and lighter than the character, beneath the body and selection ring, and avoid a hard outline or oversized dark blob. For settlers tucked beneath sleeping mats, do not draw a body shadow over the visible bedding/head-only presentation.
