@@ -190,29 +190,33 @@ function keyedCrop(image, sx, sy, sw, sh, trim = false, clearEnclosedMatte = fal
   return result;
 }
 /**
- * Build a slightly expanded timber silhouette behind each wall cell.
- * The original keyed sprite is still drawn on top at its exact 256 × 256
- * coordinates, so its grain, knots, and connection alignment stay intact.
+ * Fit the complete visible wall drawing to one square tile, like a linked
+ * wall-atlas cell: measure the keyed artwork bounds, then map that entire
+ * rectangle to the complete destination cell. No alpha dilation, duplicate
+ * layers, or tile-edge clipping. Every connection variant is fitted alone.
  */
-function buildWallRender(sprite) {
-  const backing = document.createElement("canvas");
-  backing.width = sprite.width;
-  backing.height = sprite.height;
-  const context = backing.getContext("2d");
-  context.imageSmoothingEnabled = false;
-  context.globalCompositeOperation = "destination-over";
-  const offsets = [-22, -11, 0, 11, 22];
-  const ordered = [];
-  for (const y of offsets) for (const x of offsets) {
-    if (x === 0 && y === 0) continue;
-    ordered.push([x, y]);
+function fitWallCellToTile(sprite) {
+  const width = sprite.width, height = sprite.height;
+  const context = sprite.getContext("2d", { willReadFrequently: true });
+  const pixels = context.getImageData(0, 0, width, height).data;
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (pixels[(y * width + x) * 4 + 3] <= 8) continue;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
   }
-  ordered.sort((a, b) => (b[0] * b[0] + b[1] * b[1]) - (a[0] * a[0] + a[1] * a[1]));
-  for (const [x, y] of ordered) context.drawImage(sprite, x, y);
-  context.globalCompositeOperation = "source-over";
-  // Preserve every original grain/detail pixel as the top visible layer.
-  context.drawImage(sprite, 0, 0);
-  return backing;
+  if (right < left || bottom < top) return sprite;
+  const fitted = document.createElement("canvas");
+  fitted.width = width;
+  fitted.height = height;
+  const target = fitted.getContext("2d");
+  target.imageSmoothingEnabled = true;
+  target.imageSmoothingQuality = "high";
+  target.drawImage(sprite, left, top, right - left + 1, bottom - top + 1,
+    0, 0, width, height);
+  return fitted;
 }
 
 function directionalFrames(image, clearEnclosedMatte = false, trim = false) {
@@ -275,9 +279,8 @@ export async function loadGameAssets() {
   const wallCells = Array.from({ length: 4 }, (_, row) =>
     Array.from({ length: 4 }, (_, col) => {
       const cell = keyedCrop(walls, col * 256, row * 256, 256, 256, false);
-      // Expand only a backing silhouette; preserve the original atlas cell.
-      cell.wallRender = buildWallRender(cell);
-      return cell;
+      // Each complete visible atlas variant fills one square tile.
+      return fitWallCellToTile(cell);
     })
   );
   // The natural-resource sheets are 4 × 4 atlases: rows are visual
