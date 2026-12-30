@@ -263,3 +263,8 @@ Loose/storage item sprites use a shared thin near-black silhouette outline gener
 ## 20. Gradual cast-shadow transition
 
 Directional cast shadows use a dedicated dawn/dusk fade envelope, separate from the global daylight/night overlay. Shadows remain readable through early dusk, then smoothly soften from 18:00 to 21:00; they gradually return from 04:30 to 06:00. Do not gate cast-shadow ray evaluation on the global daylight cutoff. Keep the existing shadow reach, vertical compression, restrained opacity, ambient night transition, and campfire lighting unchanged. This is a rendering-only adjustment with no effect on simulation or saves.
+
+
+## 21. Cave-person ground shadows
+
+Every visible cave person receives a compact ground shadow positioned from their live render coordinates, so it follows continuous movement instead of snapping between grid cells. The shadow has a stable contact component and a subtle directional stretch that shifts with the settlement sun angle; its directional strength follows the gradual dawn/dusk fade and recedes at night. Draw it beneath the character and selection marker. Do not draw a body shadow over a sleeping mat when only the tucked-in head is visible. This is presentation-only: no changes to movement, collision, selection, needs, or saves.
