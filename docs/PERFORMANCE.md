@@ -56,3 +56,16 @@ A second source audit found that:
 - Wall connections, door hinge selection, and foundation wall aprons repeatedly scanned construction arrays per rendered object, producing avoidable quadratic work in dense builds.
 
 This pass also caps simulation catch-up to one AI/pathfinding step per rendered frame, carrying only a bounded backlog forward instead of executing several expensive updates in a single frame. It defers periodic autosaves to browser idle time (with a bounded timeout), throttles resource-counter DOM refreshes, prevents duplicate render scheduling while the main loop is active, and reuses a cached wall/door spatial index for constant-time neighbor checks, rebuilding it only when construction structure changes. It also interpolates villager positions, selected route origins, camera follow, and pawn-shadow casters between fixed simulation steps so 30 Hz simulation no longer appears as 30 Hz movement on a 60 Hz display. Explicit player actions and page-hide saves remain immediate.
+
+
+## Final jitter-removal pass
+
+The dynamic-lighting cache previously included live camera coordinates and interpolated pawn positions in its cache key. During camera panning or active villager movement, that invalidated the 1/5-resolution per-pixel lighting pass on nearly every display frame, defeating its intended 10 Hz cadence. The cache now refreshes on a fixed 95 ms interval, viewport/DPR changes, or construction/world-structure count changes. Between refreshes, the cached lighting surface is reprojected using the camera delta and zoom ratio, with edge-pixel extension to avoid transparent seams. Camera and pawn movement no longer independently trigger a full lighting recalculation. Shadow geometry, lighting strength, source art, and gameplay behavior are retained.
+
+## Dedicated performance baseline goal (not yet device-certified)
+
+- Presentation target: stable 60 FPS on supported iPhone Safari devices, with a 16.7 ms frame budget.
+- Measure 60-second samples for idle settlement, continuous pan, pinch zoom, selected-villager follow, active villagers, dense vegetation, active construction, and full daylight/shadow conditions.
+- Record average, median, 95th-percentile, and 99th-percentile frame times, plus long tasks and lighting refresh duration. Treat recurring frames over 16.7 ms and any repeated long tasks as optimization targets; isolated device/browser scheduling outliers are not a guarantee of failure.
+- Repeat on the target iPhone Safari device and a representative desktop browser after thermal stabilization. Compare like-for-like scene seeds, camera positions, zoom, villager counts, and time of day.
+- This is the acceptance goal, not a claim that the current build has already passed device profiling. Do not mark the baseline as achieved until real-device measurements are recorded.
