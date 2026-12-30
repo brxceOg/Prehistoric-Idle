@@ -101,7 +101,8 @@ function getSurface(canvas){
 export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[],renderAlpha=1){
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(!width||!height)return;
- const cache=getSurface(canvas),now=performance.now();
+ const cache=getSurface(canvas),now=performance.now(),perfStart=window.__cragholdPerfDiagnostics?performance.now():0;
+ let refreshed=false;
  // Lighting is deliberately a 10 Hz subsystem. Camera and pawn motion must
  // not invalidate this expensive pixel pass on every display frame.
  const structureKey=[world.nodes?.length||0,world.buildings?.length||0,world.construction?.walls?.length||0].join(":");
@@ -174,7 +175,9 @@ export function renderDynamicLighting(ctx,canvas,camera,world,time=0,villagers=[
   cache.out.putImageData(output,0,0);
   cache.last=now;cache.cameraX=camera.x;cache.cameraY=camera.y;cache.cameraZoom=camera.zoom;
   cache.width=width;cache.height=height;cache.pixelWidth=canvas.width;cache.pixelHeight=canvas.height;cache.structureKey=structureKey;
+  refreshed=true;
  }
+ if(refreshed&&window.__cragholdPerfDiagnostics)window.__cragholdLightingMaxMs=Math.max(window.__cragholdLightingMaxMs||0,performance.now()-perfStart);
  const zoomRatio=cache.cameraZoom?camera.zoom/cache.cameraZoom:1;
  const offsetX=(cache.cameraX-camera.x)*camera.zoom,offsetY=(cache.cameraY-camera.y)*camera.zoom;
  const drawWidth=width*zoomRatio,drawHeight=height*zoomRatio;
